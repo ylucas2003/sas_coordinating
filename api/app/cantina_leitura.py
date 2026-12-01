@@ -45,6 +45,7 @@ from collections.abc import Callable, Iterable, Mapping
 from datetime import UTC, date, datetime
 from typing import Any
 
+from .populacao import sem_alunos_sas
 from .supabase_client import ClienteDados
 
 REFEICOES = ("almoco", "janta")
@@ -601,7 +602,11 @@ def alunos_e_direitos(cliente: ClienteDados, *, com_restricao: bool = False) -> 
     lida.
     """
     colunas = "id, nome, matricula, restricao_alimentar" if com_restricao else "id, nome, matricula"
-    alunos = cliente.table("aluno").select(colunas).eq("ativo", True).execute().data or []
+    # A cantina é do colégio (docs/47 §6.6): o aluno SAS não tem refeição.
+    alunos = (
+        sem_alunos_sas(cliente.table("aluno").select(colunas)).eq("ativo", True).execute().data
+        or []
+    )
     por_aluno: dict[str, list[str]] = {}
     for linha in _linhas_de_direito(cliente):
         por_aluno.setdefault(linha["aluno_id"], []).append(linha["refeicao"])
@@ -632,7 +637,10 @@ def resumo_dos_direitos(cliente: ClienteDados) -> dict:
     caminho mais fácil para ela sair da tela onde a revelação é deliberada.
     """
     ativos = (
-        cliente.table("aluno").select("id", count="exact").eq("ativo", True).limit(1).execute()
+        sem_alunos_sas(cliente.table("aluno").select("id", count="exact"))
+        .eq("ativo", True)
+        .limit(1)
+        .execute()
     ).count or 0
     linhas = _linhas_de_direito(cliente)
     return {

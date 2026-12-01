@@ -13,9 +13,9 @@ O que este arquivo trava, em ordem de gravidade:
   3. **Sobreposição é recusada, e encostar não é sobrepor.** O banco não tem
      trava (um EXCLUDE pede `btree_gist`); é aqui que o erro "duas coisas às
      19h" é pego.
-  4. **Nenhuma rota sai sem `get_current_aluno`.** Não existe visão da
-     coordenação (docs/42 §0, decisão 4), e o jeito de ela aparecer por acidente
-     é uma rota nova copiada sem o guard.
+  4. **Nenhuma rota sai sem um guard de aluno** — a capacidade `aluno.estudar`
+     (docs/47). Não existe visão da coordenação (docs/42 §0, decisão 4), e o
+     jeito de ela aparecer por acidente é uma rota nova copiada sem o guard.
   5. **O horário volta como `"19:00"`**, nunca como o `"19:00:00"` do PostgREST.
 
 Rodar:  cd api && ./.venv/bin/python -m pytest tests/test_horario_estudos.py -q
@@ -29,7 +29,7 @@ import pytest
 from fastapi import HTTPException
 
 from app import horario_estudos as regras
-from app.auth import get_current_aluno
+from app.capacidades import exigir_capacidade
 from app.horario_estudos import (
     BlocoInexistente,
     BlocoInvalido,
@@ -460,18 +460,31 @@ def test_rota_obter_devolve_a_semana_so_do_aluno_da_sessao(monkeypatch):
 
 def test_toda_rota_do_horario_exige_aluno():
     """⚠️ Não existe visão da coordenação (docs/42 §0). O jeito de ela aparecer por
-    acidente é uma rota nova copiada sem o guard — este teste a pega."""
+    acidente é uma rota nova copiada sem o guard — este teste a pega.
+
+    O guard é a capacidade `aluno.estudar` desde 01/12: o horário é da aba
+    Estudar, que o aluno SAS também tem (docs/47 §5.1). Continua sendo só aluno."""
     from app.routes import horario_estudos as rotas
 
     assert rotas.router.routes, "o router ficou vazio"
     for rota in rotas.router.routes:
         chamadas = [d.call for d in rota.dependant.dependencies]
-        assert get_current_aluno in chamadas, f"{rota.methods} {rota.path} sem get_current_aluno"
+        assert exigir_capacidade("aluno.estudar") in chamadas, (
+            f"{rota.methods} {rota.path} sem a capacidade aluno.estudar"
+        )
 
 
-def test_sessao_de_coordenacao_e_recusada():
+@pytest.mark.parametrize(
+    "sessao",
+    [
+        {"tipo": "coordenador", "sub": "c1", "papel": "administrador"},
+        {"tipo": "coordenador_sas", "sub": "c2"},
+        {"tipo": "cantina", "sub": "k1", "cantina_id": "x"},
+    ],
+)
+def test_sessao_que_nao_e_de_aluno_e_recusada(sessao):
     with pytest.raises(HTTPException) as erro:
-        asyncio.run(get_current_aluno({"tipo": "coordenador", "papel": "administrador"}))
+        asyncio.run(exigir_capacidade("aluno.estudar")(sessao))
     assert erro.value.status_code == 403
 
 

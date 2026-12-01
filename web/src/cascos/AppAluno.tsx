@@ -10,8 +10,11 @@
 // em silêncio: o build não reclama, o pedaço volta para a entrada, e só se
 // descobre medindo.
 
-import { Route, Routes } from 'react-router-dom';
+import type { ReactNode } from 'react';
+import { Navigate, Route, Routes, useParams } from 'react-router-dom';
 
+import { origemDoTreinoPermitida } from '../dados/aluno';
+import * as sessao from '../servicos/sessao';
 import { CascoAluno } from '../telas/Aluno/CascoAluno';
 import { PortaoDoOnboarding } from '../telas/Aluno/Onboarding';
 import { QuestaoTelaCheia } from '../telas/Aluno/QuestaoTelaCheia';
@@ -37,18 +40,29 @@ import { TreinoResumo } from '../telas/Aluno/TreinoResumo';
  * coordenação, que precisa dele não-modal.
  */
 export default function AppAluno() {
-  return (
-    // O portão envolve TUDO, inclusive treino e questão em tela cheia: elas
-    // ficam fora do casco mas não fora do produto, e um link direto para
-    // `/treino/prioridade` não pode ser a porta dos fundos de um onboarding
-    // obrigatório (docs/36 §1.4).
-    <PortaoDoOnboarding>
-      <Routes>
-        <Route path="/treino/:origem/resumo" element={<TreinoResumo />} />
-        <Route path="/treino/:origem/*" element={<Treino />} />
-        <Route path="/questao/:id" element={<QuestaoTelaCheia />} />
-        <Route path="*" element={<CascoAluno />} />
-      </Routes>
-    </PortaoDoOnboarding>
+  const rotas = (
+    <Routes>
+      <Route path="/treino/:origem/resumo" element={<SoComOrigemPermitida><TreinoResumo /></SoComOrigemPermitida>} />
+      <Route path="/treino/:origem/*" element={<SoComOrigemPermitida><Treino /></SoComOrigemPermitida>} />
+      <Route path="/questao/:id" element={<QuestaoTelaCheia />} />
+      <Route path="*" element={<CascoAluno />} />
+    </Routes>
   );
+
+  // O onboarding pergunta o vestibular-alvo, que é o que dá a régua das provas.
+  // Sem a aba Provas (o aluno SAS, docs/47 §5.3) não há o que perguntar — e a
+  // rota dele (`/me/vestibulares`) é do Ari de Sá e responderia 403.
+  if (!sessao.tem('aluno.provas')) return rotas;
+
+  // O portão envolve TUDO, inclusive treino e questão em tela cheia: elas
+  // ficam fora do casco mas não fora do produto, e um link direto para
+  // `/treino/prioridade` não pode ser a porta dos fundos de um onboarding
+  // obrigatório (docs/36 §1.4).
+  return <PortaoDoOnboarding>{rotas}</PortaoDoOnboarding>;
+}
+
+function SoComOrigemPermitida({ children }: { children: ReactNode }) {
+  const { origem = '' } = useParams();
+  if (!origemDoTreinoPermitida(origem)) return <Navigate to="/estudar" replace />;
+  return <>{children}</>;
 }

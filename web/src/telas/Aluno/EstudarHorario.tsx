@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import { useProximoSimulado } from '../../dados/aluno';
+import * as sessao from '../../servicos/sessao';
 import {
   agruparPorDia,
   diaIso,
@@ -157,7 +158,9 @@ function Semana({
  * sempre que há ao menos um bloco, que é o único caso em que esta linha existe.
  */
 function LinhaDeContexto({ blocos }: { blocos: BlocoDeEstudo[] }) {
-  const { data: proximo } = useProximoSimulado();
+  // O próximo simulado é da aba Provas; sem ela (o aluno SAS), a linha fica só
+  // com o total da semana (docs/47 §5.3).
+  const { data: proximo } = useProximoSimulado(sessao.tem('aluno.provas'));
   const dias = diasAte(proximo?.data);
   const simulado = proximo && dias != null && dias >= 0 ? fraseDoSimulado(proximo.rotulo, dias) : null;
 

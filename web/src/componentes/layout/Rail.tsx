@@ -64,7 +64,7 @@ export function Rail() {
 }
 
 /** A marca do colégio, e o olho que diz de que produto esta janela é. */
-function Marca() {
+export function Marca() {
   return (
     <div className="rail__marca">
       {/* O asterisco do SAS saiu: era um símbolo inventado ao lado de uma marca de
@@ -274,7 +274,7 @@ function SeloDeAlertas({ alertas }: { alertas: number }) {
   );
 }
 
-function IconeSeta() {
+export function IconeSeta() {
   return (
     <svg
       className="rail__bloco-seta"
@@ -295,7 +295,9 @@ function IconeSeta() {
 
 // ─── Ícones ────────────────────────────────────────────────────────────────
 // Todos no mesmo grid de 20×20 com traço 1.6: é o que faz seis desenhos de
-// origens diferentes lerem como um conjunto.
+// origens diferentes lerem como um conjunto. Exportados para o rail da
+// coordenação SAS (`telas/CoordenacaoSas/RailSas.tsx`) desenhar com os mesmos —
+// a identidade visual é uma só (docs/47 §1).
 
 function svgProps() {
   return {
@@ -309,7 +311,7 @@ function svgProps() {
   } as const;
 }
 
-function IconePainel() {
+export function IconePainel() {
   return (
     <svg {...svgProps()}>
       <rect x="2.5" y="2.5" width="6" height="6" rx="1.6" />
@@ -320,7 +322,7 @@ function IconePainel() {
   );
 }
 
-function IconeAlunos() {
+export function IconeAlunos() {
   return (
     <svg {...svgProps()}>
       <circle cx="8" cy="6.5" r="3" />
@@ -331,7 +333,7 @@ function IconeAlunos() {
   );
 }
 
-function IconeProvas() {
+export function IconeProvas() {
   return (
     <svg {...svgProps()}>
       <rect x="4" y="3.5" width="12" height="14" rx="2.2" />
@@ -341,7 +343,7 @@ function IconeProvas() {
   );
 }
 
-function IconeBanco() {
+export function IconeBanco() {
   return (
     <svg {...svgProps()}>
       <ellipse cx="10" cy="5" rx="6.2" ry="2.6" />
@@ -351,7 +353,7 @@ function IconeBanco() {
   );
 }
 
-function IconeAdmin() {
+export function IconeAdmin() {
   return (
     <svg {...svgProps()}>
       <circle cx="10" cy="10" r="2.6" />
@@ -369,7 +371,7 @@ function IconeSino() {
   );
 }
 
-function IconeSair() {
+export function IconeSair() {
   return (
     <svg {...svgProps()} strokeLinecap="round" strokeLinejoin="round">
       <path d="M12.4 5.8V4.2a1.6 1.6 0 0 0-1.6-1.6H4.2a1.6 1.6 0 0 0-1.6 1.6v11.6a1.6 1.6 0 0 0 1.6 1.6h6.6a1.6 1.6 0 0 0 1.6-1.6v-1.6" />

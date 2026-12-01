@@ -12,6 +12,8 @@ from typing import Any
 
 from supabase import Client
 
+from ...populacao import sem_alunos_sas
+
 # ─── buscar_aluno_por_nome ────────────────────────────────────────────────
 
 #: A busca existe para ligar um nome a um id, não para listar a escola: com
@@ -45,8 +47,9 @@ def buscar_aluno_por_nome(cliente: Client, *, nome: str, limite: int = 8) -> dic
         return {"erro": "nome muito curto (mín. 2 caracteres)"}
     padrao = f"%{literal_no_like(termo)}%"
     resp = (
-        cliente.table("aluno")
-        .select("id, nome, matricula, ativo")
+        # Sem os alunos SAS (docs/47): o assistente da coordenação do Ari de Sá
+        # — e o MCP, que usa este mesmo registro — não os acham pelo nome.
+        sem_alunos_sas(cliente.table("aluno").select("id, nome, matricula, ativo"))
         .ilike("nome", padrao)
         .order("nome")
         .limit(min(max(1, limite), TETO_DE_CANDIDATOS))
@@ -101,8 +104,7 @@ def buscar_aluno_por_matricula(cliente: Client, *, matricula: str) -> dict:
     if not alvo:
         return {"erro": "informe a matrícula do aluno"}
     resp = (
-        cliente.table("aluno")
-        .select("id, nome, matricula, ativo")
+        sem_alunos_sas(cliente.table("aluno").select("id, nome, matricula, ativo"))
         .eq("matricula", alvo)
         .limit(1)
         .execute()

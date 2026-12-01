@@ -40,6 +40,7 @@ from .routes import (
     cantina,
     captacao,
     ciclos,
+    coordenacao_sas,
     criterios,
     dimensoes,
     disparos,
@@ -198,6 +199,9 @@ def create_app() -> FastAPI:
     app.include_router(banco.router)
     app.include_router(missao.router)
     app.include_router(administracao.router)
+    # A coordenação SAS (docs/47 §5.4): só a lista de alunos por turma, e só
+    # para o tipo de sessão `coordenador_sas`, no router inteiro.
+    app.include_router(coordenacao_sas.router)
     # Criar aluno no Canvas e matricular, um por vez ou por SIS Import —
     # só administrador, no router inteiro (docs/46).
     app.include_router(cadastro_canvas.router)

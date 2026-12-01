@@ -20,6 +20,7 @@ import * as mocks from './mocks';
 export type * from './contratos';
 export { estadoDaFonte, FONTES, fonte, fontesPorEstado } from './registro';
 export type { EstadoFonte, Fonte } from './registro';
+export { fonteVisivel, origemDoTreinoPermitida } from './visibilidade';
 
 // ─── REAL ────────────────────────────────────────────────────────────────
 

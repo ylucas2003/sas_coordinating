@@ -2,6 +2,8 @@
 // app lê. Centralizado aqui para as chaves cruas (`sas_token`, `sas_tipo`…)
 // não se espalharem pelos componentes.
 
+import { temCapacidade } from '../dominio/capacidades';
+import type { Capacidade } from '../dominio/capacidades';
 import type { TipoSessao } from '../tipos/dominio';
 
 const CHAVES = {
@@ -26,12 +28,26 @@ export function autenticado(): boolean {
 // ⚠️ Um tipo que não está nesta lista faz `tipo()` devolver `null`, e uma
 // sessão com tipo nulo nasce morta: `RotaProtegida` a manda para o login em
 // loop, com o token gravado e válido. Foi o terceiro dos três lugares que o
-// tipo `cantina` obrigou a mexer (docs/38 §1.1).
-const TIPOS: readonly TipoSessao[] = ['aluno', 'coordenador', 'administrador', 'cantina'];
+// tipo `cantina` obrigou a mexer (docs/38 §1.1), e os dois tipos SAS passaram
+// pelos mesmos três (docs/47).
+const TIPOS: readonly TipoSessao[] = [
+  'aluno', 'coordenador', 'administrador', 'cantina', 'aluno_sas', 'coordenador_sas',
+];
 
 export function tipo(): TipoSessao | null {
   const valor = sessionStorage.getItem(CHAVES.tipo);
   return TIPOS.includes(valor as TipoSessao) ? (valor as TipoSessao) : null;
+}
+
+/**
+ * Esta sessão tem a capacidade? (`dominio/capacidades.ts`, docs/47 §9)
+ *
+ * É a pergunta que menu, coluna, Tio Léo e tarja fazem — nunca "é aluno do
+ * Ari?". O tipo não muda durante a sessão, então a resposta também não, e por
+ * isso pode ser lida fora de hook.
+ */
+export function tem(capacidade: Capacidade): boolean {
+  return temCapacidade(tipo(), capacidade);
 }
 
 /** Atalho para as telas que escondem o que só o administrador pode fazer. */

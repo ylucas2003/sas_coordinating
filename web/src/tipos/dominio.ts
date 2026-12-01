@@ -258,10 +258,18 @@ export interface Alerta {
  * aí administrador e coordenador não são a mesma resposta. A tradução mora só
  * em `servicos/sessao.ts`.
  *
- * 'cantina' É um tipo de verdade no servidor (docs/38 §1) — a única entrada
- * desta lista que vale nos dois lados.
+ * 'cantina' É um tipo de verdade no servidor (docs/38 §1), e 'aluno_sas' e
+ * 'coordenador_sas' também (docs/47): a segunda população da plataforma, com
+ * sessão própria para toda rota do Ari de Sá a recusar por construção. O que
+ * cada tipo vê sai de `dominio/capacidades.ts`.
  */
-export type TipoSessao = 'aluno' | 'coordenador' | 'administrador' | 'cantina';
+export type TipoSessao =
+  | 'aluno'
+  | 'coordenador'
+  | 'administrador'
+  | 'cantina'
+  | 'aluno_sas'
+  | 'coordenador_sas';
 
 // ─── Respostas de estatística ────────────────────────────────────────────
 // Formatos devolvidos pelas rotas de análise. Não são entidades do banco:

@@ -60,6 +60,10 @@ class Query:
 
     # --- filtros ---
     def eq(self, c, v): self.filtros.append(("eq", c, v)); return self
+    # `neq` é o `<>` do Postgres. No banco ele também descarta o NULL; aqui a
+    # linha sem a coluna passa, que é o que as fixtures escritas antes de uma
+    # coluna nova precisam (`app/populacao.py::sem_alunos_sas`, 0083).
+    def neq(self, c, v): self.filtros.append(("neq", c, v)); return self
     def lt(self, c, v): self.filtros.append(("lt", c, v)); return self
     def lte(self, c, v): self.filtros.append(("lte", c, v)); return self
     def gt(self, c, v): self.filtros.append(("gt", c, v)); return self
@@ -95,6 +99,7 @@ class Query:
         for tipo, col, val in self.filtros:
             atual = linha.get(col)
             if tipo == "eq" and atual != val: return False
+            if tipo == "neq" and atual == val: return False
             if tipo == "in" and atual not in val: return False
             if tipo == "is" and val == "null" and atual is not None: return False
             if tipo == "nao_is" and val == "null" and atual is None: return False

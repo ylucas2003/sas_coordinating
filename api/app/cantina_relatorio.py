@@ -31,6 +31,7 @@ from openpyxl import Workbook
 from openpyxl.chart import BarChart, Reference
 
 from .cantina_leitura import tem_restricao
+from .populacao import sem_alunos_sas
 from .supabase_client import ClienteDados
 
 #: Rótulo das duas refeições, para o cabeçalho não sair em `snake_case`.
@@ -558,8 +559,7 @@ def planilha_de_direitos(cliente: ClienteDados) -> bytes:
     revelação continua sendo um gesto deliberado em `/cantina/direitos`.
     """
     alunos = (
-        cliente.table("aluno")
-        .select("id, nome, matricula, restricao_alimentar")
+        sem_alunos_sas(cliente.table("aluno").select("id, nome, matricula, restricao_alimentar"))
         .eq("ativo", True)
         .execute()
         .data

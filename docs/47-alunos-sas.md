@@ -1,8 +1,11 @@
 # 47 — Alunos SAS
 
-> **Estado em 01/12/2026:** ainda não há código. As decisões ficam no §1. A regra de não
-> mostrar mock está no §4, as telas do aluno e da coordenação SAS no §5, e o que falta
-> perguntar no §6. Toda informação nova entra no §7 com data.
+> **Estado em 01/12/2026:** a fundação está implementada no branch `feat/alunos-sas`
+> (sessão, rotas, telas e migration 0083), **fora de produção** e sem nenhum aluno ou
+> coordenador SAS cadastrado: a origem das duas listas ainda vai ser dita (§6.3). As
+> decisões ficam no §1. A regra de não mostrar mock está no §4, as telas no §5, o que
+> falta perguntar no §6 e o registro do que foi dito no §7. O que o código faz está no
+> §8, e a arquitetura para ligar uma função de um lado no outro, no §9.
 
 ## 1 · Decisões
 
@@ -291,6 +294,10 @@ Se os dados nunca podem se misturar, por contrato ou porque os donos são difere
 primeira leitura é a mais forte. Se o banco de questões e o acervo forem os mesmos, a
 segunda custa menos.
 
+**Implementado em 01/12 pela segunda leitura** (§8), porque o Banco é o mesmo dos dois
+lados. A confirmar com o usuário: se a resposta for "outra instância", o que foi feito
+continua valendo dentro dela, e só a coluna `populacao` perde o sentido.
+
 ### 6.2 · Quem são os alunos SAS?
 
 São escolas parceiras da rede, uma turma própria ou outra coisa? Quantos alunos, de que
@@ -384,3 +391,148 @@ Tudo o que o usuário disser sobre o assunto, na ordem em que foi dito.
 | 01/12/2026 | A Turma 1 e a Turma 2 têm as abas Painel (que fica vazia), Alunos (que tem só a lista de alunos) e Provas (que fica vazia). |
 | 01/12/2026 | Além disso, a coordenação SAS tem a aba Banco, igual à do Ari de Sá, e a aba Administração, que fica vazia. |
 | 01/12/2026 | O usuário vai dizer de onde vêm a lista de alunos e a de coordenadores, o que responde às perguntas §6.3, §6.4, §6.5 e §6.12. |
+| 01/12/2026 | O usuário pediu para implementar o front e o back, e não só o doc. |
+| 01/12/2026 | O usuário pediu para pensar, em paralelo, a melhor infra para aproveitar o código e ser fácil ativar funções de um lado no outro quando for pertinente (§9). |
+
+## 8 · O que o código faz
+
+Branch `feat/alunos-sas`, 01/12/2026. Nada disto está em produção.
+
+### 8.1 · Banco (migration 0083)
+
+- `aluno.populacao` (`ari_de_sa` ou `sas`, padrão `ari_de_sa`) e `aluno.turma_sas` (1 ou 2,
+  só para `sas`, com CHECK). O aluno SAS mora em `aluno` porque banco de questões, listas,
+  estudo e horário são presos a `aluno(id)`.
+- `usuario_coordenacao_sas`, tabela própria das contas da coordenação SAS. Própria para os
+  lembretes, a lista de contas e o MCP do Ari de Sá nunca as lerem.
+- `GRANT SELECT (populacao) ON aluno TO sas_leitura`: o MCP filtra por ela (§8.4).
+
+### 8.2 · Sessão
+
+- Dois tipos novos, `aluno_sas` e `coordenador_sas`. Toda rota existente os recusa, porque
+  os guards de lá conferem o tipo (`get_current_aluno`, `get_current_coordenador`). Chat e
+  push já eram fail-closed e recusam sozinhos.
+- O aluno SAS entra pelo Canvas, como o do Ari de Sá. O tipo sai de `aluno.populacao` no
+  login, e numa base sem a 0083 todo aluno entra como do Ari de Sá.
+- O coordenador SAS entra pela mesma tela de e-mail e senha da coordenação. Quando o e-mail
+  não é de `usuario_coordenacao`, o login procura em `usuario_coordenacao_sas`. Um e-mail é
+  de um lado só, e se estiver nos dois vale o do Ari de Sá.
+- Os lugares que tinham `else` e foram consertados: foto de perfil, dono da lista de
+  questões (`routes/banco.py::_dono`, que dava ao não-aluno o lado da coordenação) e o
+  estudo anexado às questões.
+
+### 8.3 · Telas
+
+- **Aluno SAS**: o MESMO casco do aluno do Ari de Sá, lendo o catálogo de capacidades
+  (§9). Menu só com Estudar, `/` leva a `/estudar`, sem coluna lateral, sem indicadores no
+  topo do celular, sem Tio Léo, sem cantina e sem onboarding de vestibular. O link "Revisar
+  os N erros" some, e o treino só abre pela origem `lista`. O resumo do treino volta para a
+  Estudar e não mostra "O que isto mudou", que fala da fila mockada e de XP.
+- **Coordenador SAS**: casco próprio (`cascos/AppCoordenacaoSas.tsx`) com as classes do
+  casco do Ari de Sá. Rail com Turma 1 e Turma 2 (Painel, Alunos, Provas), Banco e
+  Administração. Painel, Provas e Administração dizem que estão vazios. Alunos é uma tabela
+  de uma coluna, nome e inicial, sem link. A entrada é `/turma-1/alunos`, e todo endereço
+  do Ari de Sá cai lá.
+
+### 8.4 · O que a coordenação do Ari de Sá deixa de ver
+
+O aluno SAS mora em `aluno`, então as leituras que listam aluno SEM passar por matrícula
+recebem `sem_alunos_sas` (`app/populacao.py`):
+
+| Leitura | Onde |
+|---|---|
+| Lista de alunos da coordenação | `routes/alunos.py` |
+| Acesso dos alunos (Administração) | `routes/administracao.py` |
+| Direitos e resumo da cantina | `cantina_leitura.py` |
+| Planilha de direitos da cantina | `cantina_relatorio.py` |
+| Alunos ativos da classificação | `stats/classificacao.py` |
+| Busca por nome e por matrícula (assistente e MCP) | `chat/tools/lookup.py` |
+
+As outras leituras de `aluno` chegam pelo id de uma nota, de uma matrícula ou da
+sessão, e o aluno SAS não tem nenhum dos três no Ari de Sá. ⚠️ Se os alunos SAS forem os
+da section "Escolas Parceiras SAS" (§6.2), eles TÊM matrícula numa turma do Ari de Sá, e a
+regra de cima deixa de bastar: a separação passa pela matrícula também.
+
+### 8.5 · Como criar, enquanto a origem das listas não chega
+
+Não há tela para isso, e a Administração do SAS está vazia por decisão. Para testar:
+
+```sql
+-- um aluno vira SAS, na Turma 1 (entra pelo Canvas, com a conta que já tem)
+UPDATE aluno SET populacao = 'sas', turma_sas = 1 WHERE id = '…';
+
+-- uma conta da coordenação SAS (o hash é o de app/auth.py::hash_senha)
+INSERT INTO usuario_coordenacao_sas (email, nome, senha_hash) VALUES ('…', '…', 'pbkdf2_sha256$…');
+```
+
+### 8.6 · O que foi verificado
+
+- `pytest` (3554 passaram), `ruff`, `vitest` (1113), `tsc` e Biome sem aviso novo.
+- `tests/test_alunos_sas.py` tranca os guards, os `else`, o login dos dois lados, a lista
+  por turma e a busca do assistente. `tests/test_capacidades.py` compara o catálogo do
+  front com o do back.
+- Browser: ver o PR.
+
+## 9 · Arquitetura: capacidades por população
+
+O pedido (§7, 01/12) é aproveitar o código e ligar uma função de um lado no outro quando
+fizer sentido. São quatro peças, e as três primeiras já estão no branch.
+
+### 9.1 · Um catálogo só
+
+`api/app/capacidades.py` e a cópia `web/src/dominio/capacidades.ts` dizem, numa tabela, o
+que cada população tem:
+
+| Capacidade | Ari de Sá | SAS |
+|---|---|---|
+| `aluno.estudar` | sim | sim |
+| `aluno.hoje`, `aluno.provas`, `aluno.jornada` | sim | — |
+| `aluno.tio_leo`, `aluno.mock`, `aluno.cantina` | sim | — |
+| `coordenacao.alunos`, `coordenacao.banco` | sim | sim |
+| `coordenacao.painel`, `coordenacao.provas`, `coordenacao.administracao`, `coordenacao.assistente` | sim | — |
+
+No backend, a rota declara a capacidade (`Depends(exigir_capacidade("aluno.estudar"))`).
+No front, menu, coluna, Tio Léo e mock perguntam `sessao.tem(...)`. Nenhum dos dois
+pergunta "é do Ari de Sá?". `tests/test_capacidades.py` reprova se as duas cópias
+divergirem.
+
+### 9.2 · O tipo de sessão continua separado
+
+O catálogo abre, e o tipo `aluno_sas`/`coordenador_sas` garante que o resto nasce fechado.
+Esquecer algo significa a função não aparecer, nunca vazar.
+
+### 9.3 · Ligar não é o mesmo que funcionar
+
+- **No aluno**, quase toda rota filtra pelo `aluno_id` do token, então ligar costuma ser o
+  catálogo mais a troca do guard da rota de `get_current_aluno` para a capacidade. A aba
+  Provas do aluno SAS mostraria as provas dele, quando existirem.
+- **Na coordenação**, as telas leem "todos os alunos do bloco", e as consultas não sabem de
+  população. Ligar `coordenacao.painel` para o SAS sem antes dar escopo a elas mostraria o
+  Ari de Sá ao coordenador SAS. `tests/test_capacidades.py` tranca essas quatro
+  capacidades fora do SAS até a peça 9.4.
+
+### 9.4 · O bloco vira entidade (a fazer, pede autorização)
+
+Hoje o bloco é `serie IN (1, 2, 3)` em três tabelas e em `SerieDoBloco` no front (§5.4).
+A proposta é uma tabela `bloco (id, populacao, rotulo, ordem)`, com "3º e cursinho", "1º
+ano" e "2º ano" do Ari de Sá e "Turma 1" e "Turma 2" do SAS, e `curso_canvas`, `ciclo`,
+`turma` e `aluno` apontando para ela. Com isso:
+
+- a coordenação passa a ter um casco só, que lê os blocos da sessão, e
+  `AppCoordenacaoSas` e `dominio/turmasSas.ts` se fundem ao casco e ao `blocos.ts`;
+- Painel, Alunos e Provas do SAS passam a ser as telas do Ari de Sá, filtradas pelo bloco, e
+  ligar `coordenacao.painel` para o SAS vira de novo uma linha do catálogo.
+
+É a refatoração grande: toca toda a coordenação, o sync e o chat (o prompt conhece "três
+blocos"). Fica para uma etapa própria.
+
+### 9.5 · Como ligar uma função para o SAS
+
+1. Acrescentar `sas` na linha da capacidade, nos dois catálogos.
+2. Trocar o guard das rotas dela para `exigir_capacidade(...)`, se ainda for
+   `get_current_aluno`.
+3. Conferir se as consultas daquelas rotas filtram pelo `aluno_id` da sessão (aluno) ou
+   pelo bloco (coordenação). Se lerem "todos", a função ainda não pode ser ligada.
+4. Atualizar `test_o_aluno_sas_tem_so_a_aba_estudar` e o §1 deste documento: ligar é
+   decisão de produto.
+

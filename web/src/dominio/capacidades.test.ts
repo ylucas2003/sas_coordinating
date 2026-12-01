@@ -1,0 +1,49 @@
+// O catálogo de capacidades (docs/47 §9).
+//
+// A cópia do backend é conferida contra esta por `api/tests/test_capacidades.py`;
+// aqui se prova o que só o front decide: a tradução do tipo de sessão (inclusive
+// o `administrador`, que só existe deste lado) e o fail-closed.
+
+import { describe, expect, it } from 'vitest';
+
+import { CAPACIDADES, populacaoDoTipo, temCapacidade } from './capacidades';
+import type { Capacidade } from './capacidades';
+
+describe('temCapacidade', () => {
+  it('o aluno SAS tem só a aba Estudar', () => {
+    const doAlunoSas = (Object.keys(CAPACIDADES) as Capacidade[]).filter((c) =>
+      temCapacidade('aluno_sas', c),
+    );
+    expect(doAlunoSas).toEqual(['aluno.estudar']);
+  });
+
+  it('o aluno do Ari de Sá tem todas as capacidades do aluno', () => {
+    for (const c of Object.keys(CAPACIDADES) as Capacidade[]) {
+      expect(temCapacidade('aluno', c)).toBe(c.startsWith('aluno.'));
+    }
+  });
+
+  it('o coordenador SAS tem Alunos e Banco, e mais nada', () => {
+    const doCoordenadorSas = (Object.keys(CAPACIDADES) as Capacidade[]).filter((c) =>
+      temCapacidade('coordenador_sas', c),
+    );
+    expect(doCoordenadorSas.sort()).toEqual(['coordenacao.alunos', 'coordenacao.banco']);
+  });
+
+  it('administrador é coordenação do Ari de Sá — só o front o separa do coordenador', () => {
+    expect(populacaoDoTipo('administrador')).toBe('ari_de_sa');
+    expect(temCapacidade('administrador', 'coordenacao.painel')).toBe(true);
+  });
+
+  it('capacidade de um lado nunca vale para o outro', () => {
+    expect(temCapacidade('coordenador', 'aluno.estudar')).toBe(false);
+    expect(temCapacidade('aluno', 'coordenacao.banco')).toBe(false);
+  });
+
+  it('cantina e sessão sem tipo não têm capacidade nenhuma', () => {
+    for (const c of Object.keys(CAPACIDADES) as Capacidade[]) {
+      expect(temCapacidade('cantina', c)).toBe(false);
+      expect(temCapacidade(null, c)).toBe(false);
+    }
+  });
+});
