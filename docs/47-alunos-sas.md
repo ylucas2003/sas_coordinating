@@ -1,8 +1,10 @@
 # 47 — Alunos SAS
 
-> **Estado em 01/12/2026:** a fundação está implementada no branch `feat/alunos-sas`
-> (sessão, rotas, telas e migration 0083), **fora de produção** e sem nenhum aluno ou
-> coordenador SAS cadastrado: a origem das duas listas ainda vai ser dita (§6.3). As
+> **Estado em 02/12/2026:** a fundação está **em produção desde 02/12** (PR #132, merge
+> `fb4474e`, deploy com a migration 0083): sessão, rotas e telas. Ainda **não há nenhum
+> aluno nem coordenador SAS cadastrado** — os 2.202 alunos estão como `ari_de_sa` e
+> `usuario_coordenacao_sas` está vazia —, porque a origem das duas listas ainda vai ser
+> dita (§6.3). Para quem já usa a plataforma, nada mudou. As
 > decisões ficam no §1. A regra de não mostrar mock está no §4, as telas no §5, o que
 > falta perguntar no §6 e o registro do que foi dito no §7. O que o código faz está no
 > §8, e a arquitetura para ligar uma função de um lado no outro, no §9.
@@ -396,7 +398,7 @@ Tudo o que o usuário disser sobre o assunto, na ordem em que foi dito.
 
 ## 8 · O que o código faz
 
-Branch `feat/alunos-sas`, 01/12/2026. Nada disto está em produção.
+PR #132, em produção desde 02/12/2026 (§8.7).
 
 ### 8.1 · Banco (migration 0083)
 
@@ -559,4 +561,16 @@ blocos"). Fica para uma etapa própria.
    pelo bloco (coordenação). Se lerem "todos", a função ainda não pode ser ligada.
 4. Atualizar `test_o_aluno_sas_tem_so_a_aba_estudar` e o §1 deste documento: ligar é
    decisão de produto.
+
+### 8.7 · O deploy (02/12/2026)
+
+- `./infra/vps/deploy.sh --migrar` de um clone limpo no merge `fb4474e`, com os portões
+  verdes (ruff, pytest, typecheck, biome, vitest). O ensaio do rsync bateu com o `git diff`
+  do merge: 21 arquivos novos, 30 alterados, nada apagado.
+- Provado em produção, só com leitura: `0083_alunos_sas` aplicada; `/api/coordenacao-sas/*`
+  passou de 404 para 401 (existe e exige sessão); o PostgREST enxerga
+  `usuario_coordenacao_sas`; o `sas_leitura` lê `aluno.populacao`; o pedaço
+  `AppCoordenacaoSas` está no bundle; o smoke test inteiro verde.
+- Não exercitado autenticado em produção: não há conta SAS, e não se grava dado de aluno lá
+  para testar. O que foi exercitado autenticado é o §8.6, na stack descartável.
 
