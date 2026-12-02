@@ -1,6 +1,7 @@
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 
-import { resumoDoTreino } from '../../dados/aluno';
+import { fonteVisivel, origemDoTreinoPermitida, resumoDoTreino } from '../../dados/aluno';
+import * as sessao from '../../servicos/sessao';
 import { Icone } from './pecas/Icone';
 import { TarjaFonte } from './pecas/TarjaFonte';
 import { fmtPercentual } from './pecas/formato';
@@ -28,6 +29,11 @@ export function TreinoResumo() {
   const navigate = useNavigate();
   const { origem = 'prioridade' } = useParams();
   const { state } = useLocation();
+  // A saída é a tela de entrada de quem treinou: a Hoje, ou a Estudar para quem
+  // não tem a Hoje (o aluno SAS, docs/47 §5.3).
+  const volta = sessao.tem('aluno.hoje')
+    ? { para: '/', rotulo: 'Voltar para Hoje' }
+    : { para: '/estudar', rotulo: 'Voltar para Estudar' };
   const estado = (state ?? null) as EstadoDoResumo | null;
   const respostas = estado?.respostas ?? [];
 
@@ -44,11 +50,13 @@ export function TreinoResumo() {
             no fim.
           </p>
           <div className="alu-treino-resumo__acoes">
-            <Link className="alu-tecla alu-tecla--larga" to="/treino/prioridade">
-              Treinar agora
-            </Link>
-            <Link className="alu-tecla alu-tecla--fantasma alu-tecla--larga" to="/">
-              Voltar para Hoje
+            {origemDoTreinoPermitida('prioridade') && (
+              <Link className="alu-tecla alu-tecla--larga" to="/treino/prioridade">
+                Treinar agora
+              </Link>
+            )}
+            <Link className="alu-tecla alu-tecla--fantasma alu-tecla--larga" to={volta.para}>
+              {volta.rotulo}
             </Link>
           </div>
         </div>
@@ -65,8 +73,8 @@ export function TreinoResumo() {
         <button
           type="button"
           className="alu-treino__icone"
-          onClick={() => navigate('/')}
-          aria-label="Voltar para Hoje"
+          onClick={() => navigate(volta.para)}
+          aria-label={volta.rotulo}
         >
           <Icone nome="fechar" tamanho={22} />
         </button>
@@ -114,19 +122,24 @@ export function TreinoResumo() {
           </ul>
         </section>
 
-        <section className="alu-bloco alu-treino-resumo__plano">
-          <TarjaFonte chave="respostaNoTreino" />
-          <span className="alu-olho">O que isto mudou</span>
-          <p className="alu-treino-resumo__efeito">{resumo.efeitoNoPlano}</p>
-          <p className="alu-treino-resumo__nota">
-            Treino não vale ponto — quem paga XP é o simulado. O que ele muda é a ordem do que você
-            treina.
-          </p>
-        </section>
+        {/* "O que isto mudou" fala da ordem da fila e do XP, e as duas coisas são
+            mock: a ordem é `escolhaDaFilaDeTreino`. Para quem não vê mock (o aluno
+            SAS, docs/47 §4), o bloco não aparece. */}
+        {fonteVisivel('escolhaDaFilaDeTreino') && (
+          <section className="alu-bloco alu-treino-resumo__plano">
+            <TarjaFonte chave="respostaNoTreino" />
+            <span className="alu-olho">O que isto mudou</span>
+            <p className="alu-treino-resumo__efeito">{resumo.efeitoNoPlano}</p>
+            <p className="alu-treino-resumo__nota">
+              Treino não vale ponto — quem paga XP é o simulado. O que ele muda é a ordem do que você
+              treina.
+            </p>
+          </section>
+        )}
 
         <div className="alu-treino-resumo__acoes">
-          <Link className="alu-tecla alu-tecla--larga" to="/">
-            Voltar para Hoje
+          <Link className="alu-tecla alu-tecla--larga" to={volta.para}>
+            {volta.rotulo}
           </Link>
           <Link className="alu-tecla alu-tecla--fantasma alu-tecla--larga" to={voltarPara}>
             Treinar mais

@@ -54,6 +54,7 @@ import httpx
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import RedirectResponse
 from jose import JWTError, jwt
+from postgrest.exceptions import APIError
 
 from ..auditoria import registrar as auditar
 from ..auth import ALGORITHM, criar_token
@@ -259,19 +260,54 @@ def _sessao_para(
     também for aluno no Canvas, entra como aluno mesmo. Quem precisa do painel
     usa e-mail + senha.
     """
-    aluno = (
-        cliente.table("aluno")
-        .select("id, nome, ativo, foto_perfil_storage")
-        .eq("canvas_user_id", canvas_user_id)
-        .limit(1)
-        .execute()
-        .data
-    )
-    if aluno and aluno[0].get("ativo"):
-        a = aluno[0]
+    aluno = _aluno_do_canvas(cliente, canvas_user_id)
+    if aluno and aluno.get("ativo"):
+        # A população decide o tipo da sessão, e o tipo decide tudo o que o
+        # aluno vê: o aluno SAS tem só a aba Estudar (docs/47 §5). Valor que
+        # esta versão não conhece fica com o Ari de Sá, que é o que a coluna
+        # diz por padrão — não existe terceira área para onde mandá-lo.
+        tipo = "aluno_sas" if aluno.get("populacao") == "sas" else "aluno"
         token = criar_token({
-            "sub": a["id"], "tipo": "aluno", "nome": a["nome"], "aluno_id": a["id"],
-            "temFoto": a.get("foto_perfil_storage") is not None,
+            "sub": aluno["id"], "tipo": tipo, "nome": aluno["nome"], "aluno_id": aluno["id"],
+            "temFoto": aluno.get("foto_perfil_storage") is not None,
         })
-        return token, "aluno", a["id"]
+        return token, tipo, aluno["id"]
     return None, None, None
+
+
+_COLUNAS_DO_ALUNO = "id, nome, ativo, foto_perfil_storage"
+
+# `undefined_column` (42703): a coluna `populacao` é da 0083.
+_ERRO_COLUNA_INEXISTENTE = "42703"
+
+
+def _aluno_do_canvas(cliente, canvas_user_id: str) -> dict | None:
+    """O aluno dono desse canvas_user_id, com a população quando a coluna existe.
+
+    O segundo SELECT é pelo motivo de `routes/auth.py::_buscar_conta`: numa base
+    sem a 0083 o PostgREST recusa o select INTEIRO com 42703, e esta é a ÚNICA
+    porta do aluno — sem o retry, nenhum aluno entraria até o `migrate up`.
+    Sem a coluna, todo aluno é do Ari de Sá, que é o padrão dela.
+    """
+    try:
+        linhas = (
+            cliente.table("aluno")
+            .select(f"{_COLUNAS_DO_ALUNO}, populacao")
+            .eq("canvas_user_id", canvas_user_id)
+            .limit(1)
+            .execute()
+            .data
+        )
+    except APIError as erro:
+        if erro.code != _ERRO_COLUNA_INEXISTENTE:
+            raise
+        log.warning("aluno.populacao nao existe nesta base (a 0083 nao esta aplicada)")
+        linhas = (
+            cliente.table("aluno")
+            .select(_COLUNAS_DO_ALUNO)
+            .eq("canvas_user_id", canvas_user_id)
+            .limit(1)
+            .execute()
+            .data
+        )
+    return linhas[0] if linhas else None

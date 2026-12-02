@@ -7,8 +7,9 @@ Router próprio, e não mais rotas em `routes/me.py`, porque `me.py` é proxy do
 o aluno LÊ sobre as próprias notas; aqui o aluno ESCREVE, e quatro verbos num
 arquivo de leitura escondem o único que muda dado.
 
-⚠️ Todas por `get_current_aluno`, e o `aluno_id` sai do token — nunca da URL nem
-do corpo. Não existe visão da coordenação, de propósito (docs/42 §0, decisão 4):
+⚠️ Todas pela capacidade `aluno.estudar` (app/capacidades.py) — o horário é da
+aba Estudar, que o aluno SAS também tem (docs/47 §5.1) —, e o `aluno_id` sai do
+token, nunca da URL nem do corpo. Não existe visão da coordenação, de propósito (docs/42 §0, decisão 4):
 se um dia existir, é outra rota, com outra autorização e outra conversa.
 
 Códigos: 422 para valor que não faz sentido, 409 para valor válido que bate com o
@@ -25,7 +26,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Response
 
 from .. import horario_estudos as regras
-from ..auth import get_current_aluno
+from ..capacidades import exigir_capacidade
 from ..horario_estudos_planilha import TemaDaPlanilha, planilha_do_horario
 from ..lembretes.motor import FUSO_BRASIL
 from ..schemas.horario_estudos import (
@@ -52,7 +53,7 @@ _ERROS = (regras.BlocoInvalido, regras.ConflitoDeHorario, regras.BlocoInexistent
 
 
 @router.get("", response_model=HorarioDeEstudos)
-async def obter_horario(user: dict = Depends(get_current_aluno)) -> HorarioDeEstudos:
+async def obter_horario(user: dict = Depends(exigir_capacidade("aluno.estudar"))) -> HorarioDeEstudos:
     """A semana inteira do aluno. Vazia (`blocos: []`) é o estado mais comum."""
     return HorarioDeEstudos(blocos=regras.listar(get_supabase(), user["aluno_id"]))
 
@@ -62,7 +63,7 @@ _TIPO_XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 @router.get("/planilha")
 async def baixar_planilha(
-    user: dict = Depends(get_current_aluno), tema: TemaDaPlanilha = "dia"
+    user: dict = Depends(exigir_capacidade("aluno.estudar")), tema: TemaDaPlanilha = "dia"
 ) -> Response:
     """A semana do aluno em Excel: a grade e a lista (`horario_estudos_planilha.py`).
 
@@ -101,7 +102,7 @@ async def baixar_planilha(
 
 @router.post("", response_model=list[BlocoDeEstudo], status_code=201)
 async def criar_blocos(
-    corpo: CriarBlocos, user: dict = Depends(get_current_aluno)
+    corpo: CriarBlocos, user: dict = Depends(exigir_capacidade("aluno.estudar"))
 ) -> list[BlocoDeEstudo]:
     """Cria um bloco por dia escolhido, tudo ou nada, e devolve só os criados."""
     try:
@@ -119,7 +120,7 @@ async def criar_blocos(
 
 @router.patch("/{bloco_id}", response_model=BlocoDeEstudo)
 async def atualizar_bloco(
-    bloco_id: UUID, corpo: AtualizarBloco, user: dict = Depends(get_current_aluno)
+    bloco_id: UUID, corpo: AtualizarBloco, user: dict = Depends(exigir_capacidade("aluno.estudar"))
 ) -> BlocoDeEstudo:
     """Edita UM bloco; campo ausente não é mexido.
 
@@ -142,7 +143,7 @@ async def atualizar_bloco(
 
 @router.delete("/{bloco_id}", status_code=204)
 async def apagar_bloco(
-    bloco_id: UUID, user: dict = Depends(get_current_aluno)
+    bloco_id: UUID, user: dict = Depends(exigir_capacidade("aluno.estudar"))
 ) -> Response:
     try:
         regras.apagar(get_supabase(), user["aluno_id"], str(bloco_id))

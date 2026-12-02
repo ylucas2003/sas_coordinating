@@ -14,12 +14,20 @@ wrapper `<Legado>` ou hash router, está descrevendo o passado. Rotas são
 caminhos reais (`/alunos/A023`), o login é a rota `/login`, e a entrada é uma
 só: `index.html`.
 
-## São TRÊS cascos, não dois
+## São QUATRO cascos, e o do aluno serve às duas populações
 
-`App.tsx::RotaProtegida` monta um de três, por `sessao.tipo()`: a coordenação
-(rail + topbar), o aluno (barra de quatro destinos) e — desde 05/09 — a
-**cantina** (`telas/Cantina/CascoCantina.tsx`), que é marca, nome e sair, e
-nada mais.
+`App.tsx::RotaProtegida` monta um de quatro, por `sessao.tipo()`: a coordenação
+(rail + topbar), o aluno (barra de quatro destinos), a **cantina**
+(`telas/Cantina/CascoCantina.tsx`), que é marca, nome e sair, e — desde 01/12 —
+a **coordenação SAS** (`cascos/AppCoordenacaoSas.tsx`, docs/47), com as classes
+do casco do Ari de Sá e só o que o SAS tem.
+
+O aluno SAS (`aluno_sas`) usa o MESMO casco do aluno. O que cada um vê sai do
+catálogo de capacidades (`dominio/capacidades.ts`, espelho de
+`api/app/capacidades.py`): pergunte `sessao.tem('aluno.provas')`, nunca "é aluno
+do Ari?". Mock e `sem-rota` passam por `fonteVisivel(chave)` (`dados/aluno`), que
+lê o mesmo `registro.ts` da tarja — para o aluno SAS, nada que não seja real
+aparece (docs/47 §4).
 
 ⚠️ Aquele `switch` era um ternário `aluno ? … : coordenação`, e o `else` só era
 seguro enquanto existiam dois tipos. Hoje o default volta ao login: um

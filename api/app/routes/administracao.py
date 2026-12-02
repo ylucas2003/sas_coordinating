@@ -50,6 +50,7 @@ from ..auth import (
     get_current_coordenador,
     hash_senha,
 )
+from ..populacao import sem_alunos_sas
 from ..supabase_client import get_supabase
 
 # O PISO: nada aqui é público, e nada aqui é de aluno. O que exige
@@ -420,10 +421,13 @@ async def acessos_de_alunos() -> dict:
     offset = 0
     while True:
         lote = (
-            cliente.table("aluno")
-            .select(
-                "id, nome, matricula, email, ativo, senha_hash, canvas_user_id, "
-                "foto_perfil_storage"
+            # Sem os alunos SAS (docs/47 §6.5): quem administra o acesso deles
+            # ainda não foi decidido, e na dúvida a tela do Ari de Sá não os lista.
+            sem_alunos_sas(
+                cliente.table("aluno").select(
+                    "id, nome, matricula, email, ativo, senha_hash, canvas_user_id, "
+                    "foto_perfil_storage"
+                )
             )
             .eq("ativo", True)
             .order("nome")

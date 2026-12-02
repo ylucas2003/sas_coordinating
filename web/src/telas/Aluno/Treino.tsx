@@ -555,7 +555,10 @@ function PorQueEstas({
           inteira e sumia justamente no estado padrão. */}
       <summary className="alu-treino__porque-titulo">
         Por que estas questões?
-        <TarjaFonte chave="escolhaDaFilaDeTreino" />
+        {/* Na lista a ordem é a do ALUNO, e o critério mockado só filtra as
+            dissertativas — a fila é real, e a tarja dizia o contrário. É a origem
+            que o aluno SAS tem (docs/47 §4.3). */}
+        {origem !== 'lista' && <TarjaFonte chave="escolhaDaFilaDeTreino" />}
       </summary>
 
       <p className="alu-treino__porque-texto">

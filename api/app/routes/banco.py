@@ -28,8 +28,9 @@ from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
 from supabase import Client
 
 from ..auditoria import registrar as auditar
-from ..auth import get_current_aluno, get_current_coordenador, get_current_user
+from ..auth import TIPOS_DE_ALUNO, get_current_coordenador, get_current_user
 from ..banco import consultas, estatisticas, importancia, listas, progresso
+from ..capacidades import exigir_capacidade
 from ..schemas.banco import (
     AtualizarEstudo,
     AtualizarLista,
@@ -65,9 +66,19 @@ def _dono(user: dict) -> tuple[DonoLista, str]:
     A tradução `'coordenador'` → `'coordenacao'` acontece aqui e só aqui: o token
     nomeia a PESSOA (auth.py) e o CHECK da 0029 nomeia o LADO a que a lista
     pertence. São duas palavras porque são duas coisas.
+
+    ⚠️ Fail-closed desde 01/12 (docs/47). Era `aluno if tipo == "aluno" else
+    coordenacao`, e o `else` dava à cantina — e daria ao aluno SAS — o lado da
+    coordenação. Os SAS entram cada um no seu lado: o aluno SAS é uma linha de
+    `aluno` (0083), e o coordenador SAS é `coordenacao` com o id da tabela dele,
+    que não colide com o de `usuario_coordenacao` (uuid, e `dono_id` é sem FK).
     """
-    dono_tipo: DonoLista = "aluno" if user.get("tipo") == "aluno" else "coordenacao"
-    return dono_tipo, str(user["sub"])
+    tipo = user.get("tipo")
+    if tipo in ("aluno", "aluno_sas"):
+        return "aluno", str(user["sub"])
+    if tipo in ("coordenador", "coordenador_sas"):
+        return "coordenacao", str(user["sub"])
+    raise HTTPException(status_code=403, detail="Este tipo de conta não monta lista de questões.")
 
 
 def _lista_ou_404(lista: Lista | None) -> Lista:
@@ -100,7 +111,7 @@ def _com_estudo_do_aluno(
     Aqui só se decide, pela sessão, SE o estudo vale; a leitura e a junção são
     `consultas.anexar_estudo_do_aluno`, a mesma que a tool do aluno chama.
     """
-    if user.get("tipo") != "aluno" or not questoes:
+    if user.get("tipo") not in TIPOS_DE_ALUNO or not questoes:
         return list(questoes)
     return consultas.anexar_estudo_do_aluno(cliente, questoes, user["aluno_id"])
 
@@ -340,21 +351,21 @@ async def remover_questao_da_lista(
     )
 
 
-# ─── Estudo: só aluno (docs/22 §P6) ──────────────────────────────────────
+# ─── Estudo: só aluno, das duas populações (docs/22 §P6, docs/47) ───────
 
 
 @router.get("/estudo", response_model=list[EstudoQuestao])
-async def listar_estudo(user: dict = Depends(get_current_aluno)) -> list[EstudoQuestao]:
+async def listar_estudo(user: dict = Depends(exigir_capacidade("aluno.estudar"))) -> list[EstudoQuestao]:
     """O que este aluno marcou ou anotou. Questão sem linha = não tocada."""
     return listas.listar_estudo(get_supabase(), user["aluno_id"])
 
 
 @router.get("/progresso", response_model=ProgressoDoAluno)
-async def obter_progresso(user: dict = Depends(get_current_aluno)) -> ProgressoDoAluno:
+async def obter_progresso(user: dict = Depends(exigir_capacidade("aluno.estudar"))) -> ProgressoDoAluno:
     """Quanto do acervo este aluno marcou como feito, em três recortes.
 
-    `get_current_aluno` e não `get_current_user`: é dado pessoal de menor de
-    idade, e o `aluno_id` sai do token — nunca da URL nem do corpo. Não há
+    A capacidade `aluno.estudar` e não `get_current_user`: é dado pessoal de
+    menor de idade, e o `aluno_id` sai do token — nunca da URL nem do corpo. Não há
     parâmetro de aluno nesta rota de propósito; se um dia houver uma visão da
     coordenação, ela é outra rota, com outra autorização.
 
@@ -368,7 +379,7 @@ async def obter_progresso(user: dict = Depends(get_current_aluno)) -> ProgressoD
 async def atualizar_estudo(
     body: AtualizarEstudo,
     questao_id: str = Path(...),
-    user: dict = Depends(get_current_aluno),
+    user: dict = Depends(exigir_capacidade("aluno.estudar")),
 ) -> EstudoQuestao:
     """Marca resolvida, anota e/ou grava a resposta do treino.
 

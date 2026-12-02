@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 
-import { useMeusErros, useProgressoBanco } from '../../dados/aluno';
+import { fonteVisivel, useMeusErros, useProgressoBanco } from '../../dados/aluno';
 import { primeiraMaiuscula, proximoBloco, quandoDoProximo } from '../../dominio/horarioEstudos';
 import { useAgora, useHorarioDeEstudos } from '../../hooks/horarioEstudos';
 import { Icone } from './pecas/Icone';
@@ -123,7 +123,9 @@ export function Estudar() {
           campo. Some quando não há erro nenhum — um atalho para uma lista vazia
           é convite para uma tela vazia. E some também no ERRO da consulta: "0
           erros" para quem tem 34 é a mentira mais cara desta aba. */}
-      {!erros.isError && quantosErros > 0 && (
+      {/* Para quem não vê mock (o aluno SAS, docs/47 §4), o elo some inteiro: a
+          contagem é número de exemplo, e a fila de erros também. */}
+      {fonteVisivel('meusErros') && !erros.isError && quantosErros > 0 && (
         <Link className="alu-est-elo-quieto" to="/treino/erros">
           {/* A contagem ainda é mock: `meusErros` é agregação de
               `/me/simulado/{id}/questoes`, que existe por simulado e não somada

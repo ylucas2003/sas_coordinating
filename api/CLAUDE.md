@@ -61,7 +61,7 @@ coordenação é `turma.serie_do_curso`, `ciclo.serie` e `curso_canvas.serie`
 
 ## Autenticação
 
-Quatro tipos de credencial, um JWT (HS256, 8h) — [app/auth.py](app/auth.py).
+Seis tipos de credencial, um JWT (HS256, 8h) — [app/auth.py](app/auth.py).
 E, à parte, o token do MCP da coordenação, que de propósito NÃO é JWT (o
 último item da lista).
 
@@ -87,6 +87,16 @@ pelo token, de propósito.
   O Canvas diz *quem é*; o banco decide *quem entra* — identidade sem linha em
   `aluno`/`usuario_coordenacao` é recusada. Precisa de `CANVAS_CLIENT_ID` /
   `CANVAS_CLIENT_SECRET` (Developer Key, OUTRA credencial que não o token).
+- **Alunos SAS e coordenação SAS** (docs/47): a segunda população, com tipos
+  próprios — `aluno_sas` (pelo Canvas; o tipo sai de `aluno.populacao`, 0083) e
+  `coordenador_sas` (e-mail + senha em `usuario_coordenacao_sas`, pela mesma
+  `/auth/login`, que procura lá quando o e-mail não é do Ari de Sá). Toda rota
+  antiga os recusa pelo tipo; o que abre é o **catálogo de capacidades**
+  (`app/capacidades.py`, espelhado em `web/src/dominio/capacidades.ts` e
+  conferido por `tests/test_capacidades.py`): rota da aba Estudar usa
+  `exigir_capacidade("aluno.estudar")`. ⚠️ O aluno SAS mora em `aluno`, então
+  leitura nova que LISTE aluno sem passar por matrícula precisa de
+  `populacao.sem_alunos_sas` — docs/47 §8.4 tem a lista.
 - **Cantina**: e-mail + senha em `usuario_cantina` (0047), pela MESMA
   `/auth/login` com `tipo: "cantina"`. É o terceiro tipo de SESSÃO, não um
   papel de coordenação — um papel novo em `usuario_coordenacao` passaria por

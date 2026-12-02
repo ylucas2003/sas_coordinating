@@ -148,11 +148,14 @@ export {
 // (`stats/aluno_jornada.py`), num lugar só.
 
 /** `GET /me/jogo` — simulados consecutivos sem faltar (docs/26 §4). */
-export function useSequencia() {
+export function useSequencia(ligado = true) {
   return useQuery({
     queryKey: chavesAluno.jogo,
     queryFn: () => api.jogoMe() as Promise<Sequencia>,
     ...semCache,
+    // `ligado` é a capacidade de quem pergunta (docs/47 §9): a rota é do Ari de
+    // Sá, e o aluno SAS levaria 403 a cada abertura.
+    enabled: ligado,
   });
 }
 
@@ -163,11 +166,13 @@ export function useSequencia() {
  * (docs/36 §1.2). Medindo em 05/09 havia 1 evento futuro no banco inteiro, e um
  * vazio permanente ensina o aluno a ignorar aquele espaço.
  */
-export function useProximoSimulado() {
+export function useProximoSimulado(ligado = true) {
   return useQuery({
     queryKey: chavesAluno.agenda,
     queryFn: () => api.agendaMe() as Promise<ProximoSimulado | null>,
     ...semCache,
+    // Ver `useSequencia`: desligado para quem não tem a aba Provas.
+    enabled: ligado,
   });
 }
 

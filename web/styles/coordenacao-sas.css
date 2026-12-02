@@ -1,0 +1,54 @@
+/* Coordenação SAS (docs/47 §5.4).
+ *
+ * Quase nada aqui: o casco, o rail, a topbar e a tabela da lista usam as classes
+ * da coordenação do Ari de Sá (`casco.css`, `alunos.css`), porque a identidade
+ * visual é uma só (docs/47 §1). Só mora aqui o que o Ari de Sá não tem — a aba
+ * vazia, que lá não existe.
+ *
+ * Prefixo `csas-`, pela regra do projeto de CSS global por prefixo de tela. */
+
+/* ── A aba vazia ──────────────────────────────────────────────────────────
+   Mesma caixa do estado vazio do Banco (`.banco-vazio`): superfície, borda e
+   texto de referência. Sem ícone e sem "em breve" — a aba diz que está vazia e
+   não promete o que ninguém decidiu fazer (docs/47 §4.3). */
+
+.csas-vazio {
+  padding: 48px 24px;
+  text-align: center;
+  background: var(--sas-superficie);
+  border: var(--sas-borda-l) solid var(--sas-borda);
+  border-radius: var(--radius-md);
+}
+
+.csas-vazio__frase {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--sas-texto-2);
+}
+
+/* ── A lista de alunos ────────────────────────────────────────────────────
+   A tabela é a `.alunos-tabela`, com uma coluna só. A caixa não precisa da
+   altura mínima da lista do Ari de Sá, que existe para a cabeça grudada de
+   14 colunas rolar. */
+
+.csas-alunos .alunos-caixa {
+  flex: none;
+  min-height: 0;
+}
+
+.csas-alunos .alunos-tabela__th-aluno,
+.csas-alunos .alunos-tabela__td-aluno {
+  width: auto;
+}
+
+/* O cabeçalho do Ari de Sá é centrado e alto porque nomeia colunas de nota com
+   rótulo em duas linhas; `.alunos-tabela thead th` vence a classe da coluna do
+   aluno por especificidade, e lá quem alinha à esquerda é o botão de ordenar,
+   que esta lista não tem. Com uma coluna só, o rótulo alinha com o nome. */
+.csas-alunos .alunos-tabela thead th {
+  height: 40px;
+  vertical-align: middle;
+  text-align: left;
+  padding-left: 8px;
+}

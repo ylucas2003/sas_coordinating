@@ -73,11 +73,18 @@ def _entidade_do_usuario(user: dict) -> tuple[str, str, str]:
 
     A cantina não tem foto de propósito — não há tela dela que mostre avatar, e
     inventar uma coluna para isso seria produto que ninguém pediu.
+
+    O aluno SAS é uma linha de `aluno` como qualquer outra (0083), então a foto
+    dele mora no mesmo lugar. O coordenador SAS tem tabela própria, e o
+    namespace no Storage é próprio também: o id dele é de outra tabela, e
+    dividir a pasta com `coordenador` só não colide porque uuid não colide.
     """
-    if user["tipo"] == "aluno":
+    if user["tipo"] in ("aluno", "aluno_sas"):
         return "aluno", "aluno", user["aluno_id"]
     if user["tipo"] == "coordenador":
         return "coordenador", "usuario_coordenacao", user["sub"]
+    if user["tipo"] == "coordenador_sas":
+        return "coordenador_sas", "usuario_coordenacao_sas", user["sub"]
     raise HTTPException(
         status_code=403, detail="Este tipo de conta não tem foto de perfil."
     )

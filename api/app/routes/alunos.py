@@ -37,6 +37,7 @@ from ..auditoria import registrar as auditar
 from ..auth import get_current_coordenador
 from ..banco.missao import hoje_na_escola
 from ..ingest.upsert import SERIE_DO_CURSO_DE_SIMULADOS
+from ..populacao import sem_alunos_sas
 from ..schemas.domain import Aluno
 from ..stats import aluno_dados
 from ..stats import classificacao as _classif
@@ -488,9 +489,10 @@ def listar_alunos(
     medias = {s: medias_por_aluno(notas, referencia=referencias[s]) for s in series}
     direitos = _direitos_por_aluno(cliente)
 
+    # Sem os alunos SAS (docs/47): esta leitura é a tabela INTEIRA, e só depois
+    # o laço pula quem não tem turma do Ari de Sá. O filtro não depende disso.
     resp = (
-        cliente.table("aluno")
-        .select("id, nome, ativo, foto_perfil_storage")
+        sem_alunos_sas(cliente.table("aluno").select("id, nome, ativo, foto_perfil_storage"))
         .order("nome")
         .execute()
     )

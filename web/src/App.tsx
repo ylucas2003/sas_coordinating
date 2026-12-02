@@ -29,6 +29,10 @@ import * as sessao from './servicos/sessao';
 // buscá-la num segundo passo trocaria o ganho por uma espera no pior momento.
 const AppAluno = lazy(() => import('./cascos/AppAluno'));
 const AppCoordenacao = lazy(() => import('./cascos/AppCoordenacao'));
+// A coordenação SAS tem casco próprio até o bloco virar entidade (docs/47 §9.4):
+// o casco do Ari de Sá lê série em toda tela, e montá-lo para o SAS seria montar
+// 24 telas que consultam os alunos do Ari de Sá.
+const AppCoordenacaoSas = lazy(() => import('./cascos/AppCoordenacaoSas'));
 const CascoCantina = lazy(() =>
   import('./telas/Cantina/CascoCantina').then((m) => ({ default: m.CascoCantina })));
 // O consentimento do OAuth entra por `lazy()` pelo mesmo motivo dos cascos: ele
@@ -118,11 +122,16 @@ function IrParaOLogin() {
 
 function CascoDaSessao() {
   switch (sessao.tipo()) {
+    // O aluno SAS usa o MESMO casco: o que ele vê sai do catálogo de capacidades
+    // (docs/47 §9), e não de um casco paralelo que envelheceria sozinho.
     case 'aluno':
+    case 'aluno_sas':
       return <AppAluno />;
     case 'coordenador':
     case 'administrador':
       return <AppCoordenacao />;
+    case 'coordenador_sas':
+      return <AppCoordenacaoSas />;
     case 'cantina':
       return <CascoCantina />;
     default:

@@ -211,6 +211,79 @@ def _login_da_cantina(cliente: ClienteDados, email: str, senha: str, ip: str) ->
     }
 
 
+def _buscar_conta_sas(cliente: ClienteDados, email: str) -> dict | None:
+    """A conta da coordenação SAS com esse e-mail (0083), ou None.
+
+    Base sem a 0083 não é erro de quem tenta entrar: a tabela ausente volta do
+    PostgREST como erro, e sem esta guarda todo e-mail que NÃO é do Ari de Sá —
+    inclusive o digitado errado — viraria 500 em vez de "Credenciais inválidas".
+    """
+    try:
+        linhas = (
+            cliente.table("usuario_coordenacao_sas")
+            .select("id, nome, senha_hash, ativo, foto_perfil_storage")
+            .eq("email", email)
+            .limit(1)
+            .execute()
+            .data
+        )
+    except APIError:
+        log.warning("usuario_coordenacao_sas indisponivel (a 0083 nao esta aplicada?)", exc_info=True)
+        return None
+    return linhas[0] if linhas else None
+
+
+def _login_da_coordenacao_sas(cliente: ClienteDados, email: str, senha: str, ip: str) -> dict:
+    """Autentica contra `usuario_coordenacao_sas` (0083, docs/47 §5.4).
+
+    Só chega aqui o e-mail que NÃO é de `usuario_coordenacao`: a conta do Ari de
+    Sá é procurada primeiro e decide sozinha, então nada muda para quem já
+    entrava. Um e-mail pertence a um lado só — se existir nos dois, vale o do
+    Ari de Sá.
+
+    A porta é a mesma tela de e-mail e senha da coordenação, sem modo novo: a
+    identidade visual é a mesma (docs/47 §1), e quem decide o casco é o `tipo`
+    que volta aqui.
+    """
+    conta = _buscar_conta_sas(cliente, email)
+    if not conta or not conta.get("ativo"):
+        # Mesmo registro de antes desta porta existir: para quem lê a
+        # auditoria, um e-mail desconhecido continua sendo da coordenação.
+        auditar(cliente, "login_falhou", ator_tipo="coordenador",
+                ator_id=email, ip=ip, detalhe={"motivo": "inexistente_ou_inativo"})
+        raise HTTPException(status_code=401, detail="Credenciais inválidas")
+    if not verificar_senha(senha, conta["senha_hash"]):
+        auditar(cliente, "login_falhou", ator_tipo="coordenador_sas",
+                ator_id=email, ip=ip, detalhe={"motivo": "senha_incorreta"})
+        raise HTTPException(status_code=401, detail="Credenciais inválidas")
+
+    try:
+        cliente.table("usuario_coordenacao_sas").update(
+            {"ultimo_login_em": datetime.now(UTC).isoformat()}
+        ).eq("id", conta["id"]).execute()
+    except Exception:
+        log.warning("nao consegui registrar ultimo_login_em da coordenacao SAS", exc_info=True)
+
+    auditar(cliente, "login_ok", ator_tipo="coordenador_sas",
+            ator_id=conta["id"], ip=ip, detalhe={"nome": conta["nome"]})
+    token = criar_token({
+        "sub": conta["id"],
+        "tipo": "coordenador_sas",
+        "nome": conta["nome"],
+    })
+    return {
+        "access_token": token,
+        "token_type": "bearer",
+        "tipo": "coordenador_sas",
+        # Sem papel: o administrador é da coordenação do Ari de Sá, e a
+        # Administração do SAS está vazia (docs/47 §5.4).
+        "papel": None,
+        "aluno_id": None,
+        "nome": conta["nome"],
+        "temFoto": conta.get("foto_perfil_storage") is not None,
+    }
+
+
 @router.post("/login")
 async def login(body: LoginBody, request: Request) -> dict:
     # A chave inclui o usuário, e não só o IP: atrás do nginx todo mundo tem o
@@ -237,7 +310,12 @@ async def login(body: LoginBody, request: Request) -> dict:
     cliente = get_supabase()
     email = body.usuario.strip().lower()
     usuario = _buscar_conta(cliente, email)
-    if not usuario or not usuario.get("ativo"):
+    if not usuario:
+        # Não é conta do Ari de Sá: pode ser da coordenação SAS (docs/47 §5.4).
+        # Conta do Ari de Sá DESATIVADA não chega aqui — ela é recusada abaixo,
+        # e não vira tentativa no outro lado.
+        return _login_da_coordenacao_sas(cliente, email, body.senha, ip)
+    if not usuario.get("ativo"):
         auditar(cliente, "login_falhou", ator_tipo="coordenador",
                 ator_id=email, ip=ip, detalhe={"motivo": "inexistente_ou_inativo"})
         raise HTTPException(status_code=401, detail="Credenciais inválidas")

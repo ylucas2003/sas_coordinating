@@ -44,7 +44,7 @@ function IconeLua() {
  * atributo só na raiz, então não havia como serem dois. O botão diz para onde
  * VAI, não onde está — é o que se aperta.
  */
-function BotaoTema() {
+export function BotaoTema() {
   const { tema, alternar } = useTema();
   const destino = tema === 'dia' ? 'escuro' : 'claro';
   return (

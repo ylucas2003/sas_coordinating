@@ -19,6 +19,7 @@ from dataclasses import replace
 
 from supabase import Client
 
+from ..populacao import sem_alunos_sas
 from . import criterios, serie_recente
 from . import thresholds as th
 from .utils import (
@@ -310,7 +311,9 @@ def _resumir_notas_por_materia(
 
 
 def _carregar_alunos_ativos(cliente: Client) -> list[dict]:
-    resp = cliente.table("aluno").select("id, nome, ativo").eq("ativo", True).execute()
+    # Sem os alunos SAS (docs/47): eles não têm nota de prova do Ari de Sá, e
+    # entrariam na classificação como "sem dado", inflando o denominador.
+    resp = sem_alunos_sas(cliente.table("aluno").select("id, nome, ativo")).eq("ativo", True).execute()
     return resp.data or []
 
 

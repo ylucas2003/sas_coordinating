@@ -4,7 +4,8 @@ import { NavLink, Navigate, Route, Routes } from 'react-router-dom';
 import { LimiteDeErro } from '../../componentes/LimiteDeErro';
 import { AvisosNoAparelho } from '../../componentes/perfil/AvisosNoAparelho';
 import { Avatar } from '../../componentes/ui/Avatar';
-import { useLiga, useProximoSimulado, useSequencia, useXp } from '../../dados/aluno';
+import { fonteVisivel, useLiga, useProximoSimulado, useSequencia, useXp } from '../../dados/aluno';
+import type { Capacidade } from '../../dominio/capacidades';
 import { useConfiguracaoDosAvisos, useEsteAparelho } from '../../hooks/avisosNoAparelho';
 import { useEventosDaCantina } from '../../hooks/eventosCantina';
 import { desativarAoSair } from '../../servicos/avisosNoAparelho';
@@ -50,12 +51,34 @@ import { FabTioLeo } from './TioLeo/FabTioLeo';
 // ⚠️ `/treino/:origem` e `/questao/:id` NÃO estão aqui. São rotas de topo, em
 // tela cheia, sem barra inferior e sem o Tio Léo — quem as monta é o `App.tsx`.
 
-const DESTINOS: Array<{ para: string; rotulo: string; icone: NomeIcone; fim: boolean }> = [
-  { para: '/', rotulo: 'Hoje', icone: 'casa', fim: true },
-  { para: '/estudar', rotulo: 'Estudar', icone: 'livro', fim: false },
-  { para: '/provas', rotulo: 'Provas', icone: 'prancheta', fim: false },
-  { para: '/jornada', rotulo: 'Jornada', icone: 'bandeira', fim: false },
+//
+// ⚠️ Cada destino diz a CAPACIDADE de que depende (`dominio/capacidades.ts`,
+// docs/47 §9), e o casco é UM para as duas populações: o aluno SAS vê só
+// Estudar, sem coluna lateral e sem Tio Léo, porque o catálogo diz isso — não
+// porque existe um casco dele. Ligar uma aba para o SAS é mexer no catálogo.
+
+const DESTINOS: Array<{
+  para: string;
+  rotulo: string;
+  icone: NomeIcone;
+  fim: boolean;
+  capacidade: Capacidade;
+}> = [
+  { para: '/', rotulo: 'Hoje', icone: 'casa', fim: true, capacidade: 'aluno.hoje' },
+  { para: '/estudar', rotulo: 'Estudar', icone: 'livro', fim: false, capacidade: 'aluno.estudar' },
+  { para: '/provas', rotulo: 'Provas', icone: 'prancheta', fim: false, capacidade: 'aluno.provas' },
+  { para: '/jornada', rotulo: 'Jornada', icone: 'bandeira', fim: false, capacidade: 'aluno.jornada' },
 ];
+
+/** O que fica na coluna lateral e na barra de topo, e com que capacidade. */
+function widgetsDaSessao() {
+  return {
+    sequencia: sessao.tem('aluno.provas') && fonteVisivel('sequencia'),
+    proximoSimulado: sessao.tem('aluno.provas') && fonteVisivel('proximoSimulado'),
+    xp: sessao.tem('aluno.jornada') && fonteVisivel('xp'),
+    liga: sessao.tem('aluno.jornada') && fonteVisivel('liga'),
+  };
+}
 
 // Sair desativa os avisos NESTE aparelho antes de encerrar (docs/45 §12,
 // decisão 5: computador da escola é compartilhado). Fechar a aba não passa por
@@ -71,17 +94,25 @@ export function CascoAluno() {
   // servidor não vaza nada por ele (o recorte é lá), e é justamente quem AINDA
   // não tem direito que precisa ver o card aparecer no instante em que a
   // coordenação o concede.
-  useEventosDaCantina('/me/cantina/eventos');
+  // Sem a cantina (o aluno SAS, docs/47 §6.6), o stream nem abre: a rota dele é
+  // do Ari de Sá, e um EventSource recusado reconecta para sempre.
+  useEventosDaCantina('/me/cantina/eventos', sessao.tem('aluno.cantina'));
   // A reconciliação dos avisos a cada abertura (`/push/inscricoes/confirmar`):
   // mantém o `vista_em` do servidor e deixa a folha "Minha conta" já sabendo o
-  // estado. Nunca cria inscrição — só o clique em "Ativar" cria.
+  // estado. Nunca cria inscrição — só o clique em "Ativar" cria. O aluno SAS
+  // recebe `ativo: false` do servidor, e a seção some sozinha.
   const avisos = useConfiguracaoDosAvisos();
   useEsteAparelho(avisos.data);
   const nome = sessao.nome();
   const primeiro = nome.split(' ')[0] || nome;
   const [conta, setConta] = useState<'fechada' | 'menu'>('fechada');
 
-  const { data: sequencia } = useSequencia();
+  const widgets = widgetsDaSessao();
+  const destinos = DESTINOS.filter((d) => sessao.tem(d.capacidade));
+  // A tela de entrada é a Hoje; sem ela (o aluno SAS), o primeiro destino que a
+  // sessão tem.
+  const inicio = destinos[0]?.para ?? '/estudar';
+  const { data: sequencia } = useSequencia(widgets.sequencia);
   const { data: xp } = useXp();
 
   return (
@@ -95,17 +126,21 @@ export function CascoAluno() {
         <span className="alu-marca" role="img" aria-label="Colégio Ari de Sá" />
 
         <span className="alu-topo__indicadores">
-          <span className="alu-topo__indicador alu-topo__indicador--sequencia">
-            <Chama tamanho={19} />
-            {sequencia?.simulados ?? 0}
-            <TarjaFonte chave="sequencia" ponto />
-          </span>
+          {widgets.sequencia && (
+            <span className="alu-topo__indicador alu-topo__indicador--sequencia">
+              <Chama tamanho={19} />
+              {sequencia?.simulados ?? 0}
+              <TarjaFonte chave="sequencia" ponto />
+            </span>
+          )}
 
-          <span className="alu-topo__indicador alu-topo__indicador--xp">
-            <FichaXp tamanho={21} />
-            {fmtInteiro(xp?.total ?? 0)}
-            <TarjaFonte chave="xp" ponto />
-          </span>
+          {widgets.xp && (
+            <span className="alu-topo__indicador alu-topo__indicador--xp">
+              <FichaXp tamanho={21} />
+              {fmtInteiro(xp?.total ?? 0)}
+              <TarjaFonte chave="xp" ponto />
+            </span>
+          )}
         </span>
 
         <button type="button" className="alu-topo__conta" onClick={() => setConta('menu')} aria-label="Minha conta">
@@ -121,7 +156,7 @@ export function CascoAluno() {
           </div>
 
           <div className="alu-rail__nav">
-            {DESTINOS.map((d) => (
+            {destinos.map((d) => (
               <NavLink
                 key={d.para}
                 to={d.para}
@@ -150,7 +185,14 @@ export function CascoAluno() {
 
         <main className="alu-centro">
           <Routes>
-            <Route path="/" element={<Hoje nome={primeiro} />} />
+            {/* Cada grupo de rotas existe só com a capacidade dele: quem não tem a
+                aba e digita o endereço cai na tela de entrada, e não numa tela que
+                monta para dar 403 (docs/38 §1.1). */}
+            {sessao.tem('aluno.hoje') ? (
+              <Route path="/" element={<Hoje nome={primeiro} />} />
+            ) : (
+              <Route path="/" element={<Navigate to={inicio} replace />} />
+            )}
             <Route path="/estudar" element={<Estudar />} />
             <Route path="/estudar/banco" element={<EstudarBanco />} />
             <Route path="/estudar/estatisticas" element={<EstudarEstatisticas />} />
@@ -165,55 +207,74 @@ export function CascoAluno() {
             />
             <Route path="/estudar/listas" element={<EstudarListas />} />
             <Route path="/estudar/listas/:id" element={<EstudarLista />} />
-            <Route path="/provas" element={<Provas />} />
-            <Route path="/provas/:id" element={<ProvaFicha />} />
-            <Route path="/provas/:id/extrato" element={<ExtratoXpTela />} />
-            <Route path="/jornada" element={<Jornada />} />
+            {sessao.tem('aluno.provas') && (
+              <>
+                <Route path="/provas" element={<Provas />} />
+                <Route path="/provas/:id" element={<ProvaFicha />} />
+                <Route path="/provas/:id/extrato" element={<ExtratoXpTela />} />
+                {/* Os caminhos antigos do casco do aluno seguem valendo: estão em
+                    link salvo e no e-mail de lembrete da Sprint 1. */}
+                <Route path="/simulados" element={<Navigate to="/provas" replace />} />
+                <Route path="/simulados/:id" element={<RedirecionaSimulado />} />
+              </>
+            )}
+            {sessao.tem('aluno.jornada') && (
+              <>
+                <Route path="/jornada" element={<Jornada />} />
+                <Route path="/liga" element={<LigaTela />} />
+              </>
+            )}
             {/* Dentro do casco, e NÃO na barra de quatro destinos: um garfo ao
                 lado de "Jornada" diria que comer e estudar pesam igual no
                 produto (docs/38 §4). Chega-se aqui pelo card em Hoje. */}
-            <Route path="/cantina" element={<CantinaDoAluno />} />
-            {/* O código da retirada presencial (docs/40 §6). Fica DENTRO do
-                casco, e não em tela cheia como o treino: quem está na fila da
-                cantina precisa da barra de volta a um toque, e o QR não pede a
-                atenção exclusiva que uma sessão de questões pede. */}
-            <Route path="/cantina/retirada/:cardapioId" element={<RetiradaDoAluno />} />
-            <Route path="/liga" element={<LigaTela />} />
-            {/* Os caminhos antigos do casco do aluno seguem valendo: estão em
-                link salvo e no e-mail de lembrete da Sprint 1. */}
-            <Route path="/simulados" element={<Navigate to="/provas" replace />} />
-            <Route path="/simulados/:id" element={<RedirecionaSimulado />} />
+            {sessao.tem('aluno.cantina') && (
+              <>
+                <Route path="/cantina" element={<CantinaDoAluno />} />
+                {/* O código da retirada presencial (docs/40 §6). Fica DENTRO do
+                    casco, e não em tela cheia como o treino: quem está na fila da
+                    cantina precisa da barra de volta a um toque, e o QR não pede a
+                    atenção exclusiva que uma sessão de questões pede. */}
+                <Route path="/cantina/retirada/:cardapioId" element={<RetiradaDoAluno />} />
+              </>
+            )}
             <Route path="/banco/*" element={<Navigate to="/estudar" replace />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
+            <Route path="*" element={<Navigate to={inicio} replace />} />
           </Routes>
         </main>
 
-        <ColunaLateral />
+        {(widgets.sequencia || widgets.xp || widgets.proximoSimulado || widgets.liga) && (
+          <ColunaLateral widgets={widgets} />
+        )}
       </div>
 
-      <nav className="alu-barra" aria-label="Seções">
-        {DESTINOS.map((d) => (
-          <NavLink
-            key={d.para}
-            to={d.para}
-            end={d.fim}
-            className={({ isActive }) => `alu-barra__item${isActive ? ' is-ativo' : ''}`}
-          >
-            {({ isActive }) => (
-              <>
-                <Icone
-                  nome={d.icone}
-                  tamanho={22}
-                  cor={isActive ? 'var(--alu-dado)' : 'currentColor'}
-                />
-                {d.rotulo}
-              </>
-            )}
-          </NavLink>
-        ))}
-      </nav>
+      {/* Com um destino só (o aluno SAS, docs/47 §5.3), a barra não navega para
+          lugar nenhum — e desenhada para quatro, ela deixava uma aba solitária
+          num canto. A conta continua no avatar do topo. */}
+      {destinos.length > 1 && (
+        <nav className="alu-barra" aria-label="Seções">
+          {destinos.map((d) => (
+            <NavLink
+              key={d.para}
+              to={d.para}
+              end={d.fim}
+              className={({ isActive }) => `alu-barra__item${isActive ? ' is-ativo' : ''}`}
+            >
+              {({ isActive }) => (
+                <>
+                  <Icone
+                    nome={d.icone}
+                    tamanho={22}
+                    cor={isActive ? 'var(--alu-dado)' : 'currentColor'}
+                  />
+                  {d.rotulo}
+                </>
+              )}
+            </NavLink>
+          ))}
+        </nav>
+      )}
 
-      <TioLeoComLimite />
+      {sessao.tem('aluno.tio_leo') && <TioLeoComLimite />}
 
       {conta === 'menu' && <FolhaDaConta onFechar={() => setConta('fechada')} />}
     </div>
@@ -267,39 +328,45 @@ function RedirecionaSimulado() {
  * topo e nos blocos da Hoje, e montar dois componentes para escolher um em
  * runtime custaria uma consulta a mais sem nada em troca.
  */
-function ColunaLateral() {
-  const { data: sequencia } = useSequencia();
+function ColunaLateral({ widgets }: { widgets: ReturnType<typeof widgetsDaSessao> }) {
+  // Cada widget só consulta o que vai mostrar: a sequência e o próximo simulado
+  // são rotas do Ari de Sá, e o aluno SAS levaria 403 de graça (docs/47 §5.3).
+  const { data: sequencia } = useSequencia(widgets.sequencia);
   const { data: xp } = useXp();
-  const { data: proximo } = useProximoSimulado();
+  const { data: proximo } = useProximoSimulado(widgets.proximoSimulado);
   const { data: liga } = useLiga();
 
   return (
     <aside className="alu-lateral" aria-label="Seu progresso">
-      <div className="alu-widget">
-        <TarjaFonte chave="sequencia" />
-        <div className="alu-widget__linha">
-          <Chama tamanho={30} />
-          <span className="alu-magnitude alu-widget__numero">{sequencia?.simulados ?? 0}</span>
+      {widgets.sequencia && (
+        <div className="alu-widget">
+          <TarjaFonte chave="sequencia" />
+          <div className="alu-widget__linha">
+            <Chama tamanho={30} />
+            <span className="alu-magnitude alu-widget__numero">{sequencia?.simulados ?? 0}</span>
+          </div>
+          <span className="alu-widget__rotulo alu-widget__rotulo--sequencia">Sequência</span>
+          {sequencia && <Corrente elos={sequencia.corrente} tamanho={22} />}
+          <p className="alu-widget__sub">simulados sem faltar</p>
         </div>
-        <span className="alu-widget__rotulo alu-widget__rotulo--sequencia">Sequência</span>
-        {sequencia && <Corrente elos={sequencia.corrente} tamanho={22} />}
-        <p className="alu-widget__sub">simulados sem faltar</p>
-      </div>
+      )}
 
-      <div className="alu-widget">
-        <TarjaFonte chave="xp" />
-        <div className="alu-widget__linha">
-          <FichaXp tamanho={30} />
-          <span className="alu-magnitude alu-widget__numero">{fmtInteiro(xp?.total ?? 0)}</span>
+      {widgets.xp && (
+        <div className="alu-widget">
+          <TarjaFonte chave="xp" />
+          <div className="alu-widget__linha">
+            <FichaXp tamanho={30} />
+            <span className="alu-magnitude alu-widget__numero">{fmtInteiro(xp?.total ?? 0)}</span>
+          </div>
+          <span className="alu-widget__rotulo alu-widget__rotulo--xp">XP</span>
+          {xp && <p className="alu-widget__sub">+{fmtInteiro(xp.ciclo)} neste ciclo</p>}
         </div>
-        <span className="alu-widget__rotulo alu-widget__rotulo--xp">XP</span>
-        {xp && <p className="alu-widget__sub">+{fmtInteiro(xp.ciclo)} neste ciclo</p>}
-      </div>
+      )}
 
       {/* Mesma regra do bloco da Hoje: sem simulado marcado, o widget SOME
           (docs/36 §1.2). A coluna já sabe encolher — a Liga logo abaixo usa o
           mesmo `&&` desde sempre. */}
-      {proximo && (
+      {widgets.proximoSimulado && proximo && (
         <div className="alu-widget">
           <TarjaFonte chave="proximoSimulado" />
           <span className="alu-olho">Próximo simulado</span>
@@ -307,7 +374,7 @@ function ColunaLateral() {
         </div>
       )}
 
-      {liga && (
+      {widgets.liga && liga && (
         <div className="alu-widget">
           <TarjaFonte chave="liga" />
           <span className="alu-olho">{liga.nome}</span>

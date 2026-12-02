@@ -21,6 +21,17 @@ Quem entra, e por onde (docs/35 §11):
   coordenação: um papel novo em `usuario_coordenacao` passaria por
   `get_current_coordenador` — que aceita todo papel de propósito — e abriria as
   39 rotas de coordenação para quem trabalha na copa (docs/38 §1).
+- **Aluno SAS** (`aluno_sas`, docs/47): o MESMO caminho do aluno — o Canvas —,
+  e o tipo sai de `aluno.populacao` (0083). Só as rotas que declaram uma
+  capacidade que o SAS tem o aceitam (`app/capacidades.py` — hoje, a aba
+  Estudar). Todo o resto do aluno (simulados, jornada, Tio Léo, push, cantina)
+  continua em `get_current_aluno`, que recusa o aluno SAS.
+- **Coordenador SAS** (`coordenador_sas`, docs/47): e-mail + senha em
+  `usuario_coordenacao_sas` (0083), pela mesma `/auth/login`. É TIPO, não papel,
+  pelo motivo da cantina: com papel, as 39 rotas da coordenação do Ari de Sá —
+  que leem ~900 alunos — se abririam para quem não pode vê-los. Ele passa só
+  por `get_current_coordenador_sas` e pelas rotas de leitura do banco de
+  questões, que aceitam qualquer sessão.
 - **Scheduler** (hoje o cron do VPS; o nome EventBridge é resíduo da migração):
   segredo compartilhado no header X-Scheduler-Secret, não JWT.
 
@@ -72,7 +83,17 @@ ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 8  # 8 horas
 #   * `web/src/servicos/sessao.ts` — sem o tipo na lista, a sessão nasce morta.
 # `chat/rotas.py` já era fail-closed e por isso não precisou de conserto: a
 # cantina simplesmente não tem chat, que é o comportamento certo.
-TIPOS_DE_SESSAO = frozenset({"aluno", "coordenador", "cantina"})
+#
+# Os dois tipos SAS entraram em 01/12 (docs/47) pelo mesmo caminho. Além dos
+# três lugares de cima, o backend tinha mais dois `else`: `routes/banco.py::_dono`
+# (dava ao que não fosse aluno o lado da coordenação) e `_com_estudo_do_aluno`.
+# `tests/test_alunos_sas.py` tranca todos.
+TIPOS_DE_SESSAO = frozenset({"aluno", "coordenador", "cantina", "aluno_sas", "coordenador_sas"})
+
+#: Os tipos de sessão que SÃO aluno, de qualquer população. O que cada um
+#: alcança é o catálogo de `app/capacidades.py`; o resto da área do aluno é do
+#: Ari de Sá e fica em `get_current_aluno` (docs/47 §5).
+TIPOS_DE_ALUNO = frozenset({"aluno", "aluno_sas"})
 
 # Os papéis de uma sessão de COORDENAÇÃO (coluna `papel`, migration 0045).
 # Administrador não é um `tipo` — ver o ⚠️ do docstring do módulo.
@@ -163,6 +184,8 @@ async def get_current_user(
 
 
 async def get_current_aluno(user: dict = Depends(get_current_user)) -> dict:
+    """O aluno do Ari de Sá. Recusa o aluno SAS de propósito: é o guard de tudo
+    o que ele NÃO tem — simulados, jornada, Tio Léo, cantina (docs/47 §5)."""
     if user.get("tipo") != "aluno":
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -323,6 +346,21 @@ async def get_current_administrador(
                 "Sua conta não é mais administradora do SAS. "
                 "Saia e entre de novo para atualizar o acesso."
             ),
+        )
+    return user
+
+
+async def get_current_coordenador_sas(user: dict = Depends(get_current_user)) -> dict:
+    """Guard de toda rota da coordenação SAS (`routes/coordenacao_sas.py`).
+
+    Recusa também a coordenação do Ari de Sá. Um administrador de lá que
+    precise ver o SAS depende de uma decisão (docs/47 §6.5), e não de um atalho
+    que ninguém lembra que existe.
+    """
+    if user.get("tipo") != "coordenador_sas" or not user.get("sub"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Acesso restrito à coordenação SAS",
         )
     return user
 
