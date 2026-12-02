@@ -427,3 +427,23 @@ def test_assistente_da_coordenacao_nao_acha_aluno_sas_pelo_nome():
     resultado = buscar_aluno_por_nome(banco, nome="Bia")
     nomes = [a["nome"] for a in resultado["alunos"]]
     assert nomes == ["Bia Ari"]
+
+
+def test_lista_da_turma_pela_camada_http(monkeypatch):
+    """A query chega como texto: `?turma=1` é "1". Com `Literal[1, 2]` a rota
+    respondia 422 para toda turma, e o teste que chama a função direto não via."""
+    from fastapi.testclient import TestClient
+
+    from app.main import create_app
+    from app.routes import coordenacao_sas
+
+    monkeypatch.setattr(coordenacao_sas, "get_supabase", _banco_de_turmas)
+    app = create_app()
+    app.dependency_overrides[get_current_coordenador_sas] = lambda: COORD_SAS
+    cliente = TestClient(app)
+
+    resposta = cliente.get("/coordenacao-sas/alunos?turma=1")
+    assert resposta.status_code == 200, resposta.text
+    assert [a["nome"] for a in resposta.json()] == ["Ana", "Zeca"]
+    assert cliente.get("/coordenacao-sas/alunos?turma=3").status_code == 422
+

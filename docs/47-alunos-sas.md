@@ -425,7 +425,8 @@ Branch `feat/alunos-sas`, 01/12/2026. Nada disto está em produção.
 
 - **Aluno SAS**: o MESMO casco do aluno do Ari de Sá, lendo o catálogo de capacidades
   (§9). Menu só com Estudar, `/` leva a `/estudar`, sem coluna lateral, sem indicadores no
-  topo do celular, sem Tio Léo, sem cantina e sem onboarding de vestibular. O link "Revisar
+  topo do celular, sem barra inferior no celular (com um destino só ela não navega), sem
+  Tio Léo, sem cantina e sem onboarding de vestibular. O link "Revisar
   os N erros" some, e o treino só abre pela origem `lista`. O resumo do treino volta para a
   Estudar e não mostra "O que isto mudou", que fala da fila mockada e de XP.
 - **Coordenador SAS**: casco próprio (`cascos/AppCoordenacaoSas.tsx`) com as classes do
@@ -467,11 +468,34 @@ INSERT INTO usuario_coordenacao_sas (email, nome, senha_hash) VALUES ('…', '�
 
 ### 8.6 · O que foi verificado
 
-- `pytest` (3554 passaram), `ruff`, `vitest` (1113), `tsc` e Biome sem aviso novo.
+- `pytest` (3555 passaram), `ruff`, `vitest` (1113), `tsc` e Biome sem aviso novo.
 - `tests/test_alunos_sas.py` tranca os guards, os `else`, o login dos dois lados, a lista
   por turma e a busca do assistente. `tests/test_capacidades.py` compara o catálogo do
   front com o do back.
-- Browser: ver o PR.
+- **Browser, em 01/12**, numa stack descartável com todas as migrations até a 0083 e dados
+  de teste (Postgres e PostgREST em portas próprias, API e Vite do branch):
+  - **pela API**: o coordenador SAS leva 403 em `/alunos`, `/ciclos`, `/blocos`,
+    `/administracao/*`, `/chat` e `/push`, e 200 no banco e nas rotas dele. O coordenador do
+    Ari leva 403 nas rotas do SAS. O aluno SAS só tem 200 no banco, no progresso, nas
+    listas, no horário, na foto e na missão do dia (que é igual para todos e sem dado de
+    aluno); `/me`, `/me/simulados`, `/me/jogo`, `/me/agenda`, `/me/insight`, `/me/cantina`,
+    `/chat` e `/push` dão 403;
+  - **aluno SAS**, desktop e celular: só Estudar, nenhuma chamada recusada e nenhum erro no
+    console. `/provas`, `/jornada`, `/liga`, `/cantina`, `/treino/prioridade` e
+    `/treino/erros` caem na Estudar. O treino por lista abre sem tarja, e o resumo volta para
+    a Estudar sem o bloco "O que isto mudou";
+  - **aluno do Ari de Sá** no mesmo casco: Hoje, as quatro abas, a coluna com Sequência, XP
+    e Liga (com as tarjas MOCK) e o botão do Tio Léo, como antes;
+  - **coordenador SAS**, entrando pelo formulário de login de verdade: as duas turmas com a
+    contagem, a lista por turma, as abas vazias com a frase, o Banco com as questões e todo
+    endereço do Ari de Sá caindo na lista. No celular, seletor de turma no topo e barra
+    inferior, como no Ari de Sá.
+  - Achados e consertados na verificação: a rota da lista respondia 422 para toda turma (o
+    parâmetro era `Literal[1, 2]` e a query chega como texto; o teste que chamava a função
+    direto não via, e agora há um pela camada HTTP), o cabeçalho da tabela saía centrado e
+    alto, e a barra inferior do aluno SAS tinha uma aba só.
+  - Não verificado: o login do aluno SAS pelo Canvas de verdade (a sessão foi aberta com um
+    token assinado na mão) e o tema escuro.
 
 ## 9 · Arquitetura: capacidades por população
 

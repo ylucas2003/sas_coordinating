@@ -247,27 +247,32 @@ export function CascoAluno() {
         )}
       </div>
 
-      <nav className="alu-barra" aria-label="Seções">
-        {destinos.map((d) => (
-          <NavLink
-            key={d.para}
-            to={d.para}
-            end={d.fim}
-            className={({ isActive }) => `alu-barra__item${isActive ? ' is-ativo' : ''}`}
-          >
-            {({ isActive }) => (
-              <>
-                <Icone
-                  nome={d.icone}
-                  tamanho={22}
-                  cor={isActive ? 'var(--alu-dado)' : 'currentColor'}
-                />
-                {d.rotulo}
-              </>
-            )}
-          </NavLink>
-        ))}
-      </nav>
+      {/* Com um destino só (o aluno SAS, docs/47 §5.3), a barra não navega para
+          lugar nenhum — e desenhada para quatro, ela deixava uma aba solitária
+          num canto. A conta continua no avatar do topo. */}
+      {destinos.length > 1 && (
+        <nav className="alu-barra" aria-label="Seções">
+          {destinos.map((d) => (
+            <NavLink
+              key={d.para}
+              to={d.para}
+              end={d.fim}
+              className={({ isActive }) => `alu-barra__item${isActive ? ' is-ativo' : ''}`}
+            >
+              {({ isActive }) => (
+                <>
+                  <Icone
+                    nome={d.icone}
+                    tamanho={22}
+                    cor={isActive ? 'var(--alu-dado)' : 'currentColor'}
+                  />
+                  {d.rotulo}
+                </>
+              )}
+            </NavLink>
+          ))}
+        </nav>
+      )}
 
       {sessao.tem('aluno.tio_leo') && <TioLeoComLimite />}
 

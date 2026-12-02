@@ -16,8 +16,6 @@ nenhuma rota de lá: `get_current_coordenador` recusa o tipo `coordenador_sas`.
 
 from __future__ import annotations
 
-from typing import Literal
-
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
 
@@ -33,8 +31,6 @@ router = APIRouter(
 #: As turmas que a coordenação SAS acompanha, na ordem do rail. Mesmos valores
 #: do CHECK de `aluno.turma_sas` (0083).
 TURMAS_SAS: tuple[int, ...] = (1, 2)
-
-TurmaSas = Literal[1, 2]
 
 
 class TurmaDaCoordenacaoSas(BaseModel):
@@ -75,7 +71,13 @@ async def listar_turmas() -> list[TurmaDaCoordenacaoSas]:
 
 
 @router.get("/alunos", response_model=list[AlunoDaListaSas])
-async def listar_alunos(turma: TurmaSas = Query(...)) -> list[AlunoDaListaSas]:
+async def listar_alunos(
+    # `int` com limites, e não `Literal[1, 2]`: a query chega como TEXTO, e o
+    # pydantic não converte "1" num literal inteiro — a rota respondia 422 para
+    # toda turma, e só a camada HTTP mostrava (o teste que chamava a função
+    # direto passava com o inteiro).
+    turma: int = Query(..., ge=min(TURMAS_SAS), le=max(TURMAS_SAS)),
+) -> list[AlunoDaListaSas]:
     """Os alunos ativos de uma turma, em ordem alfabética.
 
     "Só a lista" (docs/47 §5.4): nome e se há foto. Nenhuma nota, porque o SAS
