@@ -153,6 +153,10 @@ def abrir_visualizacao(cliente, aluno: dict[str, Any], *, por: dict[str, Any],
     de `app/visualizacao.py` lê. `por` é quem olha: `{"tipo", "id", "nome"}` da
     sessão da coordenação.
 
+    A reivindicação leva também a geração da conta de quem olha (docs/48 §3):
+    `sessoes_validas.conferir` confere a coordenação por trás de cada requisição
+    da visualização, e trocar a senha ou desativar a conta a encerra junto.
+
     ⚠️ **Não é login do aluno**, e a auditoria não pode dizer que é: nada de
     `login_ok` com o aluno como ator, nem `ultimo_login_em`. A coluna "Último
     login" da administração e o filtro "já entrou" desta mesma tela leem
@@ -169,7 +173,8 @@ def abrir_visualizacao(cliente, aluno: dict[str, Any], *, por: dict[str, Any],
     )
     reivindicacoes = {
         **_reivindicacoes_do_aluno(tipo, aluno),
-        REIVINDICACAO: {"tipo": por["tipo"], "id": por["id"], "nome": por.get("nome") or ""},
+        REIVINDICACAO: {"tipo": por["tipo"], "id": por["id"], "nome": por.get("nome") or "",
+                        **_geracao(cliente, por["tipo"], {"id": por["id"]})},
     }
     token = criar_token(reivindicacoes, expires_delta=VALIDADE_DA_VISUALIZACAO)
     resposta = _resposta(token, tipo, None, aluno["id"], reivindicacoes["nome"],

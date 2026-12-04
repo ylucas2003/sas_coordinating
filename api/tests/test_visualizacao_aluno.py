@@ -25,6 +25,7 @@ from uuid import UUID
 
 import pytest
 from fastapi import HTTPException
+from fastapi.testclient import TestClient
 from jose import jwt
 from starlette.requests import Request
 
@@ -297,8 +298,6 @@ def _cabecalho(dados: dict) -> dict:
 
 
 def test_middleware_recusa_antes_de_a_rota_rodar():
-    from fastapi.testclient import TestClient
-
     app, gravou = _app_com_a_trava()
     cliente = TestClient(app)
     visualizacao = _cabecalho({"sub": ARI_BIA, "tipo": "aluno", "aluno_id": ARI_BIA,
@@ -312,8 +311,6 @@ def test_middleware_recusa_antes_de_a_rota_rodar():
 
 
 def test_middleware_nao_toca_em_quem_nao_e_visualizacao():
-    from fastapi.testclient import TestClient
-
     app, gravou = _app_com_a_trava()
     cliente = TestClient(app)
     assert cliente.post("/grava", headers=_cabecalho({"sub": ARI_BIA, "tipo": "aluno"})).status_code == 200
@@ -326,8 +323,6 @@ def test_middleware_nao_toca_em_quem_nao_e_visualizacao():
 def test_a_aplicacao_de_verdade_tem_a_trava():
     """Sem este teste, tirar a linha do `create_app` desligaria a trava inteira
     em silêncio: a regra pura continuaria passando nos testes acima."""
-    from fastapi.testclient import TestClient
-
     from app.main import create_app
 
     cliente = TestClient(create_app())
@@ -348,18 +343,79 @@ def test_visualizacao_nao_abre_o_tio_leo():
     assert sessao_do_token({"tipo": "aluno", "aluno_id": ARI_BIA}).aluno_id == ARI_BIA
 
 
-def test_visualizacao_nao_le_as_conversas_pela_rota(monkeypatch):
-    from fastapi.testclient import TestClient
-
+def _api_com_threads(monkeypatch) -> tuple[TestClient, FakeCliente]:
+    """O app de verdade sobre o banco de mentira: a thread do aluno existe (é
+    ela que não pode voltar), e a conferência da sessão lê a conta de quem
+    olha no mesmo banco."""
+    from app import sessoes_validas
     from app.chat import rotas as rotas_chat
     from app.main import create_app
 
-    # A rota abre o cliente antes de ler a sessão; a thread do aluno existe, e
-    # é ela que não pode voltar.
-    banco = FakeCliente({"chat_thread": {"t1": {"id": "t1", "usuario_id": f"aluno:{ARI_BIA}",
-                                                 "titulo": "conversa", "arquivada": False}}})
+    banco = _banco()
+    banco.db["chat_thread"] = {"t1": {"id": "t1", "usuario_id": f"aluno:{ARI_BIA}",
+                                      "titulo": "conversa", "arquivada": False}}
+    # A rota abre o cliente antes de ler a sessão.
     monkeypatch.setattr(rotas_chat, "get_supabase", lambda: banco)
-    cliente = TestClient(create_app())
-    visualizacao = _cabecalho({"sub": ARI_BIA, "tipo": "aluno", "aluno_id": ARI_BIA, "nome": "Bia",
-                               "visualizacao": {"tipo": "coordenador", "id": "c-eva"}})
-    assert cliente.get("/chat/threads", headers=visualizacao).status_code == 403
+    monkeypatch.setattr(sessoes_validas, "get_supabase", lambda: banco)
+    return TestClient(create_app()), banco
+
+
+def _visualizacao_da_eva(geracao: str | None = None) -> dict:
+    quem_ve = {"tipo": "coordenador", "id": "c-eva", **({"ger": geracao} if geracao else {})}
+    return _cabecalho({"sub": ARI_BIA, "tipo": "aluno", "aluno_id": ARI_BIA, "nome": "Bia",
+                       "visualizacao": quem_ve})
+
+
+def test_visualizacao_nao_le_as_conversas_pela_rota(monkeypatch):
+    cliente, _ = _api_com_threads(monkeypatch)
+    assert cliente.get("/chat/threads", headers=_visualizacao_da_eva()).status_code == 403
+
+
+# ─── A geração de quem olha (docs/48 §3) ────────────────────────────────────
+# O token da visualização é de ALUNO, que a conferência da geração deixaria
+# passar. Quem responde por ele é a coordenação que o abriu: trocar a senha dela
+# ou desativá-la encerra também a visualização aberta.
+
+
+def test_a_visualizacao_leva_a_geracao_de_quem_olha(monkeypatch):
+    banco = _banco()
+    banco.db["usuario_coordenacao"]["c-eva"]["geracao_da_sessao"] = "g1"
+    resposta = _entrar(banco, COORD_ARI, ARI_BIA, monkeypatch)
+    assert _conteudo(resposta["access_token"])["visualizacao"]["ger"] == "g1"
+
+
+def test_trocar_a_senha_de_quem_olha_encerra_a_visualizacao(monkeypatch):
+    from app import sessoes_validas
+
+    cliente, banco = _api_com_threads(monkeypatch)
+    banco.db["usuario_coordenacao"]["c-eva"]["geracao_da_sessao"] = "g1"
+    # Na geração de agora, a sessão vale — e a rota recusa pelo Tio Léo (403).
+    assert cliente.get("/chat/threads", headers=_visualizacao_da_eva("g1")).status_code == 403
+    # A Eva trocou a senha: a mesma visualização agora é sessão encerrada (401).
+    banco.db["usuario_coordenacao"]["c-eva"]["geracao_da_sessao"] = "g2"
+    sessoes_validas.esquecer_tudo()
+    assert cliente.get("/chat/threads", headers=_visualizacao_da_eva("g1")).status_code == 401
+
+
+def test_desativar_quem_olha_encerra_a_visualizacao(monkeypatch):
+    from app import sessoes_validas
+
+    cliente, banco = _api_com_threads(monkeypatch)
+    banco.db["usuario_coordenacao"]["c-eva"]["ativo"] = False
+    sessoes_validas.esquecer_tudo()
+    assert cliente.get("/chat/threads", headers=_visualizacao_da_eva()).status_code == 401
+
+
+@pytest.mark.parametrize(
+    "quem_ve",
+    [{"tipo": "aluno", "id": ARI_CAIO}, {"tipo": "cantina", "id": "x"}, "c-eva", ["c-eva"]],
+    ids=["aluno", "cantina", "texto", "lista"],
+)
+def test_reivindicacao_que_a_porta_nao_escreve_e_recusada(quem_ve):
+    """Só `abrir_visualizacao` escreve a reivindicação; outro formato não é
+    ignorado — é token que ninguém sabe de onde veio."""
+    from app import sessoes_validas
+
+    with pytest.raises(HTTPException) as erro:
+        sessoes_validas.conferir({"tipo": "aluno", "sub": ARI_BIA, "visualizacao": quem_ve})
+    assert erro.value.status_code == 401

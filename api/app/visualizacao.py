@@ -38,6 +38,7 @@ from fastapi.responses import JSONResponse
 from jose import JWTError
 
 from .auth import _decodificar
+from .sessoes_validas import REIVINDICACAO_DA_VISUALIZACAO
 
 log = logging.getLogger("sas.visualizacao")
 
@@ -46,8 +47,9 @@ log = logging.getLogger("sas.visualizacao")
 #: aberta até o fim do dia. Ao vencer, o front volta para a coordenação.
 VALIDADE_DA_VISUALIZACAO = timedelta(hours=1)
 
-#: A reivindicação do token que marca a visualização.
-REIVINDICACAO = "visualizacao"
+#: A reivindicação do token que marca a visualização. A fonte é
+#: `sessoes_validas`, que a confere a cada requisição (a conta de quem olha).
+REIVINDICACAO = REIVINDICACAO_DA_VISUALIZACAO
 
 #: Os métodos que não gravam. OPTIONS é o preflight do CORS, que não traz token.
 METODOS_DE_LEITURA = frozenset({"GET", "HEAD", "OPTIONS"})

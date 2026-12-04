@@ -137,6 +137,19 @@ A coordenação SAS ganhou nome na Auditoria (`auditoria.nomes_dos_atores`). At�
 aqui ela só gravava `login_ok`, que fica escondido por padrão, e este é o
 primeiro evento dela na linha do tempo padrão.
 
+### 5.1 · A senha de quem olha (docs/48)
+
+A visualização é token de aluno, e a geração de sessão do [docs/48 §3](48-plano-senha-e-recuperacao.md)
+só confere token de coordenação. Por isso a reivindicação `visualizacao` leva o
+`ger` da conta de quem olha, e `sessoes_validas.conferir` confere essa conta a
+cada requisição da visualização: **trocar a senha ou desativar a conta da
+coordenação encerra também a visualização aberta** (401), sem esperar a hora
+acabar. No front, o 401 devolve a sessão guardada da coordenação, que também já
+caiu, e o segundo 401 leva ao login.
+
+Reivindicação com formato que a porta não escreve (sem tipo de coordenação) é
+recusada, e não ignorada. Feito em 04/12/2026, no merge com o PR #139.
+
 ## 6 · Onde mudar cada decisão
 
 | Decisão | Onde |
@@ -151,12 +164,13 @@ primeiro evento dela na linha do tempo padrão.
 
 ### 7.1 · Testes
 
-`tests/test_visualizacao_aluno.py` (32): as duas portas e a recusa cruzada (404
+`tests/test_visualizacao_aluno.py` (39): as duas portas e a recusa cruzada (404
 sem auditoria), aluno inativo, série fechada (409), conta da coordenação
 desativada (403), quem passa pela porta e o catálogo como dono dela, o token
 (reivindicações, uma hora, tipo dentro de `TIPOS_DE_SESSAO`), a auditoria, as
 duas listas, a matriz da trava, o middleware num app mínimo e no `create_app` de
-verdade, e a recusa do chat. Mais um em `test_dominio_auditoria.py` (o nome da
+verdade, a recusa do chat, e a geração de quem olha (senha trocada e conta
+desativada encerram a visualização; reivindicação estranha é recusada). Mais um em `test_dominio_auditoria.py` (o nome da
 coordenação SAS) e dez em `web/src/dominio/visualizacao.test.ts` (guardar e
 devolver a sessão, destino externo, guarda adulterada, filtros e busca).
 
@@ -204,12 +218,3 @@ fictícios (três contas de coordenação, quatro alunos do Ari de Sá, um deles
 - **O aluno SAS tem reserva de barra inferior sem ter barra** (`.alu-corpo`); a
   visualização soma a dela por cima. Sobra espaço no fim da página, sem esconder
   nada.
-- **A geração de sessão do docs/48 (PR #139) não alcança a visualização.** Ela
-  confere só token de coordenação, e o da visualização é de aluno: depois dos
-  dois PRs, trocar a senha ou desativar a conta da coordenação não encerra uma
-  visualização já aberta, que segue até o fim da hora. O conserto, quando os
-  dois estiverem no `main`: `abrir_visualizacao` leva o `ger` da conta na
-  reivindicação `visualizacao`, e o `get_current_user` passa essa reivindicação
-  por `sessoes_validas.conferir`. Os dois PRs tocam também `main.py`,
-  `sessoes.py`, `sessao.ts`, `campo.css` e o docs/19: o segundo a entrar precisa
-  de rebase.

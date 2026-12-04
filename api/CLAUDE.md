@@ -115,7 +115,10 @@ pelo token, de propósito.
   `visualizacao.middleware_visualizacao_so_leitura`, que recusa todo método que
   grava. Rota `GET` que grava, ou que lê o que não é tela do aluno, precisa de
   recusa própria — o chat recusa em `chat/ferramentas.py::sessao_do_token`
-  (levantamento em docs/49 §3.2).
+  (levantamento em docs/49 §3.2). E a geração de sessão (docs/48 §3) confere a
+  COORDENAÇÃO por trás dela: a reivindicação leva o `ger` de quem olha, e
+  `sessoes_validas.conferir` encerra a visualização quando essa conta troca a
+  senha ou é desativada.
 - **Cantina**: e-mail + senha em `usuario_cantina` (0047), pela MESMA
   `/auth/login` com `tipo: "cantina"`. É o terceiro tipo de SESSÃO, não um
   papel de coordenação — um papel novo em `usuario_coordenacao` passaria por
