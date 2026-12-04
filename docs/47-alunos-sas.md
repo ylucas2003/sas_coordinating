@@ -1,10 +1,12 @@
 # 47 — Alunos SAS
 
-> **Estado em 02/12/2026:** a fundação está **em produção desde 02/12** (PR #132, merge
+> **Estado em 03/12/2026:** a fundação está **em produção desde 02/12** (PR #132, merge
 > `fb4474e`, deploy com a migration 0083): sessão, rotas e telas. Ainda **não há nenhum
-> aluno nem coordenador SAS cadastrado** — os 2.202 alunos estão como `ari_de_sa` e
-> `usuario_coordenacao_sas` está vazia —, porque a origem das duas listas ainda vai ser
-> dita (§6.3). Para quem já usa a plataforma, nada mudou. As
+> aluno nem coordenador SAS cadastrado em produção** — os 2.202 alunos estão como
+> `ari_de_sa` e `usuario_coordenacao_sas` está vazia. A lista chegou em 03/12: os 283
+> alunos da planilha da coordenação (§6.12) e a coordenadora (§6.5). A carga está pronta e
+> foi verificada com a lista real numa stack descartável (§8.8), e falta rodá-la em
+> produção. Para quem já usa a plataforma, nada mudou. As
 > decisões ficam no §1. A regra de não mostrar mock está no §4, as telas no §5, o que
 > falta perguntar no §6 e o registro do que foi dito no §7. O que o código faz está no
 > §8, e a arquitetura para ligar uma função de um lado no outro, no §9.
@@ -23,6 +25,8 @@
 | **O coordenador SAS tem a mesma divisão em blocos do coordenador Ari de Sá, com dois blocos: Turma 1 e Turma 2** (§5.4) | Pedido explícito | Usuário, 01/12 |
 | **Os dois blocos têm Painel, Alunos e Provas. Painel e Provas ficam vazios, e Alunos tem só a lista de alunos** (§5.4) | Pedido explícito | Usuário, 01/12 |
 | **Fora dos blocos, o coordenador SAS tem Banco, igual ao do Ari de Sá, e Administração, vazia** (§5.4) | Pedido explícito | Usuário, 01/12 |
+| **Juliana Garcia é a coordenadora SAS** (§6.5) | Dito pelo usuário | Usuário, 02/12 |
+| **Quem é aluno SAS, e em que turma, vem só da planilha da coordenação** ("Programa ITA _ IME - Turmas"). A section e os cursos de turma do Canvas não decidem (§6.12) | Dito pelo usuário | Usuário, 03/12 |
 | O resto do que os alunos SAS e os coordenadores deles vão ter será definido aos poucos | Ainda não foi definido | Usuário, 01/12 |
 
 "Mesma identidade visual" significa os mesmos papéis de cor `--sas-*` (`papeis.css`), a
@@ -319,9 +323,19 @@ das estatísticas do Ari de Sá, e o login pelo Canvas (§6.4) já funciona.
 Do mesmo Canvas, em outros cursos? De outra instância do Canvas? De planilha, ou de outro
 sistema?
 
+**Resposta parcial (03/12):** a lista de alunos e a turma de cada um vêm **só da planilha
+da coordenação** (§6.12). A conta de cada aluno, por onde ele entra (§8.2), está no mesmo
+Canvas do Ari de Sá. Falta dizer de onde virão as notas e as provas, quando existirem.
+
 ### 6.4 · Como o aluno SAS entra na plataforma?
 
 Pelo Canvas, como o aluno Ari de Sá, ou por outro meio?
+
+**Resposta (03/12): pelo Canvas.** Os 283 alunos da planilha têm conta no mesmo Canvas do
+Ari de Sá, com senha do próprio Canvas e o CPF como login (conferido pelo dígito
+verificador). O login do SAS acha o aluno pelo `canvas_user_id` (§8.2), e é por ele que a
+carga casa cada aluno (§8.8). Três dos 283 nunca entraram no Canvas: vão estar cadastrados,
+mas só entram quando tiverem acesso lá.
 
 ### 6.5 · Quem são os coordenadores SAS?
 
@@ -329,6 +343,25 @@ Algum coordenador vê as duas populações? Quem administra os acessos de cada l
 papéis são três ([docs/19](19-roadmap.md)). A Administração do coordenador SAS fica vazia
 (§5.4), então quem cria e remove o acesso dos coordenadores e dos alunos SAS precisa ser
 outra pessoa: o administrador da plataforma, por exemplo.
+
+**Resposta parcial (02/12):** a coordenadora SAS é a **Juliana Garcia**. Falta dizer se há
+outros. Disso saem duas consequências para o código:
+
+- **A conta dela vai em `usuario_coordenacao_sas`** (§8.1), e não em `aluno`. Se o e-mail
+  dela também estiver em `usuario_coordenacao`, ela entra como coordenadora do Ari de Sá,
+  porque, quando o e-mail está nos dois lados, vale o do Ari de Sá (§8.2). No banco local
+  ela não está em nenhuma das duas tabelas. Produção não foi consultada.
+- **No Canvas, ela aparece como aluna.** A conta dela (`user_id` 6145) é monitora
+  (`TaEnrollment`) em todos os cursos SAS, os do 1º semestre ("2026 SAS ITA/IME …
+  (TURMA 1)" e "(TURMA 2)") e os do 2º ("… (2º SEMESTRE)"), e também tem **matrícula de
+  aluno** (`StudentEnrollment`) no 581 e no 691–693. Uma lista de alunos SAS montada só por
+  `StudentEnrollment` a inclui. A importação tem de excluí-la, por uma lista explícita ou
+  recusando quem também tem `TaEnrollment` ou `TeacherEnrollment` ativo nos cursos SAS.
+
+**Em 03/12** a lista de 03/12 já a separa dos alunos (§8.8), e a conta dela é criada com
+`scripts/criar_coordenador.py --sas`. Falta dizer **qual e-mail** ela usa para entrar: a
+conta do Canvas dela tem um endereço pessoal e um corporativo, e o login da coordenação é
+por e-mail e senha.
 
 ### 6.6 · O que é comum e o que é de cada lado?
 
@@ -368,6 +401,39 @@ Ari de Sá, o 1º e o 2º ano nunca aparecem juntos porque fazem provas diferent
 
 É uma section do Canvas, um curso, uma planilha ou uma escolha do coordenador?
 
+**Resposta (03/12): só a planilha da coordenação vale.** A planilha "Programa ITA _ IME -
+Turmas" tem duas colunas, estudante e turma: são 283 alunos, 130 na Turma 1 e 153 na Turma
+2. Ela decide quem é aluno SAS e em que turma ele está. O Canvas entra só com a conta do
+aluno, que é por onde ele faz login (§8.2).
+
+A planilha foi conferida em 03/12 contra os cursos do Canvas com publicação automática de
+aula (581 e 691–693, [docs/19](19-roadmap.md)), que têm 292 contas com matrícula de aluno.
+O que a decisão muda:
+
+- **8 contas com matrícula de aluno ficam de fora**, porque não estão na planilha. Sete
+  não têm atividade nos cursos do 2º semestre desde agosto ou antes. Uma entrou em 25/08 e
+  segue ativa. Além delas, a coordenadora também tem matrícula de aluno (§6.5).
+- **A turma do Canvas não vale.** A section do 581 ("TURMA 1" ou "TURMA 2") e os cursos do
+  1º semestre, um por turma e matéria, concordam com a planilha em quase todos os alunos,
+  mas não em dois: um que o Canvas deixa sem turma e um que o Canvas põe na Turma 1 e a
+  planilha na Turma 2. Nos dois, vale a planilha. Os cursos do 2º semestre têm uma
+  section só e não dizem turma nenhuma.
+- **A planilha não tem id nem e-mail**, então o casamento com a conta do Canvas é pelo
+  nome. Sem acento, maiúscula e espaço extra, 282 nomes batem exatamente. Um aluno tem nome
+  diferente nas duas fontes, e o par foi feito à mão, porque não existe no Canvas conta com
+  o nome da planilha. A importação vai precisar de um jeito de registrar pares assim, ou a
+  planilha precisa trazer o SIS id ou o id do Canvas.
+- **Eles não são os alunos da section "Escolas Parceiras SAS" (§6.2).** Nenhuma das 292
+  contas está na tabela `aluno` do banco local, e aqueles estão. Se isso se confirmar em
+  produção, o aviso do §8.4 não vale para eles.
+
+Na conta do Canvas desses alunos, o e-mail costuma ser o da coordenação de uma escola,
+repetido em várias contas da mesma escola. Pode ser uma pista para a §6.2 e a §6.11.
+
+A exportação do Canvas com a planilha aplicada (nome, e-mail, turma e o que o Canvas
+dizia) fica em `exportacoes/`, fora do git e do deploy pelo `.gitignore`, porque são dados
+de menores. `exportacoes/aplicar_planilha.py` refaz o casamento.
+
 ### 6.13 · O coordenador SAS tem o assistente de IA da coordenação?
 
 A decisão do §5.2 é só sobre o aluno.
@@ -395,10 +461,13 @@ Tudo o que o usuário disser sobre o assunto, na ordem em que foi dito.
 | 01/12/2026 | O usuário vai dizer de onde vêm a lista de alunos e a de coordenadores, o que responde às perguntas §6.3, §6.4, §6.5 e §6.12. |
 | 01/12/2026 | O usuário pediu para implementar o front e o back, e não só o doc. |
 | 01/12/2026 | O usuário pediu para pensar, em paralelo, a melhor infra para aproveitar o código e ser fácil ativar funções de um lado no outro quando for pertinente (§9). |
+| 02/12/2026 | A Juliana Garcia é a coordenadora SAS. Ela tinha aparecido na lista de alunos dos cursos SAS do Canvas, porque a conta dela tem matrícula de aluno nesses cursos, além de monitora (§6.5). |
+| 03/12/2026 | O usuário pediu para comparar a exportação do Canvas com a planilha "Programa ITA _ IME - Turmas", como conferência, e depois decidiu: "obedeça somente a planilha". |
+| 03/12/2026 | A lista de pessoas do SAS é `exportacoes/acessos-alunos-sas-2026-12-03.json` (fora do git): os 283 alunos da planilha, já casados com a conta do Canvas, e a coordenadora (§8.8). |
 
 ## 8 · O que o código faz
 
-PR #132, em produção desde 02/12/2026 (§8.7).
+PR #132, em produção desde 02/12/2026 (§8.7). A carga das pessoas (§8.8) é de 03/12.
 
 ### 8.1 · Banco (migration 0083)
 
@@ -456,17 +525,17 @@ sessão, e o aluno SAS não tem nenhum dos três no Ari de Sá. ⚠️ Se os alu
 da section "Escolas Parceiras SAS" (§6.2), eles TÊM matrícula numa turma do Ari de Sá, e a
 regra de cima deixa de bastar: a separação passa pela matrícula também.
 
-### 8.5 · Como criar, enquanto a origem das listas não chega
+### 8.5 · Como criar
 
-Não há tela para isso, e a Administração do SAS está vazia por decisão. Para testar:
+Não há tela para isso, e a Administração do SAS está vazia por decisão. São dois scripts,
+rodados no servidor por quem administra a plataforma (§8.8):
 
-```sql
--- um aluno vira SAS, na Turma 1 (entra pelo Canvas, com a conta que já tem)
-UPDATE aluno SET populacao = 'sas', turma_sas = 1 WHERE id = '…';
+- **alunos**: `scripts/carregar_alunos_sas.py`, a partir da lista da coordenação;
+- **coordenação**: `scripts/criar_coordenador.py --sas`, uma conta por pessoa.
 
--- uma conta da coordenação SAS (o hash é o de app/auth.py::hash_senha)
-INSERT INTO usuario_coordenacao_sas (email, nome, senha_hash) VALUES ('…', '…', 'pbkdf2_sha256$…');
-```
+Converter um aluno do Ari de Sá em SAS (`UPDATE aluno SET populacao = 'sas' …`) não é
+caminho: a carga recusa, porque isso muda tudo o que ele vê e o tira das listas do Ari de
+Sá. Se acontecer, é decisão de pessoa, feita à mão.
 
 ### 8.6 · O que foi verificado
 
@@ -498,6 +567,83 @@ INSERT INTO usuario_coordenacao_sas (email, nome, senha_hash) VALUES ('…', '�
     alto, e a barra inferior do aluno SAS tinha uma aba só.
   - Não verificado: o login do aluno SAS pelo Canvas de verdade (a sessão foi aberta com um
     token assinado na mão) e o tema escuro.
+
+### 8.7 · O deploy (02/12/2026)
+
+- `./infra/vps/deploy.sh --migrar` de um clone limpo no merge `fb4474e`, com os portões
+  verdes (ruff, pytest, typecheck, biome, vitest). O ensaio do rsync bateu com o `git diff`
+  do merge: 21 arquivos novos, 30 alterados, nada apagado.
+- Provado em produção, só com leitura: `0083_alunos_sas` aplicada; `/api/coordenacao-sas/*`
+  passou de 404 para 401 (existe e exige sessão); o PostgREST enxerga
+  `usuario_coordenacao_sas`; o `sas_leitura` lê `aluno.populacao`; o pedaço
+  `AppCoordenacaoSas` está no bundle; o smoke test inteiro verde.
+- Não exercitado autenticado em produção: não há conta SAS, e não se grava dado de aluno lá
+  para testar. O que foi exercitado autenticado é o §8.6, na stack descartável.
+
+### 8.8 · A carga (03/12/2026)
+
+A lista vem de `exportacoes/` (fora do git e do deploy, porque são dados de menores), em
+três passos que já existiam ali: `exportar_alunos_canvas.py` tira do Canvas os alunos dos
+cursos SAS, `aplicar_planilha.py` casa cada um com a planilha (§6.12) e
+`gerar_acessos.py` grava `acessos-alunos-sas-AAAA-MM-DD.json`, com os 283 alunos e a
+coordenação.
+
+**Alunos: `scripts/carregar_alunos_sas.py`.**
+
+- A chave é o `canvas_user_id`, porque é por ele que o login acha o aluno (§8.2).
+- Sem `--aplicar`, só ensaia: diz quantos entram, mudam, ficam e saem, por turma. A saída
+  não tem nome.
+- Aluno novo entra com `populacao = 'sas'` e a turma. Aluno SAS que já existe recebe o
+  nome e a turma da planilha, e é reativado se estava inativo. Aluno SAS que sai da lista
+  vira `ativo = false`, e a linha fica.
+- Se um `canvas_user_id` da lista já é de aluno do Ari de Sá, a carga **para inteira** antes
+  de gravar (§8.5).
+- Os novos entram num INSERT só: ou todos, ou nenhum. Rodar de novo não muda nada.
+- **A matrícula é `sas-canvas-<canvas_user_id>`, e não o SIS id.** No Ari de Sá o SIS id é
+  o RA. Nos alunos SAS é o CPF, e gravá-lo traria o CPF de menores para uma base que não
+  tem CPF nenhum, sem nada que o leia.
+- **O que vai para o servidor é a lista reduzida** (`--reduzir`): nome, turma e
+  `canvas_user_id`. A exportação tem CPF, e-mail e histórico de acesso, e nada disso sai da
+  máquina. A lista chega ao container por stdin, sem arquivo lá.
+- A carga não cria matrícula em turma (`matricula_turma`), não escreve no Canvas e não
+  grava e-mail.
+
+**Coordenação: `scripts/criar_coordenador.py --sas`.** A mesma ferramenta das contas do Ari
+de Sá, gravando em `usuario_coordenacao_sas`, sem papel. Ela recusa o e-mail que já é do
+outro lado, nos dois sentidos, porque o login procura primeiro no Ari de Sá (§8.2): uma
+conta SAS com e-mail do Ari de Sá nunca entraria, e o contrário tomaria a porta dela.
+
+**O sync do Canvas não busca e-mail de aluno SAS.** `_preencher_emails_incremental`
+completava o e-mail de todo aluno ativo com `canvas_user_id`, uma chamada ao Canvas por
+aluno. Sem o filtro, gastaria a cota de cada rodada com os 283 e gravaria um e-mail que
+costuma ser o da coordenação da escola, e que nada do lado SAS lê.
+
+**Como rodar em produção** (da raiz, com a lista reduzida em mãos):
+
+```sh
+python -m scripts.carregar_alunos_sas --reduzir exportacoes/acessos-alunos-sas-AAAA-MM-DD.json > lista.json   # em api/
+ssh <vps> 'cd /opt/sas/infra/vps && docker compose exec -T api python -m scripts.carregar_alunos_sas --entrada -' < lista.json            # ensaio
+ssh <vps> 'cd /opt/sas/infra/vps && docker compose exec -T api python -m scripts.carregar_alunos_sas --entrada - --aplicar' < lista.json  # grava
+```
+
+Aqui o stdin do `ssh` É a lista, de propósito. É o contrário da armadilha 6 do
+`CLAUDE.md`, em que o `compose run` engolia o script do deploy.
+
+**Verificado em 03/12**, numa stack descartável com todas as migrations e a lista real:
+
+- 283 novos no ensaio e na gravação, 130 na Turma 1 e 153 na Turma 2. Na segunda rodada,
+  283 inalterados;
+- tirando um aluno da lista, ele é desativado; com a lista inteira de volta, reativado;
+- um `canvas_user_id` da lista posto num aluno do Ari de Sá faz a carga parar sem gravar
+  nada, e o aluno do Ari de Sá de teste nunca foi tocado;
+- nenhuma matrícula fora do formato `sas-canvas-<id>`, nenhum e-mail gravado;
+- conta da coordenação SAS criada pelo script, login pelo `/auth/login` com
+  `tipo: coordenador_sas`, `/coordenacao-sas/turmas` dando 130 e 153, a lista de cada turma
+  com `id`, `nome` e `temFoto`, e `/alunos` do Ari de Sá dando 403;
+- o login pelo Canvas (`_sessao_para`) abre `aluno_sas` para um aluno da lista e `aluno`
+  para o do Ari de Sá.
+
+Não verificado: o login pelo Canvas de ponta a ponta, que depende de um aluno real entrar.
 
 ## 9 · Arquitetura: capacidades por população
 
@@ -561,16 +707,3 @@ blocos"). Fica para uma etapa própria.
    pelo bloco (coordenação). Se lerem "todos", a função ainda não pode ser ligada.
 4. Atualizar `test_o_aluno_sas_tem_so_a_aba_estudar` e o §1 deste documento: ligar é
    decisão de produto.
-
-### 8.7 · O deploy (02/12/2026)
-
-- `./infra/vps/deploy.sh --migrar` de um clone limpo no merge `fb4474e`, com os portões
-  verdes (ruff, pytest, typecheck, biome, vitest). O ensaio do rsync bateu com o `git diff`
-  do merge: 21 arquivos novos, 30 alterados, nada apagado.
-- Provado em produção, só com leitura: `0083_alunos_sas` aplicada; `/api/coordenacao-sas/*`
-  passou de 404 para 401 (existe e exige sessão); o PostgREST enxerga
-  `usuario_coordenacao_sas`; o `sas_leitura` lê `aluno.populacao`; o pedaço
-  `AppCoordenacaoSas` está no bundle; o smoke test inteiro verde.
-- Não exercitado autenticado em produção: não há conta SAS, e não se grava dado de aluno lá
-  para testar. O que foi exercitado autenticado é o §8.6, na stack descartável.
-

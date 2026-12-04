@@ -42,6 +42,7 @@ from ..ingest.upsert import (
     upsert_simulados_em_lote,
     upsert_turma,
 )
+from ..populacao import sem_alunos_sas
 from ..stats import computavel
 from . import mapeador
 from .arquivos import sincronizar_arquivos_do_curso
@@ -634,15 +635,19 @@ async def _preencher_emails_incremental(
     todos os alunos do curso. Passo 2 (fallback): Communication Channels para
     quem continuar sem e-mail, até MAX_CANAIS_POR_RODADA por rodada.
     Nunca sobrescreve e-mail já preenchido.
+
+    Sem os alunos SAS (docs/47 §8.8): eles têm `canvas_user_id` e nenhum
+    e-mail, e sem o filtro cada rodada gastaria até MAX_CANAIS_POR_RODADA
+    chamadas ao Canvas para gravar o e-mail deles — que costuma ser o da
+    coordenação da escola, e que nada do lado SAS lê. O sync é do Ari de Sá.
     """
-    resp = (
+    resp = sem_alunos_sas(
         cliente.table("aluno")
         .select("id, canvas_user_id, email_verificado_em")
         .is_("email", "null")
         .eq("ativo", True)
         .not_.is_("canvas_user_id", "null")
-        .execute()
-    )
+    ).execute()
     pendentes = resp.data or []
     if not pendentes:
         return

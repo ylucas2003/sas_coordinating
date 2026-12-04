@@ -94,3 +94,16 @@ sas-rea-do-aluno/
 # infra/vps/docker-compose.yml). Sem esta regra, o rsync do `deploy.sh` os
 # levaria para /opt/sas/ a cada deploy, onde ninguém os serve.
 /*.zip
+
+# ⚠️ Exportações de dado pessoal de aluno (MENORES DE IDADE — LGPD), tiradas do
+# Canvas ou do banco para consulta local: nome, e-mail, login, matrícula, nota.
+# O repositório é PÚBLICO, e o `deploy.sh` faz rsync da árvore de trabalho
+# filtrada por este arquivo — sem esta regra, a pasta iria para o git E para o
+# VPS. Primeira exportação: os alunos dos cursos SAS do Canvas (581, 691–693),
+# em 01/12/2026 (docs/47 §6.12).
+exportacoes/
+
+# Planilha solta na raiz: é como a da coordenação SAS chega ("Programa ITA _ IME
+# - Turmas.xlsx", nome e turma de 283 alunos, 03/12/2026). Só a raiz, de
+# propósito: as planilhas versionadas moram em subpastas (`Dossie de Provas/`).
+/*.xlsx

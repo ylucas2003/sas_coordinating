@@ -96,7 +96,10 @@ pelo token, de propósito.
   conferido por `tests/test_capacidades.py`): rota da aba Estudar usa
   `exigir_capacidade("aluno.estudar")`. ⚠️ O aluno SAS mora em `aluno`, então
   leitura nova que LISTE aluno sem passar por matrícula precisa de
-  `populacao.sem_alunos_sas` — docs/47 §8.4 tem a lista.
+  `populacao.sem_alunos_sas` — docs/47 §8.4 tem a lista. Quem cria: a carga
+  `scripts/carregar_alunos_sas.py` (chave `canvas_user_id`; a matrícula é
+  `sas-canvas-<id>`, porque o SIS id desses alunos é o CPF) e
+  `scripts/criar_coordenador.py --sas` — docs/47 §8.8.
 - **Cantina**: e-mail + senha em `usuario_cantina` (0047), pela MESMA
   `/auth/login` com `tipo: "cantina"`. É o terceiro tipo de SESSÃO, não um
   papel de coordenação — um papel novo em `usuario_coordenacao` passaria por
