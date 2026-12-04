@@ -1,15 +1,17 @@
 # 47 — Alunos SAS
 
-> **Estado em 03/12/2026:** a fundação está **em produção desde 02/12** (PR #132, merge
-> `fb4474e`, deploy com a migration 0083): sessão, rotas e telas. Ainda **não há nenhum
-> aluno nem coordenador SAS cadastrado em produção** — os 2.202 alunos estão como
-> `ari_de_sa` e `usuario_coordenacao_sas` está vazia. A lista chegou em 03/12: os 283
-> alunos da planilha da coordenação (§6.12) e a coordenadora (§6.5). A carga está pronta e
-> foi verificada com a lista real numa stack descartável (§8.8), e falta rodá-la em
-> produção. Para quem já usa a plataforma, nada mudou. As
+> **Estado em 04/12/2026:** a fundação está **em produção desde 02/12** (PR #132, merge
+> `fb4474e`, migration 0083), e **os 283 alunos SAS estão em produção desde 04/12** (PR
+> #134, §8.8): 130 na Turma 1 e 153 na Turma 2, ao lado dos 2.202 do Ari de Sá. **Ainda não
+> há conta da coordenação SAS**: em 04/12 o pedido mudou para a coordenação SAS entrar pelo
+> Canvas, e o Leonardo, que é coordenador dos dois lados, escolher o lado ao entrar (§10).
+> Isso está no branch `feat/coordenacao-sas-pelo-canvas`, com a migration 0084, e fora de
+> produção; as contas da Juliana e do Leonardo são criadas depois do deploy dele (§10.5).
+> Para quem já usa a plataforma, nada mudou. As
 > decisões ficam no §1. A regra de não mostrar mock está no §4, as telas no §5, o que
 > falta perguntar no §6 e o registro do que foi dito no §7. O que o código faz está no
-> §8, e a arquitetura para ligar uma função de um lado no outro, no §9.
+> §8, a arquitetura para ligar uma função de um lado no outro no §9, e a porta da
+> coordenação SAS (Canvas e escolha de lado) no §10.
 
 ## 1 · Decisões
 
@@ -27,6 +29,9 @@
 | **Fora dos blocos, o coordenador SAS tem Banco, igual ao do Ari de Sá, e Administração, vazia** (§5.4) | Pedido explícito | Usuário, 01/12 |
 | **Juliana Garcia é a coordenadora SAS** (§6.5) | Dito pelo usuário | Usuário, 02/12 |
 | **Quem é aluno SAS, e em que turma, vem só da planilha da coordenação** ("Programa ITA _ IME - Turmas"). A section e os cursos de turma do Canvas não decidem (§6.12) | Dito pelo usuário | Usuário, 03/12 |
+| **A coordenação SAS entra pelo Canvas**, como o aluno SAS, e não por e-mail e senha (§10) | Pedido explícito | Usuário, 04/12 |
+| **O Leonardo Bruno é coordenador do Ari de Sá e do SAS, e ao entrar escolhe para qual dos dois vai** (§10) | Pedido explícito | Usuário, 04/12 |
+| A coordenação do Ari de Sá continua entrando **só por senha**, inclusive o Leonardo: a escolha aparece depois da senha (§10.2) | Mantém a decisão de 04/09 (docs/35 §11.6) | Claude, 04/12 |
 | O resto do que os alunos SAS e os coordenadores deles vão ter será definido aos poucos | Ainda não foi definido | Usuário, 01/12 |
 
 "Mesma identidade visual" significa os mesmos papéis de cor `--sas-*` (`papeis.css`), a
@@ -358,10 +363,14 @@ outros. Disso saem duas consequências para o código:
   `StudentEnrollment` a inclui. A importação tem de excluí-la, por uma lista explícita ou
   recusando quem também tem `TaEnrollment` ou `TeacherEnrollment` ativo nos cursos SAS.
 
-**Em 03/12** a lista de 03/12 já a separa dos alunos (§8.8), e a conta dela é criada com
-`scripts/criar_coordenador.py --sas`. Falta dizer **qual e-mail** ela usa para entrar: a
-conta do Canvas dela tem um endereço pessoal e um corporativo, e o login da coordenação é
-por e-mail e senha.
+**Em 03/12** a lista de 03/12 já a separa dos alunos (§8.8). Ficava faltando dizer qual
+e-mail ela usaria para entrar, já que a conta do Canvas dela tem dois.
+
+**Resposta (04/12): nenhum.** A coordenação SAS entra pelo Canvas (§10), e a conta da
+Juliana é a do Canvas 6145. Há um segundo coordenador SAS, o **Leonardo Bruno**, que também
+é coordenador do Ari de Sá: a conta SAS dele é ligada à do Ari de Sá, e ele escolhe o lado
+ao entrar (§10.2). Quem cria e desativa essas contas continua sendo quem administra a
+plataforma, por script (§10.5).
 
 ### 6.6 · O que é comum e o que é de cada lado?
 
@@ -464,10 +473,13 @@ Tudo o que o usuário disser sobre o assunto, na ordem em que foi dito.
 | 02/12/2026 | A Juliana Garcia é a coordenadora SAS. Ela tinha aparecido na lista de alunos dos cursos SAS do Canvas, porque a conta dela tem matrícula de aluno nesses cursos, além de monitora (§6.5). |
 | 03/12/2026 | O usuário pediu para comparar a exportação do Canvas com a planilha "Programa ITA _ IME - Turmas", como conferência, e depois decidiu: "obedeça somente a planilha". |
 | 03/12/2026 | A lista de pessoas do SAS é `exportacoes/acessos-alunos-sas-2026-12-03.json` (fora do git): os 283 alunos da planilha, já casados com a conta do Canvas, e a coordenadora (§8.8). |
+| 04/12/2026 | Perguntado qual e-mail a Juliana usa, o usuário respondeu que quer ver comigo para **o login ser pelo Canvas, igual é o do aluno SAS**. Autorizou subir a carga ("pode subir!!!"). |
+| 04/12/2026 | "O leonardobruno é coordenador dos dois, então assim que ele logar na plataforma, deve aparecer para ele se ele quer ir para o Ari ou para o SAS" (§10). |
 
 ## 8 · O que o código faz
 
-PR #132, em produção desde 02/12/2026 (§8.7). A carga das pessoas (§8.8) é de 03/12.
+PR #132, em produção desde 02/12/2026 (§8.7). A carga dos alunos (§8.8) é o PR #134, em
+produção desde 04/12. A porta da coordenação SAS mudou em 04/12 e está no §10.
 
 ### 8.1 · Banco (migration 0083)
 
@@ -485,9 +497,9 @@ PR #132, em produção desde 02/12/2026 (§8.7). A carga das pessoas (§8.8) é 
   push já eram fail-closed e recusam sozinhos.
 - O aluno SAS entra pelo Canvas, como o do Ari de Sá. O tipo sai de `aluno.populacao` no
   login, e numa base sem a 0083 todo aluno entra como do Ari de Sá.
-- O coordenador SAS entra pela mesma tela de e-mail e senha da coordenação. Quando o e-mail
-  não é de `usuario_coordenacao`, o login procura em `usuario_coordenacao_sas`. Um e-mail é
-  de um lado só, e se estiver nos dois vale o do Ari de Sá.
+- ~~O coordenador SAS entra pela mesma tela de e-mail e senha da coordenação.~~ Foi assim de
+  02/12 a 04/12, sem nenhuma conta criada. Desde a 0084 ele entra pelo Canvas, ou pela
+  senha do Ari de Sá quando a conta SAS é ligada a uma de lá (§10).
 - Os lugares que tinham `else` e foram consertados: foto de perfil, dono da lista de
   questões (`routes/banco.py::_dono`, que dava ao não-aluno o lado da coordenação) e o
   estudo anexado às questões.
@@ -531,7 +543,8 @@ Não há tela para isso, e a Administração do SAS está vazia por decisão. S�
 rodados no servidor por quem administra a plataforma (§8.8):
 
 - **alunos**: `scripts/carregar_alunos_sas.py`, a partir da lista da coordenação;
-- **coordenação**: `scripts/criar_coordenador.py --sas`, uma conta por pessoa.
+- **coordenação**: `scripts/criar_coordenador_sas.py`, uma conta por pessoa, com a porta
+  dela: o Canvas, a conta do Ari de Sá, ou as duas (§10.5).
 
 Converter um aluno do Ari de Sá em SAS (`UPDATE aluno SET populacao = 'sas' …`) não é
 caminho: a carga recusa, porque isso muda tudo o que ele vê e o tira das listas do Ari de
@@ -608,10 +621,9 @@ coordenação.
 - A carga não cria matrícula em turma (`matricula_turma`), não escreve no Canvas e não
   grava e-mail.
 
-**Coordenação: `scripts/criar_coordenador.py --sas`.** A mesma ferramenta das contas do Ari
-de Sá, gravando em `usuario_coordenacao_sas`, sem papel. Ela recusa o e-mail que já é do
-outro lado, nos dois sentidos, porque o login procura primeiro no Ari de Sá (§8.2): uma
-conta SAS com e-mail do Ari de Sá nunca entraria, e o contrário tomaria a porta dela.
+**Coordenação.** Em 03/12 era `scripts/criar_coordenador.py --sas`, por e-mail e senha.
+Ninguém chegou a ser criado assim, e o `--sas` saiu em 04/12, quando a porta virou o Canvas
+(§10.5).
 
 **O sync do Canvas não busca e-mail de aluno SAS.** `_preencher_emails_incremental`
 completava o e-mail de todo aluno ativo com `canvas_user_id`, uma chamada ao Canvas por
@@ -640,10 +652,17 @@ Aqui o stdin do `ssh` É a lista, de propósito. É o contrário da armadilha 6 
 - conta da coordenação SAS criada pelo script, login pelo `/auth/login` com
   `tipo: coordenador_sas`, `/coordenacao-sas/turmas` dando 130 e 153, a lista de cada turma
   com `id`, `nome` e `temFoto`, e `/alunos` do Ari de Sá dando 403;
-- o login pelo Canvas (`_sessao_para`) abre `aluno_sas` para um aluno da lista e `aluno`
-  para o do Ari de Sá.
+- o login pelo Canvas (`_sessao_para`, hoje `_lados_do_canvas`) abre `aluno_sas` para um
+  aluno da lista e `aluno` para o do Ari de Sá.
 
 Não verificado: o login pelo Canvas de ponta a ponta, que depende de um aluno real entrar.
+
+**Em produção, 04/12**, depois do deploy do merge `c73f06c` (PR #134): a lista reduzida
+foi pelo stdin do `ssh`, como acima, e não ficou arquivo no servidor. O ensaio deu 283 novos
+(130 e 153), igual ao da stack descartável; a gravação gravou os 283; o segundo ensaio deu
+283 inalterados. Conferido só com leitura: 2.202 alunos `ari_de_sa`, 130 e 153 `sas`,
+nenhuma linha SAS sem turma ou com matrícula fora do formato, e `usuario_coordenacao_sas`
+vazia.
 
 ## 9 · Arquitetura: capacidades por população
 
@@ -707,3 +726,129 @@ blocos"). Fica para uma etapa própria.
    pelo bloco (coordenação). Se lerem "todos", a função ainda não pode ser ligada.
 4. Atualizar `test_o_aluno_sas_tem_so_a_aba_estudar` e o §1 deste documento: ligar é
    decisão de produto.
+
+## 10 · A porta da coordenação SAS: Canvas e escolha de lado (04/12/2026)
+
+Branch `feat/coordenacao-sas-pelo-canvas`, migration 0084. **Fora de produção** até o
+deploy dele.
+
+### 10.1 · O pedido
+
+Dois pedidos de 04/12 (§7). A coordenação SAS entra pelo Canvas, como o aluno SAS. E o
+Leonardo Bruno, que é coordenador do Ari de Sá e do SAS, ao entrar escolhe para qual dos
+dois vai.
+
+### 10.2 · As portas
+
+| Porta | Quem entra | O que ela oferece |
+|---|---|---|
+| **Senha** (`/auth/login`) | coordenação do Ari de Sá | a sessão do Ari de Sá; se a conta tiver uma conta SAS **ligada**, a escolha entre as duas |
+| **Canvas** (`/auth/canvas/*`) | aluno do Ari de Sá, aluno SAS, coordenação SAS | o aluno (pela `populacao`) e a conta SAS com aquele `canvas_user_id`; com os dois, a escolha |
+| **Escolha** (`/auth/escolher`) | quem recebeu uma ficha de uma das duas | a sessão do lado escolhido |
+
+- **A coordenação do Ari de Sá nunca entra pelo Canvas**, nem quem tem as duas contas. É a
+  decisão de 04/09 (docs/35 §11.6), e é a porta que continua aberta quando o Canvas cai. Por
+  isso o Leonardo entra pela senha do Ari de Sá, e é lá que a escolha aparece.
+- A Juliana entra pelo botão do Canvas. Na aba da coordenação há também o link "Coordenação
+  SAS? Entre com o Canvas", que leva ao mesmo lugar.
+- A conta SAS não tem senha. Quem entra pelo Canvas usa a do Canvas, e quem é ligado usa a
+  do Ari de Sá.
+
+### 10.3 · A ficha de escolha
+
+A porta que acha mais de um lado **não devolve sessão**. Devolve uma ficha: um JWT com
+`tipo: "escolha"`, os lados (tipo e id de cada conta), a porta (`via`) e o nome, válido por
+10 minutos (`api/app/sessoes.py`).
+
+- **A ficha não é sessão, e isso não depende de ninguém lembrar.** `get_current_user` recusa
+  todo `tipo` fora de `TIPOS_DE_SESSAO`, então nenhuma rota, de hoje ou futura, a aceita.
+  Verificado: `/alunos` e `/simulados` dão 401 com a ficha e 200 com a sessão trocada.
+- `POST /auth/escolher` **relê a conta escolhida no banco**. Desativada nos 10 minutos entre a
+  senha e o clique, ela não entra (`login_falhou`, motivo `inativo_na_escolha`). Para o
+  aluno, a população vale a de agora, e não a da ficha.
+- Ficha vencida, adulterada, ou lado fora dela: uma resposta só, 401 "A escolha expirou.
+  Entre de novo."
+- A auditoria do login é a do lado escolhido, com `via` (`senha` ou `canvas`) e
+  `escolheu: true`. Quem recebe a ficha e não escolhe não deixa `login_ok`.
+- Pelo Canvas, a ficha volta no **fragmento** (`/login/canvas#escolha=…&lados=…`), como o
+  token sempre voltou: o fragmento não vai ao servidor nem fica em log.
+
+Toda sessão nasce de `abrir_sessao` (o mesmo `sessoes.py`), seja pela senha, pelo Canvas
+ou pela escolha. Antes, cada porta montava o próprio token; com a terceira porta, seriam
+três cópias de `papel`, `temFoto` e auditoria.
+
+### 10.4 · O banco (migration 0084)
+
+Em `usuario_coordenacao_sas`:
+
+- saem `email` e `senha_hash`;
+- entram `canvas_user_id` (único quando preenchido) e `usuario_coordenacao_id` (FK para a
+  conta do Ari de Sá da mesma pessoa, única quando preenchida);
+- um CHECK exige pelo menos uma das duas portas.
+
+A 0084 **para** se a tabela tiver alguma conta, porque tiraria a senha delas sem dar outra
+porta; a `.down.sql` para pelo mesmo motivo, ao contrário. Em produção a tabela está vazia
+(§8.8). Numa base sem a 0084, a procura da conta SAS volta erro do PostgREST, que vira "não
+há conta SAS": nem o login do Ari de Sá nem o de aluno nenhum caem por causa do lado SAS.
+
+### 10.5 · Como criar as contas
+
+`scripts/criar_coordenador_sas.py`, no servidor, por quem administra a plataforma:
+
+```sh
+python -m scripts.criar_coordenador_sas --listar
+python -m scripts.criar_coordenador_sas --nome "Juliana Garcia" --canvas-user-id 6145
+python -m scripts.criar_coordenador_sas --ligar-a leonardobruno@aridesa.com.br
+python -m scripts.criar_coordenador_sas --canvas-user-id 6145 --desativar
+```
+
+- A conta existente é atualizada e mantém o `id`, que é para onde a auditoria aponta. Ela é
+  achada por qualquer uma das duas portas. Se as duas apontam para contas SAS diferentes, o
+  script para: juntar duas contas é decisão de pessoa.
+- `--ligar-a` precisa ser e-mail de conta do Ari de Sá; o nome vem de lá quando `--nome`
+  falta.
+- `--listar` mostra o e-mail do Ari de Sá mascarado.
+
+**Depois do deploy:** a da Juliana (Canvas 6145) e a do Leonardo (ligada a
+`leonardobruno@aridesa.com.br`). Ninguém mais foi citado. Conferido em produção em 04/12,
+só com leitura: a conta do Ari de Sá dele é esse e-mail, ativa, administrador, com nome
+"Leonardo Bruno", que é o nome que a conta SAS herda e o "Olá" da escolha usa. (O docs/35
+§0.4 diz que em produção o e-mail era `.com` e o nome "Coordenação ITM": já não é.)
+
+### 10.6 · As telas
+
+- `/login/escolher` (`telas/Login/EscolherLado.tsx`): a mesma porta do login, com outro
+  painel. "Para onde você quer ir?", o primeiro nome e um botão por lado ("Ari de Sá",
+  "SAS", "Área do aluno"). A ajuda diz quais lados a conta abre, porque pela senha são as
+  duas coordenações e pelo Canvas são a área do aluno e a coordenação SAS.
+- A ficha espera o clique em `sessionStorage`, numa chave separada da sessão
+  (`servicos/escolhaPendente.ts`): sobrevive a recarregar a página, e `autenticado()`
+  continua falso enquanto ela existir.
+- Depois de escolher: o link de onde a pessoa veio (`?proximo=`) só vale para o Ari de Sá; os
+  outros lados vão para a raiz do casco deles.
+- Trocar de lado depois de entrar é sair e entrar de novo. Um "trocar para o SAS" dentro do
+  casco fica para quando for pedido.
+
+### 10.7 · O que foi verificado
+
+- `pytest` (3603 passaram), `ruff`, `vitest` (1127), `tsc` e Biome nos arquivos tocados.
+  `tests/test_escolha_de_lado.py` cobre as três portas, a ficha recusada como sessão, a
+  conta desativada entre a senha e o clique, a base sem a 0084 e o script.
+- **Stack descartável, 04/12** (todas as migrations até a 0084, contas criadas pelo próprio
+  script):
+  - a 0084 sobe, desce e sobe de novo, e para com uma conta na tabela;
+  - o script cria a conta ligada e a do Canvas, recusa e-mail que não é do Ari de Sá e
+    recusa juntar duas contas;
+  - **browser**: o login de senha da conta ligada cai em `/login/escolher`; "SAS" abre o
+    casco SAS, e "Ari de Sá" abre o do Ari de Sá como administrador, no endereço de onde
+    a pessoa tinha vindo (`/banco`). A escolha sobrevive a recarregar. A ficha pelo
+    fragmento do Canvas abre a escolha com "Área do aluno" e "SAS", e a escolha de um lado
+    cuja conta não existe mostra "A escolha expirou" com o link para entrar de novo. No
+    celular, a mesma tela abaixo da capa;
+  - a conta só do Ari de Sá entra direto, como antes;
+  - a auditoria tem um `login_ok` por escolha, com `via` e `escolheu`.
+- Achado e consertado na verificação: a ajuda da escolha era fixa ("Sua conta é da
+  coordenação do Ari de Sá e da SAS") e estava errada para quem chega pelo Canvas; e a ajuda
+  da coordenação apontava para o link do Canvas mesmo quando ele não aparece.
+- **Não verificado:** o Canvas de verdade (a ficha foi assinada na mão, com a chave da
+  stack) e o tema escuro.

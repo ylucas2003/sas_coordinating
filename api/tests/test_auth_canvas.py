@@ -3,10 +3,12 @@
 O fluxo de redirect inteiro só é verificável com client_id/secret reais (e foi:
 rodou em produção em 04/09). O que se prova aqui é o que não depende do Canvas:
 o `state` (CSRF) é assinado, expira e nunca vira open redirect; e o mapeamento
-canvas_user_id → sessão devolve ALUNO, e só aluno.
+canvas_user_id → lados devolve ALUNO, e nunca a coordenação do Ari de Sá. A
+coordenação SAS, que entra por aqui desde 04/12, está em
+`tests/test_escolha_de_lado.py`.
 
 ⚠️ Este arquivo tinha cinco testes a mais, e todos provavam coisas que
-deixaram de existir: `_sessao_para` preferindo coordenador a aluno, e
+deixaram de existir: `_sessao_para` (hoje `_lados_do_canvas`) preferindo coordenador a aluno, e
 `_ligar_coordenador_pelo_email` casando conta de coordenação pelo e-mail no
 primeiro login. Os dois eram o SSO da coordenação, que saiu (docs/35 §11.6).
 No lugar deles entra o teste que fixa a regra nova: id de coordenação não abre
@@ -24,6 +26,7 @@ from jose import jwt
 from app import config
 from app.auth import ALGORITHM
 from app.routes import auth_canvas
+from app.sessoes import abrir_sessao
 from tests.fake_postgrest import FakeCliente
 
 
@@ -53,7 +56,7 @@ class TestState:
             auth_canvas._verificar_state(vencido)
 
 
-class TestSessaoPara:
+class TestLadosDoCanvas:
     def _db(self):
         return {
             "usuario_coordenacao": {
@@ -63,26 +66,31 @@ class TestSessaoPara:
                 "a1": {"id": "a1", "nome": "Ana", "ativo": True, "canvas_user_id": "300"},
                 "a2": {"id": "a2", "nome": "Inativa", "ativo": False, "canvas_user_id": "400"},
             },
+            "evento_auditoria": {},
         }
 
     def test_aluno(self):
-        token, tipo, ator_id = auth_canvas._sessao_para(FakeCliente(self._db()), "300")
-        assert tipo == "aluno" and token
+        db = self._db()
+        lados = auth_canvas._lados_do_canvas(FakeCliente(db), "300")
+        assert [lado["tipo"] for lado in lados] == ["aluno"]
+        sessao = abrir_sessao(FakeCliente(db), lados[0], ip=None, via="canvas")
+        assert sessao["tipo"] == "aluno" and sessao["access_token"]
         # O id do SAS, e NUNCA o "300" do Canvas: é por ele que a coluna
         # "Último login" e o avatar da auditoria casam a trilha com o aluno.
         # Enquanto isto gravou o número do Canvas, a coluna dizia "nunca" para
         # todo mundo (docs/35 §11.5).
-        assert ator_id == "a1"
+        (evento,) = db["evento_auditoria"].values()
+        assert evento["ator_id"] == "a1"
 
     def test_coordenacao_nao_entra_pelo_canvas(self):
-        """A regra nova (docs/35 §11.6): o id 100 é de uma conta de
-        coordenação ATIVA e mesmo assim não abre sessão. Quem é da coordenação
-        entra por e-mail + senha, e só."""
-        assert auth_canvas._sessao_para(FakeCliente(self._db()), "100") == (None, None, None)
+        """A regra de 04/09 (docs/35 §11.6): o id 100 é de uma conta de
+        coordenação do Ari de Sá ATIVA e mesmo assim não abre lado nenhum. Quem é
+        de lá entra por e-mail + senha, e só."""
+        assert auth_canvas._lados_do_canvas(FakeCliente(self._db()), "100") == []
 
     def test_aluno_inativo_nao_entra(self):
-        assert auth_canvas._sessao_para(FakeCliente(self._db()), "400") == (None, None, None)
+        assert auth_canvas._lados_do_canvas(FakeCliente(self._db()), "400") == []
 
     def test_identidade_sem_conta_e_recusada(self):
-        """O Canvas diz quem é; o SAS decide quem entra. Sem linha, sem sessão."""
-        assert auth_canvas._sessao_para(FakeCliente(self._db()), "999") == (None, None, None)
+        """O Canvas diz quem é; o SAS decide quem entra. Sem linha, sem lado."""
+        assert auth_canvas._lados_do_canvas(FakeCliente(self._db()), "999") == []

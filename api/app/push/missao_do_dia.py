@@ -7,7 +7,7 @@ questões de Matemática". É o mesmo cartão da aba Hoje, dito na tela bloquead
 As oito perguntas do contrato (docs/45 §9), respondidas aqui:
 
   1. Quem recebe: aluno ATIVO (`aluno.ativo`, a mesma régua do login em
-     `routes/auth_canvas.py::_sessao_para`) com aparelho ativado, MENOS quem já
+     `routes/auth_canvas.py::_lados_do_canvas`) com aparelho ativado, MENOS quem já
      mexeu numa questão do assunto de hoje, hoje. Cobrar a missão de quem já
      está nela é o aviso que ensina a ignorar os avisos.
   2. Quando: agendado, uma vez por dia, pelo cron. Não passa pelo motor de

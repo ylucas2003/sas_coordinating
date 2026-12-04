@@ -77,8 +77,12 @@ import capaDoAluno from '../../../assets/porta-aluno-ita.webp';
  * (docs/38 §5). Quem trabalha na cantina não erra de porta por engano — chega
  * lá pelo endereço que a coordenação entregou —, e um "Sou aluno" ali seria
  * ruído numa porta de trabalho.
+ *
+ * 'escolha' (04/12/2026, docs/47 §10) não é porta: é o último passo de entrar
+ * para quem é de mais de um lado (`EscolherLado.tsx`). Usa a mesma capa e o
+ * mesmo painel, sem travessia — a pessoa já disse quem é.
  */
-export type Modo = 'aluno' | 'coordenador' | 'cantina';
+export type Modo = 'aluno' | 'coordenador' | 'cantina' | 'escolha';
 
 interface Props {
   modo: Modo;
@@ -91,6 +95,9 @@ interface Props {
   /** O formulário de e-mail e senha. Entra como slot para a porta não precisar
       conhecer a sessão nem a API — ela é só o casco. */
   formulario: ReactNode;
+  /** Troca a linha de ajuda do modo. É da escolha: o que ela diz depende de
+      QUAIS lados a pessoa tem, e a tabela abaixo só conhece o modo. */
+  ajuda?: ReactNode;
 }
 
 /** O que o painel da direita diz, por porta. */
@@ -108,10 +115,14 @@ const TEXTO_DO_PAINEL: Record<Modo, { titulo: string; ajuda: ReactNode }> = {
     titulo: 'Entrar na coordenação',
     ajuda: (
       <>
-        A coordenação entra com <b>e-mail e senha</b>. O botão do Canvas é a porta do
-        aluno — esta conta existe só aqui.
+        A coordenação do Ari de Sá entra com <b>e-mail e senha</b>. A coordenação SAS
+        entra com a conta do Canvas, no link abaixo do botão.
       </>
     ),
+  },
+  escolha: {
+    titulo: 'Para onde você quer ir?',
+    ajuda: 'Sua conta abre mais de um lugar. Para trocar depois, saia e entre de novo.',
   },
   cantina: {
     titulo: 'Entrar na cantina',
@@ -124,8 +135,17 @@ const TEXTO_DO_PAINEL: Record<Modo, { titulo: string; ajuda: ReactNode }> = {
   },
 };
 
+/** Sem o Canvas, o link da coordenação SAS some — e a ajuda não pode apontar
+    para ele. */
+const AJUDA_DA_COORDENACAO_SEM_CANVAS: ReactNode = (
+  <>
+    A coordenação do Ari de Sá entra com <b>e-mail e senha</b>. A coordenação SAS
+    entra com a conta do Canvas, que está fora do ar no momento.
+  </>
+);
+
 export function Porta({
-  modo, ssoCanvas, avisoCanvas, onTrocarModo, formulario,
+  modo, ssoCanvas, avisoCanvas, onTrocarModo, formulario, ajuda,
 }: Props) {
   // As duas portas com senha se comportam igual daqui para baixo: mostram o
   // formulário e escondem o botão do Canvas. O que as separa é só o texto do
@@ -176,7 +196,9 @@ export function Porta({
 
           <div className="porta__cabecalho">
             <h2 className="porta__titulo">{texto.titulo}</h2>
-            <p className="porta__ajuda">{texto.ajuda}</p>
+            <p className="porta__ajuda">
+              {ajuda ?? (modo === 'coordenador' && !ssoCanvas ? AJUDA_DA_COORDENACAO_SEM_CANVAS : texto.ajuda)}
+            </p>
           </div>
 
           {comSenha ? (

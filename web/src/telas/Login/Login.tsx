@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 
+import { ehRespostaDeEscolha, escolhaDaResposta } from '../../dominio/escolhaDeLado';
+import type { RespostaDeEscolha } from '../../dominio/escolhaDeLado';
 import { destinoInterno } from '../../dominio/voltaDoLogin';
 import * as api from '../../servicos/api';
+import * as escolhaPendente from '../../servicos/escolhaPendente';
 import * as sessao from '../../servicos/sessao';
 import { FormularioSenha } from './FormularioSenha';
 import { Porta } from './Porta';
@@ -24,10 +27,13 @@ import type { Modo } from './Porta';
 //
 // A porta é o CASCO e não conhece sessão nem API: o formulário entra como slot.
 //
-// ⚠️ O botão "Entrar com o Canvas" é só da porta do ALUNO. A coordenação não
-// entra por lá — clicar levaria ao `?canvas=sem-conta`, que é uma recusa
-// correta explicada de um jeito que não serviria para quem tem conta
-// (docs/35 §11.6).
+// ⚠️ O botão "Entrar com o Canvas" é da porta do ALUNO. A coordenação do Ari de
+// Sá não entra por lá — clicar levaria ao `?canvas=sem-conta` (docs/35 §11.6).
+// A coordenação SAS entra, desde 04/12 (docs/47 §10), e por isso a porta da
+// coordenação tem um link discreto para o mesmo `/auth/canvas/iniciar`.
+//
+// Quem é dos dois lados recebe do login uma ficha, e não sessão: a ficha vai
+// para `servicos/escolhaPendente` e a pessoa escolhe em `/login/escolher`.
 
 export function Login() {
   const navegar = useNavigate();
@@ -85,7 +91,16 @@ export function Login() {
   const destino = destinoInterno(params.get('proximo'));
   const [modo, setModo] = useState<Modo>('aluno');
 
-  function entrar(dados: api.RespostaAutenticacao) {
+  function entrar(dados: api.RespostaAutenticacao | RespostaDeEscolha) {
+    if (ehRespostaDeEscolha(dados)) {
+      const escolha = escolhaDaResposta(dados, destino);
+      // Ficha sem dois lados conhecidos é servidor mais novo que o front: o
+      // erro sai na caixa do formulário, em vez de o botão não fazer nada.
+      if (!escolha) throw new Error('escolha de lado sem lados conhecidos');
+      escolhaPendente.guardar(escolha);
+      navegar('/login/escolher', { replace: true });
+      return;
+    }
     sessao.iniciar(dados);
     navegar(destino ?? '/', { replace: true });
   }
@@ -97,6 +112,7 @@ export function Login() {
       avisoCanvas={avisoCanvas}
       onTrocarModo={setModo}
       formulario={(
+        <>
         <FormularioSenha
           tipo="coordenador"
           onEntrar={entrar}
@@ -117,6 +133,16 @@ export function Login() {
             </button>
           )}
         />
+        {/* Link, e não `fetch`: o browser precisa NAVEGAR até o Canvas e voltar.
+            Sem a Developer Key no servidor, não há para onde ir, e o link some. */}
+        {ssoCanvas && (
+          <p className="porta__links">
+            <a className="porta__link" href="/api/auth/canvas/iniciar?proximo=/">
+              Coordenação SAS? Entre com o Canvas
+            </a>
+          </p>
+        )}
+        </>
       )}
     />
   );

@@ -1,0 +1,230 @@
+"""Abrir sessão, e escolher o lado quando há mais de um (docs/47 §10).
+
+Três caminhos abrem sessão desde 04/12/2026: a senha (`routes/auth.py`), o
+Canvas (`routes/auth_canvas.py`) e a escolha (`POST /auth/escolher`). Cada LADO
+— aluno, aluno SAS, coordenação do Ari de Sá, coordenação SAS — vira sessão de
+um jeito só, e esse jeito mora aqui: se cada porta montasse o próprio token, a
+terceira porta seria a terceira cópia de `papel`, `temFoto` e auditoria, e uma
+delas envelheceria sem ninguém notar.
+
+**Quem tem mais de um lado escolhe.** O Leonardo Bruno é coordenador do Ari de
+Sá e do SAS (04/12/2026), e o pedido é que, ao entrar, ele escolha para onde vai.
+A porta que acha mais de um lado não devolve sessão: devolve uma **ficha de
+escolha**, um JWT com `tipo: "escolha"`, a lista de lados e validade de 10 min.
+
+⚠️ A ficha NÃO é sessão, e isso não depende de ninguém lembrar:
+`get_current_user` recusa todo `tipo` fora de `TIPOS_DE_SESSAO` (app/auth.py),
+então nenhuma rota, de hoje ou futura, a aceita. Quem a troca por sessão é só
+`POST /auth/escolher`, que relê a conta escolhida no banco: uma conta desativada
+nos 10 minutos entre a senha e o clique não entra.
+
+Os lados que cada porta oferece:
+
+  * **senha** → a coordenação do Ari de Sá, e a conta SAS ligada a ela
+    (`usuario_coordenacao_sas.usuario_coordenacao_id`, 0084);
+  * **Canvas** → o aluno (do Ari de Sá ou SAS) e a coordenação SAS
+    (`usuario_coordenacao_sas.canvas_user_id`). **Nunca a coordenação do Ari de
+    Sá**, nem para quem tem as duas contas: ela entra só por senha desde 04/09
+    (docs/35 §11.6), e é a única porta que continua aberta quando o Canvas cai.
+"""
+
+from __future__ import annotations
+
+import logging
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+from fastapi import HTTPException, status
+from jose import JWTError
+from postgrest.exceptions import APIError
+
+from .auditoria import registrar as auditar
+from .auth import PAPEIS_DE_COORDENACAO, _decodificar, criar_token
+
+log = logging.getLogger("sas.sessoes")
+
+TIPO_DA_FICHA = "escolha"
+VALIDADE_DA_FICHA = timedelta(minutes=10)
+
+#: As colunas de cada conta que a sessão precisa, por lado.
+_TABELA_E_COLUNAS: dict[str, tuple[str, str]] = {
+    "coordenador": ("usuario_coordenacao", "id, nome, ativo, papel, foto_perfil_storage"),
+    "coordenador_sas": ("usuario_coordenacao_sas", "id, nome, ativo, foto_perfil_storage"),
+    "aluno": ("aluno", "id, nome, ativo, populacao, foto_perfil_storage"),
+}
+_TABELA_E_COLUNAS["aluno_sas"] = _TABELA_E_COLUNAS["aluno"]
+
+
+def lado(tipo: str, conta: dict[str, Any]) -> dict[str, Any]:
+    return {"tipo": tipo, "conta": conta}
+
+
+def abrir_sessao(cliente, lado_: dict[str, Any], *, ip: str | None, via: str,
+                 detalhe: dict[str, Any] | None = None) -> dict[str, Any]:
+    """O token e a resposta de login de UM lado, com a auditoria e o último login.
+
+    A resposta tem UMA forma para todo lado (`access_token`, `tipo`, `papel`,
+    `aluno_id`, `nome`, `temFoto`): o front grava a sessão por um caminho só.
+    """
+    tipo, conta = lado_["tipo"], lado_["conta"]
+    nome = conta.get("nome") or ""
+    tem_foto = conta.get("foto_perfil_storage") is not None
+    extra = {"via": via, **(detalhe or {})}
+
+    if tipo in ("aluno", "aluno_sas"):
+        # Sem nome na auditoria do aluno, como sempre foi: o detalhe do login de
+        # ~900 menores não precisa dele, e o id já cruza com `aluno`.
+        auditar(cliente, "login_ok", ator_tipo=tipo, ator_id=conta["id"], ip=ip, detalhe=extra)
+        token = criar_token({
+            "sub": conta["id"], "tipo": tipo, "nome": nome, "aluno_id": conta["id"],
+            "temFoto": tem_foto,
+        })
+        return _resposta(token, tipo, None, conta["id"], nome, tem_foto)
+
+    if tipo == "coordenador":
+        # Fail-closed: papel desconhecido vale como coordenador, o papel MENOS
+        # poderoso. Os dois casos chegam aqui: a linha veio sem a chave `papel`
+        # (base sem a 0045) ou com um valor que o guard não reconhece.
+        papel = conta.get("papel")
+        if papel not in PAPEIS_DE_COORDENACAO:
+            papel = "coordenador"
+        _registrar_ultimo_login(cliente, "usuario_coordenacao", conta["id"])
+        auditar(cliente, "login_ok", ator_tipo="coordenador", ator_id=conta["id"], ip=ip,
+                detalhe={"nome": nome, "papel": papel, **extra})
+        # `tipo` continua "coordenador" para os dois papéis: é o tipo da SESSÃO,
+        # e é o que o chat, a foto de perfil e o casco do front leem.
+        token = criar_token({"sub": conta["id"], "tipo": "coordenador", "papel": papel, "nome": nome})
+        return _resposta(token, "coordenador", papel, None, nome, tem_foto)
+
+    if tipo == "coordenador_sas":
+        _registrar_ultimo_login(cliente, "usuario_coordenacao_sas", conta["id"])
+        auditar(cliente, "login_ok", ator_tipo="coordenador_sas", ator_id=conta["id"], ip=ip,
+                detalhe={"nome": nome, **extra})
+        # Sem papel: o administrador é da coordenação do Ari de Sá, e a
+        # Administração do SAS está vazia (docs/47 §5.4).
+        token = criar_token({"sub": conta["id"], "tipo": "coordenador_sas", "nome": nome})
+        return _resposta(token, "coordenador_sas", None, None, nome, tem_foto)
+
+    raise ValueError(f"lado desconhecido: {tipo}")
+
+
+def _resposta(token: str, tipo: str, papel: str | None, aluno_id: str | None,
+              nome: str, tem_foto: bool) -> dict[str, Any]:
+    return {
+        "access_token": token,
+        "token_type": "bearer",
+        "tipo": tipo,
+        "papel": papel,
+        "aluno_id": aluno_id,
+        "nome": nome,
+        "temFoto": tem_foto,
+    }
+
+
+def _registrar_ultimo_login(cliente, tabela: str, conta_id: str) -> None:
+    # Melhor esforço: falhar aqui não pode impedir alguém de entrar.
+    try:
+        cliente.table(tabela).update(
+            {"ultimo_login_em": datetime.now(UTC).isoformat()}
+        ).eq("id", conta_id).execute()
+    except Exception:
+        log.warning("nao consegui registrar ultimo_login_em em %s", tabela, exc_info=True)
+
+
+# ─── As contas SAS de cada porta ────────────────────────────────────────────
+
+
+def _conta_sas_ativa(cliente, coluna: str, valor: str) -> dict[str, Any] | None:
+    """A conta da coordenação SAS por uma das portas, se ativa.
+
+    Base sem a 0084 (coluna ausente) ou sem a 0083 (tabela ausente) volta como
+    erro do PostgREST. Aqui isso é "não há conta SAS", nunca erro de quem entra:
+    esta função roda no login da coordenação do Ari de Sá e no login de TODO
+    aluno, e nenhum dos dois pode cair por causa do lado SAS.
+    """
+    try:
+        linhas = (
+            cliente.table("usuario_coordenacao_sas")
+            .select(_TABELA_E_COLUNAS["coordenador_sas"][1])
+            .eq(coluna, valor)
+            .eq("ativo", True)
+            .limit(1)
+            .execute()
+            .data
+        )
+    except APIError:
+        log.warning("usuario_coordenacao_sas.%s indisponivel (a 0084 nao esta aplicada?)", coluna,
+                    exc_info=True)
+        return None
+    return linhas[0] if linhas else None
+
+
+def conta_sas_ligada(cliente, usuario_coordenacao_id: str) -> dict[str, Any] | None:
+    """A conta SAS da MESMA pessoa de uma conta do Ari de Sá (porta da senha)."""
+    return _conta_sas_ativa(cliente, "usuario_coordenacao_id", usuario_coordenacao_id)
+
+
+def conta_sas_do_canvas(cliente, canvas_user_id: str) -> dict[str, Any] | None:
+    """A conta SAS que entra por esse Canvas (porta do Canvas)."""
+    return _conta_sas_ativa(cliente, "canvas_user_id", canvas_user_id)
+
+
+# ─── A ficha de escolha ─────────────────────────────────────────────────────
+
+
+def ficha_de_escolha(lados: list[dict[str, Any]], *, via: str, nome: str) -> dict[str, Any]:
+    """A resposta de quem tem mais de um lado: a ficha, os lados e o nome.
+
+    A ficha leva o id de cada conta, para a escolha reler exatamente aquela; a
+    resposta leva só os TIPOS, que é o que a tela precisa para desenhar os
+    botões.
+    """
+    if len(lados) < 2:
+        raise ValueError("ficha de escolha é para quem tem mais de um lado")
+    token = criar_token(
+        {
+            "tipo": TIPO_DA_FICHA,
+            "lados": [{"tipo": l["tipo"], "id": str(l["conta"]["id"])} for l in lados],
+            "via": via,
+            "nome": nome,
+        },
+        expires_delta=VALIDADE_DA_FICHA,
+    )
+    return {"escolha": token, "lados": [l["tipo"] for l in lados], "nome": nome}
+
+
+def _recusa() -> HTTPException:
+    # Uma mensagem só para ficha vencida, adulterada e lado fora dela: o detalhe
+    # é para o log, e a tela tem uma saída só, que é entrar de novo.
+    return HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="A escolha expirou. Entre de novo.",
+    )
+
+
+def escolher(cliente, ficha: str, tipo: str, *, ip: str | None) -> dict[str, Any]:
+    """Troca a ficha pela sessão do lado escolhido, relendo a conta no banco."""
+    try:
+        conteudo = _decodificar(ficha)
+    except JWTError:
+        raise _recusa() from None
+    if conteudo.get("tipo") != TIPO_DA_FICHA:
+        raise _recusa()
+    escolhido = next((l for l in conteudo.get("lados") or [] if l.get("tipo") == tipo), None)
+    if escolhido is None or tipo not in _TABELA_E_COLUNAS:
+        raise _recusa()
+
+    tabela, colunas = _TABELA_E_COLUNAS[tipo]
+    linhas = (
+        cliente.table(tabela).select(colunas).eq("id", escolhido["id"]).limit(1).execute().data
+    )
+    conta = linhas[0] if linhas else None
+    if not conta or not conta.get("ativo"):
+        auditar(cliente, "login_falhou", ator_tipo=tipo, ator_id=escolhido["id"], ip=ip,
+                detalhe={"motivo": "inativo_na_escolha", "via": conteudo.get("via")})
+        raise _recusa()
+    if tipo in ("aluno", "aluno_sas"):
+        # A população pode ter mudado entre a ficha e o clique: vale a de agora.
+        tipo = "aluno_sas" if conta.get("populacao") == "sas" else "aluno"
+    return abrir_sessao(cliente, lado(tipo, conta), ip=ip, via=str(conteudo.get("via") or "?"),
+                        detalhe={"escolheu": True})

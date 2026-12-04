@@ -585,3 +585,21 @@
     grid-template-rows: minmax(180px, 34dvh) 1fr;
   }
 }
+
+/* ── A escolha de lado (docs/47 §10) ──────────────────────────────────────
+   Duas teclas do mesmo peso, uma embaixo da outra: nenhum lado é o padrão.
+   É a mesma tecla de ação do "Entrar com o Canvas", porque escolher é o último
+   passo de entrar. */
+
+.porta__lados {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.porta__ola {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--porta-texto);
+}

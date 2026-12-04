@@ -466,7 +466,12 @@ class _ClienteFake:
         self.erro_fixo = erro_fixo
         self.selects: list[str] = []
 
-    def table(self, _nome: str) -> _Consulta:
+    def table(self, nome: str) -> _Consulta:
+        if nome != "usuario_coordenacao":
+            # A conta SAS ligada (0084, docs/47 §10) e a trilha: nenhuma aqui.
+            # Sem isto o fake devolveria a MESMA linha como conta SAS, e o login
+            # viraria escolha de lado.
+            return FakeCliente({}).table(nome)
         return _Consulta(self)
 
 

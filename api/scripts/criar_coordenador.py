@@ -11,17 +11,6 @@ Uso (a partir de api/):
     python -m scripts.criar_coordenador --email leo@aridesa.com --nome "Leonardo" --senha "..."
     python -m scripts.criar_coordenador --email leo@aridesa.com --nome "Leonardo" --papel administrador
     python -m scripts.criar_coordenador --email leo@aridesa.com --desativar
-    python -m scripts.criar_coordenador --sas --listar
-    python -m scripts.criar_coordenador --sas --email ana@escola.com --nome "Ana"
-
-Com `--sas`, a conta é da coordenação SAS (`usuario_coordenacao_sas`, 0083,
-docs/47 §8.1): mesma porta de e-mail e senha, outro casco. Ela não tem papel —
-administrador é só do Ari de Sá —, então `--sas` recusa `--papel`.
-
-⚠️ **Um e-mail pertence a um lado só.** O login procura primeiro no Ari de Sá
-(`routes/auth.py::login`): uma conta SAS com e-mail que também está em
-`usuario_coordenacao` nunca entraria, e uma conta do Ari de Sá criada com o
-e-mail de uma SAS tomaria a porta dela calada. O script recusa os dois casos.
 
 Sem --senha, uma é sorteada. Ela NÃO vai para o stdout: num Job de cluster o
 stdout é capturado pelo coletor de logs e retido pela política padrão. Vai para
@@ -50,17 +39,12 @@ from dotenv import load_dotenv
 if __name__ == "__main__":
     load_dotenv()
 
-from postgrest.exceptions import APIError
-
 from app.auth import hash_senha
 from app.supabase_client import get_supabase
 
 SENHA_MINIMA = 12   # esta conta lê a base toda — e a de administrador também escreve nota
 
 PAPEIS = ("coordenador", "administrador")
-
-TABELA_ARI_DE_SA = "usuario_coordenacao"
-TABELA_SAS = "usuario_coordenacao_sas"
 
 
 def _destino_da_senha(nome_arquivo: str) -> pathlib.Path:
@@ -87,34 +71,10 @@ def _mascarar_email(email: str) -> str:
     return f"{local[:2]}***@{dominio}" if dominio else "—"
 
 
-def _outro_lado(tabela: str) -> str:
-    return TABELA_SAS if tabela == TABELA_ARI_DE_SA else TABELA_ARI_DE_SA
-
-
-def _email_no_outro_lado(cliente, tabela: str, email: str) -> bool:
-    """O e-mail já é de uma conta do OUTRO lado? (ver o ⚠️ do topo)
-
-    Sem a tabela SAS (base sem a 0083) não há outro lado, e o Ari de Sá
-    continua criando conta como sempre.
-    """
-    try:
-        return bool(
-            cliente.table(_outro_lado(tabela)).select("id").eq("email", email).limit(1).execute().data
-        )
-    except APIError:
-        if tabela == TABELA_ARI_DE_SA:
-            return False
-        raise
-
-
-def _listar(cliente, tabela: str) -> int:
-    # A tabela SAS não tem `papel`: pedi-lo faria o PostgREST recusar o select.
-    colunas = "email, nome, ativo, criado_em, ultimo_login_em"
-    if tabela == TABELA_ARI_DE_SA:
-        colunas += ", papel"
+def _listar(cliente) -> int:
     linhas = (
-        cliente.table(tabela)
-        .select(colunas)
+        cliente.table("usuario_coordenacao")
+        .select("email, nome, ativo, papel, criado_em, ultimo_login_em")
         .order("nome")
         .execute()
         .data
@@ -128,7 +88,7 @@ def _listar(cliente, tabela: str) -> int:
     for u in linhas:
         print(
             f"{('sim' if u.get('ativo') else 'não'):<6} "
-            f"{(u.get('papel') or ('—' if tabela == TABELA_SAS else 'coordenador')):<14} "
+            f"{(u.get('papel') or 'coordenador'):<14} "
             f"{(u.get('nome') or '')[:28]:<28} "
             f"{_mascarar_email(u.get('email')):<28} "
             f"{(u.get('ultimo_login_em') or '—')[:19]}"
@@ -138,19 +98,12 @@ def _listar(cliente, tabela: str) -> int:
 
 
 def _gravar(
-    cliente,
-    email: str,
-    nome: str,
-    senha: str | None,
-    desativar: bool,
-    papel: str | None,
-    tabela: str = TABELA_ARI_DE_SA,
+    cliente, email: str, nome: str, senha: str | None, desativar: bool, papel: str | None
 ) -> int:
     email = email.strip().lower()
-    sas = tabela == TABELA_SAS
     existente = (
-        cliente.table(tabela)
-        .select("id, nome" if sas else "id, nome, papel")
+        cliente.table("usuario_coordenacao")
+        .select("id, nome, papel")
         .eq("email", email)
         .limit(1)
         .execute()
@@ -161,14 +114,11 @@ def _gravar(
         if not existente:
             print(f"{email} não existe.")
             return 1
-        cliente.table(tabela).update({"ativo": False}).eq("id", existente[0]["id"]).execute()
+        cliente.table("usuario_coordenacao").update({"ativo": False}).eq(
+            "id", existente[0]["id"]
+        ).execute()
         print(f"{email} desativado. Os tokens já emitidos continuam valendo até expirar (8h).")
         return 0
-
-    if _email_no_outro_lado(cliente, tabela, email):
-        lado = "do Ari de Sá" if sas else "da coordenação SAS"
-        print(f"{email} já é de uma conta {lado}. Um e-mail pertence a um lado só (ver o topo).")
-        return 1
 
     if senha is None:
         senha = secrets.token_urlsafe(12)
@@ -177,19 +127,10 @@ def _gravar(
         return 1
 
     # Destino resolvido e testado ANTES do banco (ver _destino_da_senha).
-    prefixo = "senha-coord-sas" if sas else "senha-coord"
-    destino = _destino_da_senha(f"{prefixo}-{email.split('@')[0]}.txt")
+    destino = _destino_da_senha(f"senha-coord-{email.split('@')[0]}.txt")
 
     dados = {"email": email, "nome": nome, "senha_hash": hash_senha(senha), "ativo": True}
-    if sas:
-        if existente:
-            cliente.table(tabela).update(dados).eq("id", existente[0]["id"]).execute()
-            acao = "atualizado"
-        else:
-            cliente.table(tabela).insert(dados).execute()
-            acao = "criado"
-        papel_final = "coordenação SAS"
-    elif existente:
+    if existente:
         # `papel` só entra no UPDATE quando foi PEDIDO. Mandar o default junto
         # rebaixaria o administrador a coordenador toda vez que alguém rodasse
         # o script para trocar a senha dele — silenciosamente, e o sintoma
@@ -225,23 +166,16 @@ def main() -> int:
     p.add_argument("--papel", choices=PAPEIS, default=None,
                    help="coordenador (padrão ao criar) ou administrador")
     p.add_argument("--desativar", action="store_true")
-    p.add_argument("--sas", action="store_true",
-                   help="conta da coordenação SAS (usuario_coordenacao_sas, docs/47 §8.1)")
     args = p.parse_args()
-    if args.sas and args.papel:
-        p.error("--papel não vale com --sas: a coordenação SAS não tem papel")
-    tabela = TABELA_SAS if args.sas else TABELA_ARI_DE_SA
 
     cliente = get_supabase()
     if args.listar:
-        return _listar(cliente, tabela)
+        return _listar(cliente)
     if not args.email:
         p.error("informe --listar ou --email")
     if not args.nome and not args.desativar:
         p.error("--nome é obrigatório ao criar ou atualizar")
-    return _gravar(
-        cliente, args.email, args.nome or "", args.senha, args.desativar, args.papel, tabela
-    )
+    return _gravar(cliente, args.email, args.nome or "", args.senha, args.desativar, args.papel)
 
 
 if __name__ == "__main__":

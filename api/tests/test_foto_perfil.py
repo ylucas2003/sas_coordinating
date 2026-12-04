@@ -301,7 +301,7 @@ class TestFotoDoCoordenadorPelaAdministracao:
 # `/primeiro-acesso` devolvendo `temFoto` de quem já tinha conta) saíram em
 # 04/09: a senha de aluno e a rota de primeiro acesso deixaram de existir
 # (docs/35 §11.5). O `temFoto` do aluno continua sendo entregue — pelo token do
-# SSO, montado em `routes/auth_canvas.py::_sessao_para` — e é lá que ele se
+# SSO, montado em `app/sessoes.py::abrir_sessao` — e é lá que ele se
 # prova agora.
 
 
@@ -349,7 +349,11 @@ class TestTemFotoNoLogin:
             "id": "a1", "nome": "Ana", "ativo": True, "canvas_user_id": "300",
             "foto_perfil_storage": "fotos-perfil/aluno/a1.jpg",
         }}}
-        token, tipo, _ = auth_canvas._sessao_para(FakeCliente(db), "300")
+        from app.sessoes import abrir_sessao
+
+        (lado,) = auth_canvas._lados_do_canvas(FakeCliente(db), "300")
+        sessao = abrir_sessao(FakeCliente(db), lado, ip=None, via="canvas")
+        token, tipo = sessao["access_token"], sessao["tipo"]
         assert tipo == "aluno"
         payload = jwt.decode(token, config.get_settings().jwt_secret_key, algorithms=[ALGORITHM])
         assert payload["temFoto"] is True and payload["aluno_id"] == "a1"
