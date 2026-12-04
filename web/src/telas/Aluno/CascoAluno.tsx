@@ -34,6 +34,7 @@ import { TarjaFonte } from './pecas/TarjaFonte';
 import { fmtInteiro } from './pecas/formato';
 import { useTema } from '../../servicos/tema';
 import { FabTioLeo } from './TioLeo/FabTioLeo';
+import { sairDaVisualizacao } from './SairDaVisualizacao';
 
 // O casco da área do aluno.
 //
@@ -101,7 +102,13 @@ export function CascoAluno() {
   // mantém o `vista_em` do servidor e deixa a folha "Minha conta" já sabendo o
   // estado. Nunca cria inscrição — só o clique em "Ativar" cria. O aluno SAS
   // recebe `ativo: false` do servidor, e a seção some sozinha.
-  const avisos = useConfiguracaoDosAvisos();
+  //
+  // Na visualização (docs/49) a reconciliação NÃO roda: este navegador é o da
+  // coordenação, e confirmar a inscrição dele como sendo do aluno é exatamente
+  // o que não pode acontecer. O servidor recusaria (é um POST), mas a tentativa
+  // já seria o erro.
+  const visualizacao = sessao.emVisualizacao();
+  const avisos = useConfiguracaoDosAvisos({ habilitada: !visualizacao });
   useEsteAparelho(avisos.data);
   const nome = sessao.nome();
   const primeiro = nome.split(' ')[0] || nome;
@@ -274,9 +281,12 @@ export function CascoAluno() {
         </nav>
       )}
 
-      {sessao.tem('aluno.tio_leo') && <TioLeoComLimite />}
+      {/* Fechado na visualização: a conversa de um menor com o assistente é
+          dele, e o servidor recusa o chat a esse token (docs/49). Sem o botão,
+          a tela não oferece o que não vai abrir. */}
+      {sessao.tem('aluno.tio_leo') && !visualizacao && <TioLeoComLimite />}
 
-      {conta === 'menu' && <FolhaDaConta onFechar={() => setConta('fechada')} />}
+      {conta === 'menu' && <FolhaDaConta visualizacao={visualizacao} onFechar={() => setConta('fechada')} />}
     </div>
   );
 }
@@ -392,7 +402,7 @@ function ColunaLateral({ widgets }: { widgets: ReturnType<typeof widgetsDaSessao
 
 // ─── Conta ───────────────────────────────────────────────────────────────
 
-function FolhaDaConta({ onFechar }: { onFechar: () => void }) {
+function FolhaDaConta({ visualizacao, onFechar }: { visualizacao: boolean; onFechar: () => void }) {
   const { tema, trocar } = useTema();
 
   // "meio" e não mais "espiada" (34dvh) desde a seção de avisos (docs/45 §6.3):
@@ -435,8 +445,9 @@ function FolhaDaConta({ onFechar }: { onFechar: () => void }) {
         </div>
       </fieldset>
 
-      {/* Some sozinha quando o servidor não tem chave VAPID (docs/45 §6.3). */}
-      <AvisosNoAparelho casco="aluno" />
+      {/* Some sozinha quando o servidor não tem chave VAPID (docs/45 §6.3). Na
+          visualização, some sempre: o aparelho é o da coordenação. */}
+      {!visualizacao && <AvisosNoAparelho casco="aluno" />}
 
       {/* Não há "Trocar senha" aqui desde 04/09 (docs/35 §11.5): o aluno entra
           só pelo Canvas, e `POST /me/senha` saiu junto. A folha continuava
@@ -445,10 +456,20 @@ function FolhaDaConta({ onFechar }: { onFechar: () => void }) {
           era pior: dizia "Senha alterada." e gravava uma credencial que não
           autentica em lugar nenhum. A senha que dá acesso é a do Canvas, e o SAS
           não a lê nem a escreve. */}
-      <button type="button" className="alu-conta__linha" onClick={sair}>
-        <Icone nome="sair" tamanho={18} />
-        Sair da conta
-      </button>
+      {/* Na visualização, "Sair da conta" seria sair da conta da COORDENAÇÃO e
+          ainda desligar os avisos deste aparelho, que são dela. A saída aqui é
+          a do botão do canto, a mesma. */}
+      {visualizacao ? (
+        <button type="button" className="alu-conta__linha" onClick={sairDaVisualizacao}>
+          <Icone nome="sair" tamanho={18} />
+          Sair da visualização
+        </button>
+      ) : (
+        <button type="button" className="alu-conta__linha" onClick={sair}>
+          <Icone nome="sair" tamanho={18} />
+          Sair da conta
+        </button>
+      )}
     </Folha>
   );
 }

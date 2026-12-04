@@ -197,7 +197,13 @@ def nomes_dos_atores(
 
     `ids` são pares `(ator_tipo, ator_id)`, como a trilha os grava — é o tipo
     que diz em que tabela procurar: `coordenador` em `usuario_coordenacao`,
-    `aluno` em `aluno`. Qualquer outro tipo fica sem nome.
+    `coordenador_sas` em `usuario_coordenacao_sas`, `aluno` em `aluno`.
+    Qualquer outro tipo fica sem nome.
+
+    A coordenação SAS entrou na lista com a visualização do aluno (docs/49):
+    até ali ela só gravava `login_ok`, que fica fora da linha do tempo padrão,
+    e `visualizacao_aluno` é o primeiro evento dela que a tela mostra sem
+    pedir — que sairia com um uuid no lugar do nome.
 
     Só id de 36 caracteres vai à consulta: em `login_falhou` o `ator_id` é o
     e-mail digitado, e e-mail num `in` de coluna uuid derrubaria a leitura
@@ -209,18 +215,26 @@ def nomes_dos_atores(
     buscar a foto.
     """
     coord_ids: set[str] = set()
+    coord_sas_ids: set[str] = set()
     aluno_ids: set[str] = set()
     for tipo, ator_id in ids:
         if not _e_id_de_conta(ator_id):
             continue
         if tipo == "coordenador":
             coord_ids.add(ator_id)
+        elif tipo == "coordenador_sas":
+            coord_sas_ids.add(ator_id)
         elif tipo == "aluno":
             aluno_ids.add(ator_id)
 
     nomes: dict[str, str] = {}
     tem_foto: dict[str, bool] = {}
-    for tabela, alvo in (("usuario_coordenacao", coord_ids), ("aluno", aluno_ids)):
+    # As três tabelas têm `nome` e `foto_perfil_storage`: a mesma consulta serve.
+    for tabela, alvo in (
+        ("usuario_coordenacao", coord_ids),
+        ("usuario_coordenacao_sas", coord_sas_ids),
+        ("aluno", aluno_ids),
+    ):
         if not alvo:
             continue
         linhas = (

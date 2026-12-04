@@ -267,6 +267,17 @@ class TestNomesDosAtores:
         assert gravador.parametros("usuario_coordenacao")[-1] == ("id", f"in.({COORD})")
         assert gravador.parametros("aluno")[-1] == ("id", f"in.({ALUNO})")
 
+    def test_a_coordenacao_sas_tem_nome(self):
+        """`visualizacao_aluno` (docs/49) é o primeiro evento da coordenação SAS
+        na linha do tempo padrão: sem isto, a tela mostraria o uuid dela."""
+        sas = "11111111-1111-1111-1111-111111111111"
+        gravador = _Gravador({
+            "usuario_coordenacao_sas": [{"id": sas, "nome": "Ju", "foto_perfil_storage": None}],
+        })
+        nomes, _ = auditoria.nomes_dos_atores(gravador, [("coordenador_sas", sas)])
+        assert nomes == {sas: "Ju"}
+        assert gravador.tabelas_lidas() == ["usuario_coordenacao_sas"]
+
     def test_email_digitado_nunca_vai_a_consulta(self):
         gravador = _Gravador()
         nomes, tem_foto = auditoria.nomes_dos_atores(

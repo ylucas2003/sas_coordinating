@@ -26,6 +26,7 @@
 | **O coordenador SAS tem a mesma divisão em blocos do coordenador Ari de Sá, com dois blocos: Turma 1 e Turma 2** (§5.4) | Pedido explícito | Usuário, 01/12 |
 | **Os dois blocos têm Painel, Alunos e Provas. Painel e Provas ficam vazios, e Alunos tem só a lista de alunos** (§5.4) | Pedido explícito | Usuário, 01/12 |
 | **Fora dos blocos, o coordenador SAS tem Banco, igual ao do Ari de Sá, e Administração, vazia** (§5.4) | Pedido explícito | Usuário, 01/12 |
+| **A Administração SAS deixa de ser vazia: tem um card, "Entrar como um aluno"**, e a coordenação SAS só entra como aluno SAS ([docs/49](49-entrar-como-aluno.md)) | Pedido explícito | Usuário, 04/12 |
 | **Juliana Garcia é a coordenadora SAS** (§6.5) | Dito pelo usuário | Usuário, 02/12 |
 | **Quem é aluno SAS, e em que turma, vem só da planilha da coordenação** ("Programa ITA _ IME - Turmas"). A section e os cursos de turma do Canvas não decidem (§6.12) | Dito pelo usuário | Usuário, 03/12 |
 | ~~A coordenação SAS entra pelo Canvas~~. Foi um entendimento errado do pedido, desfeito no mesmo dia (§10.1) | — | Claude, 04/12 |
@@ -250,7 +251,7 @@ Fora dos blocos:
 | Aba | Coordenador SAS |
 |---|---|
 | Banco | **Igual ao do Ari de Sá**: questões, estatísticas e "Minha lista" ([web/src/telas/Banco/](../web/src/telas/Banco/)) |
-| Administração | **Vazia** |
+| Administração | **Um card: Entrar como um aluno** ([docs/49](49-entrar-como-aluno.md)). Era vazia até 04/12 |
 
 O Banco igual não leva dado de aluno do Ari de Sá ao coordenador SAS (conferido em 01/12).
 A tela mostra a questão e as estatísticas dos vestibulares, não o desempenho de aluno. As
@@ -346,8 +347,8 @@ mas só entram quando tiverem acesso lá.
 ### 6.5 · Quem são os coordenadores SAS?
 
 Algum coordenador vê as duas populações? Quem administra os acessos de cada lado? Hoje os
-papéis são três ([docs/19](19-roadmap.md)). A Administração do coordenador SAS fica vazia
-(§5.4), então quem cria e remove o acesso dos coordenadores e dos alunos SAS precisa ser
+papéis são três ([docs/19](19-roadmap.md)). A Administração do coordenador SAS não
+administra acesso (§5.4; desde 04/12 ela só tem o "Entrar como um aluno"), então quem cria e remove o acesso dos coordenadores e dos alunos SAS precisa ser
 outra pessoa: o administrador da plataforma, por exemplo.
 
 **Resposta parcial (02/12):** a coordenadora SAS é a **Juliana Garcia**. Falta dizer se há
@@ -477,6 +478,7 @@ Tudo o que o usuário disser sobre o assunto, na ordem em que foi dito.
 | 04/12/2026 | Perguntado qual e-mail a Juliana usa, o usuário respondeu que quer ver comigo para **o login ser pelo Canvas, igual é o do aluno SAS**. Autorizou subir a carga ("pode subir!!!"). |
 | 04/12/2026 | "O leonardobruno é coordenador dos dois, então assim que ele logar na plataforma, deve aparecer para ele se ele quer ir para o Ari ou para o SAS" (§10). |
 | 04/12/2026 | Perguntado qual a senha da Juliana, e respondido que ela entrava pelo Canvas: "não não. Coordenação SAS é igual do Ari. Entra com e-mail e senha" (§10.1). O e-mail é o e-mail pessoal dela (`ju***@icloud.com`), e a senha foi o usuário quem deu. |
+| 04/12/2026 | "Na aba de administração quero que tenha um card para 'Entrar como um aluno' […] claro que o coordenador sas só pode acessar contas de alunos sas, e igualmente com o ari." A Administração SAS deixa de ser vazia ([docs/49](49-entrar-como-aluno.md)). |
 
 ## 8 · O que o código faz
 
@@ -519,7 +521,8 @@ desde 04/12) e está no §10.
   Estudar e não mostra "O que isto mudou", que fala da fila mockada e de XP.
 - **Coordenador SAS**: casco próprio (`cascos/AppCoordenacaoSas.tsx`) com as classes do
   casco do Ari de Sá. Rail com Turma 1 e Turma 2 (Painel, Alunos, Provas), Banco e
-  Administração. Painel, Provas e Administração dizem que estão vazios. Alunos é uma tabela
+  Administração. Painel e Provas dizem que estão vazios, e a Administração tem um card só,
+  Entrar como um aluno ([docs/49](49-entrar-como-aluno.md)). Alunos é uma tabela
   de uma coluna, nome e inicial, sem link. A entrada é `/turma-1/alunos`, e todo endereço
   do Ari de Sá cai lá.
 
@@ -544,7 +547,7 @@ regra de cima deixa de bastar: a separação passa pela matrícula também.
 
 ### 8.5 · Como criar
 
-Não há tela para isso, e a Administração do SAS está vazia por decisão. São dois scripts,
+Não há tela para isso: a Administração do SAS não administra acesso, por decisão. São dois scripts,
 rodados no servidor por quem administra a plataforma (§8.8):
 
 - **alunos**: `scripts/carregar_alunos_sas.py`, a partir da lista da coordenação;
@@ -685,6 +688,7 @@ que cada população tem:
 | `aluno.tio_leo`, `aluno.mock`, `aluno.cantina` | sim | — |
 | `coordenacao.alunos`, `coordenacao.banco` | sim | sim |
 | `coordenacao.painel`, `coordenacao.provas`, `coordenacao.administracao`, `coordenacao.assistente` | sim | — |
+| `coordenacao.entrar_como_aluno` ([docs/49](49-entrar-como-aluno.md), 04/12) | sim | sim |
 
 No backend, a rota declara a capacidade (`Depends(exigir_capacidade("aluno.estudar"))`).
 No front, menu, coluna, Tio Léo e mock perguntam `sessao.tem(...)`. Nenhum dos dois

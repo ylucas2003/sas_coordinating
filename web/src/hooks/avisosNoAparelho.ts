@@ -18,12 +18,13 @@ export const chavesAvisos = {
 };
 
 /** A chave pública e o "ligado" do servidor. Não muda durante a sessão. */
-export function useConfiguracaoDosAvisos() {
+export function useConfiguracaoDosAvisos({ habilitada = true }: { habilitada?: boolean } = {}) {
   return useQuery({
     queryKey: chavesAvisos.configuracao,
     queryFn: api.configuracaoDosAvisos,
     staleTime: Number.POSITIVE_INFINITY,
     retry: false,
+    enabled: habilitada,
   });
 }
 

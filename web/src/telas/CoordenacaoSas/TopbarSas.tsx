@@ -27,6 +27,9 @@ function migalhas(caminho: string): Array<{ texto: string; para?: string }> {
     ];
   }
   if (caminho.startsWith('/banco')) return [{ texto: 'Banco' }];
+  if (caminho.startsWith('/administracao/entrar-como-aluno')) {
+    return [{ texto: 'Administração', para: '/administracao' }, { texto: 'Entrar como um aluno' }];
+  }
   if (caminho.startsWith('/administracao')) return [{ texto: 'Administração' }];
   return [];
 }

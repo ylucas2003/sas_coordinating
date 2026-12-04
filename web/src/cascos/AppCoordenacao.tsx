@@ -31,6 +31,7 @@ import { Captacao } from '../telas/Administracao/Captacao';
 import { CaptacaoPerfil } from '../telas/Administracao/CaptacaoPerfil';
 import { CaptacaoConquistas } from '../telas/Administracao/CaptacaoConquistas';
 import { ConexoesDeIa } from '../telas/Administracao/ConexoesDeIa';
+import { EntrarComoAluno } from '../telas/EntrarComoAluno/EntrarComoAluno';
 import { Integracoes } from '../telas/Integracoes/Integracoes';
 import { SincronizacaoAulas } from '../telas/Integracoes/SincronizacaoAulas';
 import {
@@ -154,6 +155,8 @@ export default function AppCoordenacao() {
             26/10 é rota pública, em `App.tsx`, fora da `RotaProtegida` — a
             aprovação é por código no e-mail da IA, sem login. */}
         <Route path="/administracao/conexoes-de-ia" element={<ConexoesDeIa />} />
+        {/* Entrar como um aluno (docs/49): toda a coordenação, os dois papéis. */}
+        <Route path="/administracao/entrar-como-aluno" element={<EntrarComoAluno />} />
         {/* Uma rota só pra qualquer nome — sem fila de fusão, sem ficha
             separada (simplificação de 25/09/2026): CaptacaoPerfil.tsx abre
             pra qualquer nome, fragmentado ou não. */}

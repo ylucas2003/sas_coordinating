@@ -55,6 +55,10 @@ const ACAO_LABEL: Record<string, string> = {
   simulado_removido: 'desmarcou um simulado',
   ciclo_criado: 'criou um ciclo',
   enviado_ao_canvas: 'enviou ao Canvas',
+  // docs/49. Fica na linha do tempo padrão, e não junto dos logins: não altera
+  // nada, mas é alguém da coordenação abrindo a conta de um menor — o que mais
+  // se quer achar numa trilha sem precisar pedir.
+  visualizacao_aluno: 'entrou como aluno (só leitura)',
 };
 
 function fmtQuando(iso: string): string {
@@ -62,12 +66,18 @@ function fmtQuando(iso: string): string {
   return d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 }
 
-/** Link para o objeto, quando o recurso aponta para algo navegável. */
-function LinkRecurso({ recurso }: { recurso: string | null }) {
+/**
+ * Link para o objeto, quando o recurso aponta para algo navegável.
+ *
+ * Aluno SAS não vira link: `/alunos/:id` é a ficha do Ari de Sá, que não acha
+ * ninguém da outra população. Hoje só a visualização (docs/49) grava um
+ * `aluno/<id>` SAS, e é ela que diz o tipo no detalhe.
+ */
+function LinkRecurso({ recurso, alunoSas }: { recurso: string | null; alunoSas: boolean }) {
   if (!recurso) return null;
   const [tipo, id] = recurso.split('/');
   const destino =
-    tipo === 'aluno' ? `/alunos/${id}`
+    tipo === 'aluno' ? (alunoSas ? null : `/alunos/${id}`)
     : tipo === 'simulado' ? `/simulados/${id}`
     : tipo === 'ciclo' ? `/ciclos/${id}`
     : tipo === 'nota' ? `/alunos/${id}`
@@ -264,7 +274,7 @@ function Evento({ evento: e }: { evento: EventoAuditoria }) {
         )}
         <strong>{quem}</strong>
         {` ${ACAO_LABEL[e.acao] ?? e.acao} `}
-        <LinkRecurso recurso={e.recurso} />
+        <LinkRecurso recurso={e.recurso} alunoSas={e.detalhe?.aluno_tipo === 'aluno_sas'} />
         <Decisao detalhe={e.detalhe} quem={quem} />
       </span>
       {e.request_id && (

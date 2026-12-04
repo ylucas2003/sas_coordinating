@@ -14,6 +14,7 @@ import {
 } from '../../dominio/turmasSas';
 import type { TurmaSas } from '../../dominio/turmasSas';
 import { useAlunosDaTurmaSas, useTurmasDaCoordenacaoSas } from '../../hooks/coordenacaoSas';
+import { CartaoEntrarComoAluno } from '../EntrarComoAluno/EntrarComoAluno';
 
 // As telas da coordenação SAS (docs/47 §5.4).
 //
@@ -66,8 +67,25 @@ export function ProvasDaTurmaSas() {
   );
 }
 
+/**
+ * O hub de Administração da coordenação SAS: um card só, o de entrar como um
+ * aluno (docs/49). Até 04/12/2026 era aba vazia por decisão (docs/47 §1) — a
+ * primeira ferramenta que a coordenação SAS pediu foi esta, e ela é a mesma do
+ * Ari de Sá, com a população recortada pelo servidor.
+ */
 export function AdministracaoSas() {
-  return <TelaVaziaSas titulo="Administração" frase="Ainda não há nada para administrar aqui." />;
+  return (
+    <div className="tela">
+      <div className="tela-cabecalho">
+        <div>
+          <h1 className="tela-titulo">Administração</h1>
+        </div>
+      </div>
+      <div className="campo-grade">
+        <CartaoEntrarComoAluno />
+      </div>
+    </div>
+  );
 }
 
 /**

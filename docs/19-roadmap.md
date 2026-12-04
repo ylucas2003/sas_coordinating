@@ -905,6 +905,19 @@ reescrever o histórico de um repositório já empurrado é decisão do dono.
 > `COORDENADOR_EMAIL` conferido (é o Reply-To). Falta provar um e-mail de
 > verdade chegando no Ari de Sá e no iCloud.
 
+### 🔨 Entrar como um aluno *(04/12)* — [49](49-entrar-como-aluno.md)
+
+> **No branch `feat/entrar-como-aluno`, fora de produção.** Sem migration. Um
+> card na Administração das duas coordenações abre a lista de alunos (filtros e
+> busca), e escolher um abre a plataforma como ele a vê, com um botão no canto
+> inferior esquerdo para voltar. A coordenação do Ari de Sá só entra como aluno
+> do Ari de Sá, e a SAS só como aluno SAS: a regra mora no servidor, e a linha
+> `coordenacao.entrar_como_aluno` do catálogo de capacidades diz quem entra.
+> Padrões escolhidos sem o usuário, a confirmar (49 §1): **só leitura** (trava
+> por método HTTP no servidor), **Tio Léo fechado**, **uma hora** de validade,
+> toda entrada na **auditoria**. A Administração SAS deixa de ser vazia
+> ([47 §1](47-alunos-sas.md)).
+
 ---
 
 ## 3.9 · A área do aluno · front escrito, backend pendente *(30/08)*

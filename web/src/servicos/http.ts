@@ -115,6 +115,9 @@ export function cabecalhosAuth(): Record<string, string> {
   return t ? { Authorization: `Bearer ${t}` } : {};
 }
 
+/** Já há uma saída em andamento nesta página (ver abaixo). */
+let saindo = false;
+
 /**
  * 401 significa sessão expirada ou token inválido: derruba a sessão e manda
  * para o login. É tratado aqui, e não em cada chamada, porque pode acontecer
@@ -126,6 +129,18 @@ export function cabecalhosAuth(): Record<string, string> {
  */
 export function seNaoAutorizado(status: number, caminho: string): void {
   if (status !== 401 || caminho.startsWith('/auth/')) return;
+  // Várias consultas recebem o 401 juntas. A primeira decide para onde ir; as
+  // outras não podem desfazer: depois que a visualização devolveu a sessão da
+  // coordenação, um `encerrar()` atrasado a apagaria e mandaria ao login.
+  if (saindo) return;
+  saindo = true;
+  // A visualização vence em 1 h (docs/49): volta para a coordenação, de onde
+  // se entrou, e não para o login — a sessão de lá continua valendo.
+  const volta = sessao.sairDaVisualizacao();
+  if (volta) {
+    window.location.replace(volta);
+    return;
+  }
   sessao.encerrar();
   window.location.replace('/login');
 }

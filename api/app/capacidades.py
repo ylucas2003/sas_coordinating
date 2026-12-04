@@ -74,6 +74,10 @@ CAPACIDADES: dict[str, frozenset[str]] = {
     "coordenacao.provas": _SO_ARI_DE_SA,
     "coordenacao.administracao": _SO_ARI_DE_SA,
     "coordenacao.assistente": _SO_ARI_DE_SA,
+    # Entrar como um aluno, só para leitura (docs/49). Nas duas desde o começo,
+    # e sem o risco do §9.3: a rota não lê "todos os alunos do bloco", ela
+    # escolhe a população pela sessão (`routes/visualizacao.py`).
+    "coordenacao.entrar_como_aluno": _AMBAS,
 }
 
 

@@ -12,6 +12,7 @@ import { useParametroDeImportancia } from '../../hooks/banco';
 import * as sessao from '../../servicos/sessao';
 import { resumoAndamento, situacaoDe } from '../../dominio/gravacoes';
 import { resumoDasConexoes, vazioDasConexoes } from '../../dominio/conexoesDeIa';
+import { CartaoEntrarComoAluno } from '../EntrarComoAluno/EntrarComoAluno';
 
 // ADMINISTRAÇÃO — quatro campos, e nada além deles.
 //
@@ -344,6 +345,12 @@ export function HubAdministracao() {
             </>
           }
         />
+
+        {/* ENTRAR COMO UM ALUNO (docs/49) — a plataforma do jeito que um aluno a
+            vê, só leitura. De TODA a coordenação, como as conexões: é ferramenta
+            de conferência, e cada entrada vai para a auditoria, que é o card
+            logo abaixo. O card é o mesmo do hub da coordenação SAS. */}
+        <CartaoEntrarComoAluno />
 
         <CartaoDeCampo
           olho="Auditoria"

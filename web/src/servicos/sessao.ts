@@ -4,6 +4,7 @@
 
 import { temCapacidade } from '../dominio/capacidades';
 import type { Capacidade } from '../dominio/capacidades';
+import * as visualizacao from '../dominio/visualizacao';
 import type { TipoSessao } from '../tipos/dominio';
 
 const CHAVES = {
@@ -124,6 +125,28 @@ export function trocarToken(novo: string): void {
 
 export function encerrar(): void {
   sessionStorage.clear();
+}
+
+// ─── Entrar como um aluno (docs/49) ─────────────────────────────────────
+// A visualização é uma sessão de aluno de verdade (`iniciar` de sempre), com a
+// da coordenação guardada ao lado. As regras moram em `dominio/visualizacao.ts`.
+// `encerrar()` leva a guarda junto, e isso é o certo: quem sai da CONTA sai de
+// tudo.
+
+/** Troca a sessão da coordenação pela do aluno, guardando a primeira. */
+export function iniciarVisualizacao(dados: RespostaAutenticacao, volta: string): void {
+  visualizacao.guardarCoordenacao(sessionStorage, volta);
+  iniciar(dados);
+}
+
+/** A sessão aberta é a coordenação vendo como um aluno? */
+export function emVisualizacao(): boolean {
+  return visualizacao.emVisualizacao(sessionStorage);
+}
+
+/** Devolve a sessão da coordenação; o retorno é para onde voltar, ou `null`. */
+export function sairDaVisualizacao(): string | null {
+  return visualizacao.devolverCoordenacao(sessionStorage);
 }
 
 // ─── Foto de perfil ─────────────────────────────────────────────────────

@@ -59,8 +59,10 @@ from .routes import (
     push_eventos,
     simulados,
     uploads,
+    visualizacao,
 )
 from .supabase_client import get_supabase
+from .visualizacao import middleware_visualizacao_so_leitura
 
 
 def _validar_configuracao(settings) -> None:
@@ -180,6 +182,10 @@ def create_app() -> FastAPI:
         openapi_url="/openapi.json" if _dev else None,
     )
 
+    # A trava de só leitura de quem vê como um aluno (docs/49). Registrada ANTES
+    # do request id porque o último registrado é o de FORA: assim ela roda
+    # dentro dele, e o 403 dela sai com o `X-Request-Id` e a linha de log.
+    app.middleware("http")(middleware_visualizacao_so_leitura)
     app.middleware("http")(middleware_request_id)
     app.add_exception_handler(Exception, handler_erro_nao_tratado)
 
@@ -214,6 +220,9 @@ def create_app() -> FastAPI:
     # A coordenação SAS (docs/47 §5.4): só a lista de alunos por turma, e só
     # para o tipo de sessão `coordenador_sas`, no router inteiro.
     app.include_router(coordenacao_sas.router)
+    # Entrar como um aluno (docs/49): as duas coordenações, cada uma na própria
+    # população. A trava de só leitura é o middleware lá em cima.
+    app.include_router(visualizacao.router)
     # Criar aluno no Canvas e matricular, um por vez ou por SIS Import —
     # só administrador, no router inteiro (docs/46).
     app.include_router(cadastro_canvas.router)

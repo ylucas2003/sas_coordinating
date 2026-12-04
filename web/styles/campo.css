@@ -14,9 +14,13 @@
    contraste. Quem serve texto é `--sas-texto-2`.
    ─────────────────────────────────────────────────────────────────────── */
 
+/* `auto-fill`, e não `auto-fit`: com menos cards que colunas, o `auto-fit`
+   recolhe as trilhas vazias e o card sozinho vira uma faixa da largura da tela
+   (1.132px na Administração da coordenação SAS, que tem um card só — docs/49).
+   Com mais cards que colunas, os dois dão a mesma grade. */
 .campo-grade {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   gap: 16px;
 }
 

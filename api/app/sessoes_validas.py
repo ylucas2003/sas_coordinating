@@ -28,6 +28,12 @@ Canvas e não tem senha no SAS; a cantina ficou de fora por decisão de
 dele antes — sem ela, a leitura falha e o guard devolve 503 para todo mundo
 daquele tipo.
 
+**A exceção é a visualização do aluno** (docs/49): um token de ALUNO aberto pela
+coordenação, com quem está olhando na reivindicação `visualizacao`. Ele passaria
+direto pelo tipo, mas quem responde por ele é a coordenação que o abriu — então
+ela é conferida no lugar dele, com a geração que a visualização leva. Trocar a
+senha ou desativar a conta encerra também a visualização aberta.
+
 ⚠️ **Toda sessão de coordenação nasce com o `ger` da conta**
 (`app/sessoes.py::abrir_sessao`, a única fábrica). Uma porta nova que montasse
 o token por fora, sem o claim, emitiria sessão que cai na primeira requisição
@@ -68,6 +74,12 @@ TABELA_DO_TIPO: dict[str, str] = {
 
 #: O claim do token com a geração em que a sessão nasceu.
 CLAIM = "ger"
+
+#: A reivindicação do token da visualização do aluno (docs/49): `{tipo, id,
+#: nome, ger}` da coordenação que está olhando. Mora aqui, e não só em
+#: `app/visualizacao.py`, porque é este módulo que a confere — e aquele importa
+#: `auth`, que importa este.
+REIVINDICACAO_DA_VISUALIZACAO = "visualizacao"
 
 VALIDADE_DO_CACHE_S = 60.0
 
@@ -163,7 +175,13 @@ def conferir(payload: dict[str, Any], cliente: Any = None) -> None:
 
     `cliente` é o de quem chama, quando já tem um (a escolha de lado,
     app/sessoes.py); sem ele, o cacheado.
+
+    Token de visualização (docs/49) confere a coordenação que o abriu: é a
+    conta dela que a troca de senha e a desativação encerram.
     """
+    quem_ve = payload.get(REIVINDICACAO_DA_VISUALIZACAO)
+    if quem_ve:
+        _conferir_quem_ve(quem_ve, cliente)
     tipo = payload.get("tipo")
     if tipo not in TABELA_DO_TIPO:
         return
@@ -179,3 +197,15 @@ def conferir(payload: dict[str, Any], cliente: Any = None) -> None:
         ) from None
     if estado is None or not estado.ativo or (payload.get(CLAIM) or None) != estado.geracao:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=MENSAGEM_SESSAO_ENCERRADA)
+
+
+def _conferir_quem_ve(quem_ve: Any, cliente: Any = None) -> None:
+    """A coordenação por trás de uma visualização, como se o token fosse dela.
+
+    Reivindicação sem um tipo de coordenação é recusada, e não ignorada: só a
+    porta da visualização (`sessoes.abrir_visualizacao`) a escreve, e um formato
+    que ela não escreveu é token que ninguém sabe de onde veio.
+    """
+    if not isinstance(quem_ve, dict) or quem_ve.get("tipo") not in TABELA_DO_TIPO:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=MENSAGEM_SESSAO_ENCERRADA)
+    conferir({"tipo": quem_ve["tipo"], "sub": quem_ve.get("id"), CLAIM: quem_ve.get(CLAIM)}, cliente)

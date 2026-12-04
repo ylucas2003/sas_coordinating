@@ -17,6 +17,7 @@ import { origemDoTreinoPermitida } from '../dados/aluno';
 import * as sessao from '../servicos/sessao';
 import { CascoAluno } from '../telas/Aluno/CascoAluno';
 import { PortaoDoOnboarding } from '../telas/Aluno/Onboarding';
+import { BotaoSairDaVisualizacao } from '../telas/Aluno/SairDaVisualizacao';
 import { QuestaoTelaCheia } from '../telas/Aluno/QuestaoTelaCheia';
 import { Treino } from '../telas/Aluno/Treino';
 import { TreinoResumo } from '../telas/Aluno/TreinoResumo';
@@ -48,6 +49,19 @@ export default function AppAluno() {
       <Route path="*" element={<CascoAluno />} />
     </Routes>
   );
+
+  // A coordenação vendo como o aluno (docs/49): o botão de sair por cima de
+  // tudo, e SEM o portão do onboarding — ele pede ao aluno que escolha o
+  // vestibular, e a visualização é só leitura: quem olha ficaria preso numa
+  // pergunta que não pode responder. Vê as telas como estão.
+  if (sessao.emVisualizacao()) {
+    return (
+      <>
+        {rotas}
+        <BotaoSairDaVisualizacao />
+      </>
+    );
+  }
 
   // O onboarding pergunta o vestibular-alvo, que é o que dá a régua das provas.
   // Sem a aba Provas (o aluno SAS, docs/47 §5.3) não há o que perguntar — e a

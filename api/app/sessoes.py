@@ -43,6 +43,7 @@ from postgrest.exceptions import APIError
 from . import sessoes_validas
 from .auditoria import registrar as auditar
 from .auth import PAPEIS_DE_COORDENACAO, _decodificar, criar_token
+from .visualizacao import REIVINDICACAO, VALIDADE_DA_VISUALIZACAO
 
 log = logging.getLogger("sas.sessoes")
 
@@ -78,10 +79,7 @@ def abrir_sessao(cliente, lado_: dict[str, Any], *, ip: str | None, via: str,
         # Sem nome na auditoria do aluno, como sempre foi: o detalhe do login de
         # ~900 menores não precisa dele, e o id já cruza com `aluno`.
         auditar(cliente, "login_ok", ator_tipo=tipo, ator_id=conta["id"], ip=ip, detalhe=extra)
-        token = criar_token({
-            "sub": conta["id"], "tipo": tipo, "nome": nome, "aluno_id": conta["id"],
-            "temFoto": tem_foto,
-        })
+        token = criar_token(_reivindicacoes_do_aluno(tipo, conta))
         return _resposta(token, tipo, None, conta["id"], nome, tem_foto)
 
     if tipo == "coordenador":
@@ -135,6 +133,54 @@ def _resposta(token: str, tipo: str, papel: str | None, aluno_id: str | None,
         "nome": nome,
         "temFoto": tem_foto,
     }
+
+
+def _reivindicacoes_do_aluno(tipo: str, conta: dict[str, Any]) -> dict[str, Any]:
+    """O conteúdo do token de aluno. Um lugar só, para o login e a visualização:
+    se a visualização montasse o próprio, a primeira reivindicação nova do aluno
+    faltaria nela, e a coordenação veria uma tela que o aluno não vê."""
+    return {
+        "sub": conta["id"], "tipo": tipo, "nome": conta.get("nome") or "",
+        "aluno_id": conta["id"], "temFoto": conta.get("foto_perfil_storage") is not None,
+    }
+
+
+def abrir_visualizacao(cliente, aluno: dict[str, Any], *, por: dict[str, Any],
+                       ip: str | None) -> dict[str, Any]:
+    """A sessão de ALUNO aberta pela coordenação, só para leitura (docs/49).
+
+    É o token de aluno de sempre, com a reivindicação `visualizacao`, que a trava
+    de `app/visualizacao.py` lê. `por` é quem olha: `{"tipo", "id", "nome"}` da
+    sessão da coordenação.
+
+    A reivindicação leva também a geração da conta de quem olha (docs/48 §3):
+    `sessoes_validas.conferir` confere a coordenação por trás de cada requisição
+    da visualização, e trocar a senha ou desativar a conta a encerra junto.
+
+    ⚠️ **Não é login do aluno**, e a auditoria não pode dizer que é: nada de
+    `login_ok` com o aluno como ator, nem `ultimo_login_em`. A coluna "Último
+    login" da administração e o filtro "já entrou" desta mesma tela leem
+    `login_ok` — uma olhada da coordenação faria o aluno parecer ativo. O
+    evento é `visualizacao_aluno`, e o ator é QUEM OLHA.
+    """
+    tipo = "aluno_sas" if aluno.get("populacao") == "sas" else "aluno"
+    auditar(
+        cliente, "visualizacao_aluno", ator_tipo=por["tipo"], ator_id=por["id"],
+        recurso=f"aluno/{aluno['id']}", ip=ip,
+        # O nome de quem olha, como no login da coordenação; o do aluno, não,
+        # pela regra do login do aluno: o id já cruza com `aluno`.
+        detalhe={"nome": por.get("nome") or "", "aluno_tipo": tipo},
+    )
+    reivindicacoes = {
+        **_reivindicacoes_do_aluno(tipo, aluno),
+        REIVINDICACAO: {"tipo": por["tipo"], "id": por["id"], "nome": por.get("nome") or "",
+                        **_geracao(cliente, por["tipo"], {"id": por["id"]})},
+    }
+    token = criar_token(reivindicacoes, expires_delta=VALIDADE_DA_VISUALIZACAO)
+    resposta = _resposta(token, tipo, None, aluno["id"], reivindicacoes["nome"],
+                         reivindicacoes["temFoto"])
+    resposta["visualizacao"] = True
+    return resposta
 
 
 def _registrar_ultimo_login(cliente, tabela: str, conta_id: str) -> None:
