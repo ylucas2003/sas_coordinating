@@ -7,8 +7,9 @@
 // sessão — nenhuma rota a aceita —, então ela mora à parte, e nunca em
 // `servicos/sessao.ts`.
 //
-// Aqui fica só o que não toca em `sessionStorage` nem em API: ler a ficha do
-// fragmento do Canvas, reconhecer a resposta do login e o texto de cada lado.
+// Aqui fica só o que não toca em `sessionStorage` nem em API: reconhecer a
+// resposta do login e o texto de cada lado. Só a porta da senha emite ficha
+// (a coordenação, dos dois lados, entra por e-mail e senha).
 
 import { destinoInterno } from './voltaDoLogin';
 
@@ -57,21 +58,6 @@ export function escolhaDaResposta(
 }
 
 /**
- * A escolha que o callback do Canvas mandou no fragmento (`#escolha=…&lados=…`).
- * O fragmento não vai ao servidor nem fica em log de acesso, e é por isso que a
- * ficha viaja nele, como o token de sessão sempre viajou.
- */
-export function escolhaDoFragmento(hash: string): EscolhaPendente | null {
-  const frag = new URLSearchParams(hash.replace(/^#/, ''));
-  const escolha = frag.get('escolha');
-  if (!escolha) return null;
-  return escolhaDaResposta(
-    { escolha, lados: (frag.get('lados') ?? '').split(','), nome: frag.get('nome') ?? '' },
-    frag.get('proximo'),
-  );
-}
-
-/**
  * O que cada botão diz. O nome curto é o que o usuário usa: "Ari" ou "SAS".
  * `lugar` é o mesmo lado dentro da frase de ajuda (`fraseDosLados`).
  */
@@ -87,9 +73,9 @@ export const TEXTO_DO_LADO: Record<LadoDaEscolha, { titulo: string; descricao: s
 };
 
 /**
- * A ajuda da tela de escolha, a partir dos lados que a pessoa TEM. Não dá para
- * ser fixa: pela senha os lados são as duas coordenações, mas pelo Canvas são a
- * área do aluno e a coordenação SAS — e uma frase só estaria errada para um.
+ * A ajuda da tela de escolha, a partir dos lados que a pessoa TEM. Hoje são
+ * sempre as duas coordenações, mas a frase sai dos lados da ficha, e não de um
+ * texto fixo, para não mentir no dia em que aparecer outra combinação.
  */
 export function fraseDosLados(lados: readonly LadoDaEscolha[]): string {
   const lugares = lados.map((l) => TEXTO_DO_LADO[l].lugar);

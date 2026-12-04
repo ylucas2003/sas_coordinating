@@ -97,6 +97,19 @@ def _listar(cliente) -> int:
     return 0
 
 
+def _e_da_coordenacao_sas(cliente, email: str) -> bool:
+    """O e-mail já é de uma conta da coordenação SAS? Base sem a 0085: não."""
+    from postgrest.exceptions import APIError
+
+    try:
+        return bool(
+            cliente.table("usuario_coordenacao_sas").select("id").eq("email", email).limit(1)
+            .execute().data
+        )
+    except APIError:
+        return False
+
+
 def _gravar(
     cliente, email: str, nome: str, senha: str | None, desativar: bool, papel: str | None
 ) -> int:
@@ -119,6 +132,13 @@ def _gravar(
         ).execute()
         print(f"{email} desativado. Os tokens já emitidos continuam valendo até expirar (8h).")
         return 0
+
+    if not existente and _e_da_coordenacao_sas(cliente, email):
+        # O login procura no Ari de Sá primeiro (routes/auth.py): a conta nova
+        # tomaria calada a porta da conta SAS com o mesmo e-mail (docs/47 §10).
+        print(f"{email} já é conta da coordenação SAS. Para quem é dos dois lados, crie a do "
+              "Ari de Sá com outro e-mail e ligue a SAS a ela (criar_coordenador_sas --ligar-a).")
+        return 1
 
     if senha is None:
         senha = secrets.token_urlsafe(12)

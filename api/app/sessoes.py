@@ -21,11 +21,13 @@ nos 10 minutos entre a senha e o clique não entra.
 Os lados que cada porta oferece:
 
   * **senha** → a coordenação do Ari de Sá, e a conta SAS ligada a ela
-    (`usuario_coordenacao_sas.usuario_coordenacao_id`, 0084);
-  * **Canvas** → o aluno (do Ari de Sá ou SAS) e a coordenação SAS
-    (`usuario_coordenacao_sas.canvas_user_id`). **Nunca a coordenação do Ari de
-    Sá**, nem para quem tem as duas contas: ela entra só por senha desde 04/09
-    (docs/35 §11.6), e é a única porta que continua aberta quando o Canvas cai.
+    (`usuario_coordenacao_sas.usuario_coordenacao_id`, 0084); ou, para e-mail
+    que não é do Ari de Sá, a coordenação SAS com e-mail e senha próprios (0085);
+  * **Canvas** → só o aluno (do Ari de Sá ou SAS). A coordenação, dos dois
+    lados, entra por senha (docs/35 §11.6 e docs/47 §10).
+
+Hoje só a porta da senha emite ficha. `escolher` continua sabendo abrir o lado
+do aluno porque é a mesma regra de sessão; não há porta que o ofereça.
 """
 
 from __future__ import annotations
@@ -139,8 +141,8 @@ def _conta_sas_ativa(cliente, coluna: str, valor: str) -> dict[str, Any] | None:
 
     Base sem a 0084 (coluna ausente) ou sem a 0083 (tabela ausente) volta como
     erro do PostgREST. Aqui isso é "não há conta SAS", nunca erro de quem entra:
-    esta função roda no login da coordenação do Ari de Sá e no login de TODO
-    aluno, e nenhum dos dois pode cair por causa do lado SAS.
+    esta função roda no login de toda a coordenação do Ari de Sá, que não pode
+    cair por causa do lado SAS.
     """
     try:
         linhas = (
@@ -162,11 +164,6 @@ def _conta_sas_ativa(cliente, coluna: str, valor: str) -> dict[str, Any] | None:
 def conta_sas_ligada(cliente, usuario_coordenacao_id: str) -> dict[str, Any] | None:
     """A conta SAS da MESMA pessoa de uma conta do Ari de Sá (porta da senha)."""
     return _conta_sas_ativa(cliente, "usuario_coordenacao_id", usuario_coordenacao_id)
-
-
-def conta_sas_do_canvas(cliente, canvas_user_id: str) -> dict[str, Any] | None:
-    """A conta SAS que entra por esse Canvas (porta do Canvas)."""
-    return _conta_sas_ativa(cliente, "canvas_user_id", canvas_user_id)
 
 
 # ─── A ficha de escolha ─────────────────────────────────────────────────────

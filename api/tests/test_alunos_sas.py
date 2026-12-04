@@ -303,9 +303,8 @@ def test_canvas_sem_a_0083_continua_deixando_o_aluno_entrar():
     assert (sessao["tipo"], sessao["aluno_id"]) == ("aluno", "a-sas")
 
 
-# O login da coordenação SAS saiu da porta da senha em 04/12 e foi para o Canvas
-# (docs/47 §10). Os testes dele, e os da escolha de lado de quem é dos dois, estão
-# em `tests/test_escolha_de_lado.py`.
+# O login da coordenação SAS (e-mail e senha, 0085) e a escolha de lado de quem é
+# dos dois são testados em `tests/test_escolha_de_lado.py` (docs/47 §10).
 
 
 # ─── A coordenação SAS vê os seus, e só os seus ──────────────────────────
