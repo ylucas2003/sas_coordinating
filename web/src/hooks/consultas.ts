@@ -42,7 +42,22 @@ export const chaves = {
   materias: ['materias'] as const,
   fotoPropria: ['foto', 'propria'] as const,
   foto: (tipo: 'aluno' | 'coordenador', id: string) => ['foto', tipo, id] as const,
+  contaDaSenha: ['conta', 'senha'] as const,
 };
+
+/**
+ * A conta cuja senha o diálogo "Trocar senha" troca (docs/48 §2): o e-mail, para
+ * o campo escondido do gerenciador de senhas, e se a senha é a da conta do Ari
+ * de Sá (a coordenação SAS ligada). Só pergunta com o diálogo aberto.
+ */
+export function useContaDaSenha(aberto: boolean) {
+  return useQuery({
+    queryKey: chaves.contaDaSenha,
+    enabled: aberto,
+    queryFn: api.contaDaSenha,
+    staleTime: 5 * 60_000,
+  });
+}
 
 /** O que do ciclo ainda não está no Canvas. Só carrega quando pedido. */
 export function usePendenciasCanvas(cicloId: string | null) {

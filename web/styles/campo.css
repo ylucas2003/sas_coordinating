@@ -533,12 +533,27 @@
   align-items: center;
 }
 
-.senha-escolha__campo .input {
+/* ⚠️ O campo é o `.dialog__input` de todo diálogo (edicao.css). Até 04/12/2026
+   o JSX dizia `.input`, e o botão `.btn--fino` — duas classes que nenhuma folha
+   definia —, e o campo saía com a cara crua do navegador na "Nova senha" da
+   administração. Achado ao abrir o "Trocar senha" (docs/48) num navegador de
+   verdade. */
+.senha-escolha__campo .dialog__input {
   flex: 1 1 auto;
   /* ⚠️ 16px é o piso, e não é estética: abaixo disso o Safari do iOS dá zoom
      sozinho ao focar o campo, e a pessoa perde o diálogo de vista. */
   min-width: 0;
   font-size: 16px;
+}
+
+/* "Mostrar" ao lado do campo: o `.btn--ghost` na altura do campo, e não na do
+   botão de ação (11px × 24px de padding). Largura fixa para "Mostrar" e
+   "Ocultar" não empurrarem o campo ao alternar. */
+.senha-escolha__campo .senha-escolha__ver {
+  flex: none;
+  min-width: 84px;
+  padding: 9px 12px;
+  font-size: 13px;
 }
 
 .senha-escolha__regra {
@@ -549,6 +564,15 @@
 
 .senha-escolha__regra--falha {
   color: var(--sas-alerta);
+}
+
+/* O diálogo "Trocar senha" (docs/48 §4.2) usa o campo e a regra de cima, e o
+   formulário precisa repetir o espaçamento do `.dialog__body`: o `gap` de lá
+   não alcança os filhos do <form>. */
+.trocar-senha {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 
 /* ── Exportar de dentro do card (docs/40 §12.3) ───────────────────────────

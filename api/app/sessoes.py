@@ -40,6 +40,7 @@ from fastapi import HTTPException, status
 from jose import JWTError
 from postgrest.exceptions import APIError
 
+from . import sessoes_validas
 from .auditoria import registrar as auditar
 from .auth import PAPEIS_DE_COORDENACAO, _decodificar, criar_token
 from .visualizacao import REIVINDICACAO, VALIDADE_DA_VISUALIZACAO
@@ -93,7 +94,8 @@ def abrir_sessao(cliente, lado_: dict[str, Any], *, ip: str | None, via: str,
                 detalhe={"nome": nome, "papel": papel, **extra})
         # `tipo` continua "coordenador" para os dois papéis: é o tipo da SESSÃO,
         # e é o que o chat, a foto de perfil e o casco do front leem.
-        token = criar_token({"sub": conta["id"], "tipo": "coordenador", "papel": papel, "nome": nome})
+        token = criar_token({"sub": conta["id"], "tipo": "coordenador", "papel": papel, "nome": nome,
+                             **_geracao(cliente, "coordenador", conta)})
         return _resposta(token, "coordenador", papel, None, nome, tem_foto)
 
     if tipo == "coordenador_sas":
@@ -102,10 +104,22 @@ def abrir_sessao(cliente, lado_: dict[str, Any], *, ip: str | None, via: str,
                 detalhe={"nome": nome, **extra})
         # Sem papel: o administrador é da coordenação do Ari de Sá, e a
         # Administração do SAS está vazia (docs/47 §5.4).
-        token = criar_token({"sub": conta["id"], "tipo": "coordenador_sas", "nome": nome})
+        token = criar_token({"sub": conta["id"], "tipo": "coordenador_sas", "nome": nome,
+                             **_geracao(cliente, "coordenador_sas", conta)})
         return _resposta(token, "coordenador_sas", None, None, nome, tem_foto)
 
     raise ValueError(f"lado desconhecido: {tipo}")
+
+
+def _geracao(cliente, tipo: str, conta: dict[str, Any]) -> dict[str, str]:
+    """O claim `ger` da sessão que nasce: a geração de AGORA da conta (docs/48 §3).
+
+    Sem ele, a sessão de quem já trocou a senha alguma vez cairia na primeira
+    requisição (`sessoes_validas.conferir`). Conta que nunca trocou não tem
+    geração, e o token sai sem o claim, como antes da 0086.
+    """
+    geracao = sessoes_validas.geracao_atual(cliente, tipo, str(conta["id"]))
+    return {sessoes_validas.CLAIM: geracao} if geracao else {}
 
 
 def _resposta(token: str, tipo: str, papel: str | None, aluno_id: str | None,
@@ -210,19 +224,32 @@ def conta_sas_ligada(cliente, usuario_coordenacao_id: str) -> dict[str, Any] | N
 # ─── A ficha de escolha ─────────────────────────────────────────────────────
 
 
-def ficha_de_escolha(lados: list[dict[str, Any]], *, via: str, nome: str) -> dict[str, Any]:
+def ficha_de_escolha(lados: list[dict[str, Any]], *, via: str, nome: str,
+                     cliente: Any = None) -> dict[str, Any]:
     """A resposta de quem tem mais de um lado: a ficha, os lados e o nome.
 
     A ficha leva o id de cada conta, para a escolha reler exatamente aquela; a
     resposta leva só os TIPOS, que é o que a tela precisa para desenhar os
     botões.
+
+    Com `cliente`, cada lado da coordenação leva também a geração da conta
+    (docs/48 §3): se a senha mudar nos 10 minutos entre a senha digitada e o
+    clique, a ficha deixa de valer — senão quem tinha a senha VELHA ganharia uma
+    sessão da geração NOVA trocando a ficha depois da troca.
     """
     if len(lados) < 2:
         raise ValueError("ficha de escolha é para quem tem mais de um lado")
+
+    def _lado_na_ficha(l: dict[str, Any]) -> dict[str, Any]:
+        item = {"tipo": l["tipo"], "id": str(l["conta"]["id"])}
+        if cliente is not None:
+            item.update(_geracao(cliente, l["tipo"], l["conta"]))
+        return item
+
     token = criar_token(
         {
             "tipo": TIPO_DA_FICHA,
-            "lados": [{"tipo": l["tipo"], "id": str(l["conta"]["id"])} for l in lados],
+            "lados": [_lado_na_ficha(l) for l in lados],
             "via": via,
             "nome": nome,
         },
@@ -261,6 +288,21 @@ def escolher(cliente, ficha: str, tipo: str, *, ip: str | None) -> dict[str, Any
         auditar(cliente, "login_falhou", ator_tipo=tipo, ator_id=escolhido["id"], ip=ip,
                 detalhe={"motivo": "inativo_na_escolha", "via": conteudo.get("via")})
         raise _recusa()
+    if tipo in sessoes_validas.TABELA_DO_TIPO:
+        # A senha pode ter mudado nos 10 minutos entre ela e o clique: a ficha
+        # da geração velha vale o que vale uma sessão da geração velha, nada
+        # (docs/48 §3.2). O 503 de leitura sobe como está.
+        try:
+            sessoes_validas.conferir(
+                {"tipo": tipo, "sub": str(escolhido["id"]),
+                 sessoes_validas.CLAIM: escolhido.get(sessoes_validas.CLAIM)}, cliente
+            )
+        except HTTPException as recusa:
+            if recusa.status_code != status.HTTP_401_UNAUTHORIZED:
+                raise
+            auditar(cliente, "login_falhou", ator_tipo=tipo, ator_id=escolhido["id"], ip=ip,
+                    detalhe={"motivo": "senha_trocada_na_escolha", "via": conteudo.get("via")})
+            raise _recusa() from None
     if tipo in ("aluno", "aluno_sas"):
         # A população pode ter mudado entre a ficha e o clique: vale a de agora.
         tipo = "aluno_sas" if conta.get("populacao") == "sas" else "aluno"

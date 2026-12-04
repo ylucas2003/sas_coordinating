@@ -603,3 +603,47 @@
   font-weight: 600;
   color: var(--porta-texto);
 }
+
+/* ── A senha da coordenação: trocar e recuperar (docs/48 §5.6) ────────────
+   O aviso é NEUTRO, não verde: a interface não tem verde (docs/37), e "senha
+   trocada" ou "se houver uma conta, mandamos" é informação, não festa. Usa os
+   tons do próprio painel, com o fio dele, para não competir com o erro. */
+
+.porta__aviso {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  font-weight: 600;
+  color: var(--porta-texto);
+  background: var(--porta-campo);
+  border: 1px solid var(--porta-painel-borda);
+  border-radius: var(--alu-raio-pequeno);
+  padding: 10px 12px;
+}
+
+/* A régua embaixo do campo da senha nova, com o contador. A mesma frase do
+   diálogo do rail (`dominio/senhaNova.ts::fraseDaRegra`). */
+.porta__regra {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--porta-texto-2);
+}
+
+.porta__regra--falha {
+  color: var(--porta-erro-texto);
+}
+
+/* Seis dígitos copiados do e-mail: espaçados e com largura fixa por algarismo,
+   para conferir com o e-mail aberto ao lado. */
+.porta__input--codigo {
+  letter-spacing: 0.18em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* "Pedir de novo em 42 s" espera o relógio: apagado, sem parecer link vivo. */
+.porta__link:disabled {
+  color: var(--porta-texto-2);
+  cursor: default;
+  text-decoration: none;
+}

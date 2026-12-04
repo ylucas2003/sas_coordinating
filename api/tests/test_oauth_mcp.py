@@ -37,7 +37,7 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 from starlette.testclient import TestClient
 
-from app import auth
+from app import auth, sessoes_validas
 from app.config import Settings
 from app.mcp import emails_ia, tokens
 from app.mcp.configuracao import (
@@ -169,6 +169,8 @@ def banco(monkeypatch) -> dict:
     monkeypatch.setattr(oauth_mcp, "criar_cliente_supabase", lambda: FakeClienteDoMcp(db))
     monkeypatch.setattr(mcp_emails_ia, "get_supabase", lambda: FakeClienteDoMcp(db))
     monkeypatch.setattr(auth, "get_supabase", lambda: FakeClienteDoMcp(db))
+    # A conferência da sessão (docs/48 §3) lê a conta no mesmo banco do guard.
+    monkeypatch.setattr(sessoes_validas, "get_supabase", lambda: FakeClienteDoMcp(db))
     return db
 
 

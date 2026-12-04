@@ -9,6 +9,7 @@ import * as sessao from '../../servicos/sessao';
 import type { BlocoDaCoordenacao } from '../../tipos/dominio';
 import { Dialogo } from '../dialogos/Dialogo';
 import { AvisosNoAparelho } from '../perfil/AvisosNoAparelho';
+import { BotaoTrocarSenha } from '../perfil/TrocarSenha';
 import { Avatar } from '../ui/Avatar';
 import { useSerieDaTela } from './migalhas';
 
@@ -129,6 +130,8 @@ function Conta() {
           <AvisosNoAparelho casco="coordenacao" comTitulo={false} />
         </Dialogo>
       )}
+      {/* A senha é da conta, e a conta mora aqui (docs/48 §4.2). */}
+      <BotaoTrocarSenha />
       <button
         className="rail__sair"
         onClick={sair}

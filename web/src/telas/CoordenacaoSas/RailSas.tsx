@@ -11,6 +11,7 @@ import {
   IconeSeta,
   Marca,
 } from '../../componentes/layout/Rail';
+import { BotaoTrocarSenha } from '../../componentes/perfil/TrocarSenha';
 import { Avatar } from '../../componentes/ui/Avatar';
 import {
   caminhoNaTurma,
@@ -159,6 +160,7 @@ export function RailSas() {
 /**
  * A conta no rodapé do rail, como no Ari de Sá, sem a seção de avisos no
  * aparelho: a coordenação SAS não recebe push (o servidor recusa o tipo dela).
+ * O "Trocar senha" está aqui como lá (docs/48 §4.2).
  */
 function ContaSas() {
   const navegar = useNavigate();
@@ -173,6 +175,9 @@ function ContaSas() {
     <div className="rail__usuario">
       <Avatar tipo="coordenador" proprio nome={nome} temFoto={sessao.temFoto()} className="rail__avatar" />
       <span className="rail__usuario-nome">{nome}</span>
+      {/* A coordenação SAS também entra com e-mail e senha desde 04/12 (0085), e
+          troca a própria pelo mesmo diálogo do Ari de Sá (docs/48 §4.2). */}
+      <BotaoTrocarSenha />
       <button
         type="button"
         className="rail__sair"

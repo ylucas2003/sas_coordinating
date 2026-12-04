@@ -42,7 +42,7 @@ import base64
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, field_validator
 
-from .. import senha_definida, storage
+from .. import senha_da_conta, senha_definida, sessoes_validas, storage
 from ..auditoria import registrar as auditar
 from ..auth import (
     PAPEIS_DE_COORDENACAO,
@@ -244,6 +244,11 @@ async def editar_coordenador(
     ).data
     if not atualizado:
         raise HTTPException(status_code=404, detail="conta não encontrada")
+    if "ativo" in patch:
+        # Desativar passa a derrubar a sessão na próxima requisição, e não no
+        # fim das 8 h do token: o guard relê `ativo` (docs/48 §3.2), e o cache
+        # dele é esvaziado aqui para não esperar os 60 s.
+        sessoes_validas.esquecer_tudo()
 
     auditar(
         cliente, "coordenador_editado", canal="acesso",
@@ -379,13 +384,12 @@ async def redefinir_senha_coordenador(
     senha = senha_definida.resolver(
         body.senha if body else None, email=conta[0]["email"]
     )
-    atualizado = (
-        cliente.table("usuario_coordenacao")
-        .update({"senha_hash": hash_senha(senha)}, returning="representation")
-        .eq("id", usuario_id)
-        .execute()
-    ).data
-    if not atualizado:
+    # Pelo mesmo caminho da troca pela própria pessoa e do esqueci: a senha
+    # nova encerra as sessões abertas da conta, inclusive a SAS ligada a ela
+    # (docs/48 §3.2). Quem recebeu a senha nova entra de novo com ela.
+    if not senha_da_conta.gravar_senha_nova(
+        cliente, senha_da_conta.TABELA_DO_ARI, usuario_id, senha
+    ):
         raise HTTPException(status_code=404, detail="conta não encontrada")
     auditar(
         cliente, "senha_redefinida", canal="acesso",
