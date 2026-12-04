@@ -884,7 +884,7 @@ reescrever o histórico de um repositório já empurrado é decisão do dono.
 
 ### 🔨 Senha da coordenação · trocar a própria e recuperar por e-mail *(04/12, implementado, fora de produção)* — [48](48-plano-senha-e-recuperacao.md)
 
-> **Fases 0, 1 e 2 implementadas, sem commit** (worktree `sas-senha`). Para
+> **Fases 0, 1 e 2 implementadas, no PR #139, fora de produção.** Para
 > coordenador e administrador do Ari de Sá e para a coordenação SAS; a cantina
 > ficou de fora por enquanto, e a fase 3 (convite) não foi decidida.
 >

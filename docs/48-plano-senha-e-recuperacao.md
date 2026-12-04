@@ -1,7 +1,7 @@
 # 48 — Senha da coordenação: trocar a própria e recuperar por e-mail
 
-> **Estado em 04/12/2026: fases 0, 1 e 2 implementadas, fora de produção e sem
-> commit** (worktree `sas-senha`, ramo `docs/plano-senha-e-recuperacao`). A 3
+> **Estado em 04/12/2026: fases 0, 1 e 2 implementadas, no PR #139, fora de
+> produção** (ramo `feat/senha-da-coordenacao`). A 3
 > (convite) não foi decidida e não foi feita. O que a implementação mudou no
 > plano está marcado *(implementado)*; o que mudou de verdade é o §3.2: a
 > primeira versão (carimbo de horário) tinha um furo que só a stack de verdade
@@ -470,4 +470,4 @@ decidir depois das fases 0 a 2.
 |---|---|
 | 04/12/2026 | Pedido do usuário: planejar, para coordenadores e administradores do Ari de Sá e do SAS, a troca de senha e depois o "esqueci minha senha" por e-mail. |
 | 04/12/2026 | Decidido: "redefinição" é trocar a própria senha logado; link e código no mesmo e-mail; a cantina entrou e depois foi deixada de lado "por enquanto"; derrubar sessões ficou a meu critério, e escolhi o encerramento automático (§3.1). |
-| 04/12/2026 | Pedido: "implemente tudo de uma vez". Fases 0, 1 e 2 implementadas; a 3 não, por não estar decidida. O carimbo de horário virou geração de sessão depois que a stack descartável mostrou o empate no mesmo segundo (§3.2). Provas no §9.1. Sem commit e fora de produção. |
+| 04/12/2026 | Pedido: "implemente tudo de uma vez". Fases 0, 1 e 2 implementadas; a 3 não, por não estar decidida. O carimbo de horário virou geração de sessão depois que a stack descartável mostrou o empate no mesmo segundo (§3.2). Provas no §9.1. PR #139, fora de produção. |
