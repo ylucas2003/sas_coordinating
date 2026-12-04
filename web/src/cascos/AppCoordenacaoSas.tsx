@@ -25,6 +25,7 @@ import {
   ProvasDaTurmaSas,
 } from '../telas/CoordenacaoSas/TelasDaTurmaSas';
 import { TopbarSas } from '../telas/CoordenacaoSas/TopbarSas';
+import { EntrarComoAluno } from '../telas/EntrarComoAluno/EntrarComoAluno';
 
 /**
  * O Banco é o MESMO da coordenação do Ari de Sá (docs/47 §1) e entra pelo mesmo
@@ -64,6 +65,8 @@ export default function AppCoordenacaoSas() {
               }
             />
             <Route path="/administracao" element={<AdministracaoSas />} />
+            {/* A MESMA tela do Ari de Sá: o servidor devolve só alunos SAS (docs/49). */}
+            <Route path="/administracao/entrar-como-aluno" element={<EntrarComoAluno />} />
             {/* Endereço do Ari de Sá (`/painel`, `/alunos/:id`, link de e-mail) ou
                 desconhecido: cai na lista do SAS, nunca numa tela de lá. */}
             <Route path="*" element={<Navigate to={ENTRADA_SAS} replace />} />

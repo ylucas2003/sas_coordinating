@@ -115,6 +115,9 @@ import '../styles/integracoes.css';
 import '../styles/cantina.css';
 // A proposta de cronograma de 2027 (`telas/Cronograma/`), porta no Painel do 3º e cursinho.
 import '../styles/cronograma.css';
+// Entrar como um aluno (docs/49): a lista é dos DOIS cascos da coordenação,
+// e por isso global como `campo.css`, e não importada por um deles.
+import '../styles/visualizacao.css';
 // Por ÚLTIMO, e é obrigatório: o `@media print` de `documento.css` remapeia a
 // paleta inteira para `--doc-*`, e blocos `:root` têm a mesma especificidade —
 // quem vem depois vence. Importado antes daqui, o documento voltaria a herdar

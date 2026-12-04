@@ -841,6 +841,88 @@
   }
 }
 
+/* ── A coordenação vendo como o aluno (docs/49) ───────────────────────────
+   O botão de sair, no canto inferior ESQUERDO — o direito é do Tio Léo, que na
+   visualização não existe, mas o lugar continua sendo dele.
+
+   INVERTIDO (fundo de texto, texto de fundo) de propósito: é a única peça da
+   tela que não é do aluno, e precisa parecer de fora. Sem cor nova e sem sombra
+   flutuante — a borda na cor do fundo é o que o separa do que passa por baixo.
+
+   ⚠️ O botão é do `AppAluno`, irmão do casco e das três telas cheias, e a
+   posição depende de quem está montado: com a barra inferior, sobe acima dela;
+   sem ela (o aluno SAS, que tem um destino só, e as telas cheias), fica no
+   chão. `:has()` é o mesmo recurso que a grade do casco já usa. */
+
+.alu-visualizacao {
+  position: fixed;
+  left: 12px;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  /* Acima da barra (30) e do lugar do Tio Léo (40); abaixo da folha (60), que
+     é modal e tem a própria saída. */
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--alu-toque);
+  max-width: calc(100vw - 24px);
+  padding: 8px 16px 8px 12px;
+  border-radius: var(--alu-raio-pilula);
+  border: 2px solid var(--alu-fundo);
+  background: var(--alu-texto);
+  color: var(--alu-fundo);
+  text-align: left;
+  cursor: pointer;
+}
+
+.alu-visualizacao__texto {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.alu-visualizacao__quem {
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.8;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.alu-visualizacao__acao {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+body:has(.alu-barra) .alu-visualizacao {
+  bottom: calc(var(--alu-barra-inferior) + 12px + env(safe-area-inset-bottom));
+}
+
+/* A reserva: sem ela, o último bloco da tela e as alternativas da questão
+   ficam embaixo do botão. As três telas cheias encolhem pela base, porque é lá
+   que mora a resposta. */
+body:has(.alu-visualizacao) .alu-corpo {
+  padding-bottom: calc(var(--alu-barra-inferior) + 28px + 64px + env(safe-area-inset-bottom));
+}
+
+body:has(.alu-visualizacao) :is(.alu-treino, .alu-treino-resumo, .alu-questao-cheia) {
+  padding-bottom: 68px;
+}
+
+@media (min-width: 900px) {
+  body:has(.alu-barra) .alu-visualizacao,
+  .alu-visualizacao {
+    left: 24px;
+    bottom: 24px;
+  }
+
+  body:has(.alu-visualizacao) .alu-corpo {
+    padding-bottom: 96px;
+  }
+}
+
 /* ── Conta: a folha de perfil ─────────────────────────────────────────── */
 
 .alu-conta__linha {

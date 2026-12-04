@@ -124,6 +124,13 @@ def sessao_do_token(user: dict) -> Sessao:
     tipo = user.get("tipo")
     nome = (user.get("nome") or "").strip()
 
+    # A coordenação vendo como o aluno (docs/49) não abre o Tio Léo: a conversa
+    # de um menor com o assistente é dele, não uma tela da plataforma. E é aqui,
+    # e não no front, porque o token de visualização É um token de aluno — sem
+    # esta linha, `GET /chat/threads` entregaria as conversas a quem olha.
+    if user.get("visualizacao"):
+        raise SessaoRecusada("A visualização do aluno não abre as conversas do Tio Léo")
+
     if tipo == "aluno":
         aluno_id = user.get("aluno_id")
         if not aluno_id:

@@ -108,6 +108,14 @@ pelo token, de propósito.
   nova não monta token na mão. A ficha não abre rota nenhuma porque
   `get_current_user` recusa tipo fora de `TIPOS_DE_SESSAO`: ⚠️ não ponha
   `"escolha"` lá.
+- **Visualização do aluno** (docs/49): a coordenação entra como um aluno por
+  `POST /visualizacao/alunos/{id}` (`sessoes.abrir_visualizacao`), e o que sai
+  é um token de ALUNO com a reivindicação `visualizacao`. ⚠️ Não é tipo novo,
+  então guard nenhum sabe dela: quem segura é o middleware
+  `visualizacao.middleware_visualizacao_so_leitura`, que recusa todo método que
+  grava. Rota `GET` que grava, ou que lê o que não é tela do aluno, precisa de
+  recusa própria — o chat recusa em `chat/ferramentas.py::sessao_do_token`
+  (levantamento em docs/49 §3.2).
 - **Cantina**: e-mail + senha em `usuario_cantina` (0047), pela MESMA
   `/auth/login` com `tipo: "cantina"`. É o terceiro tipo de SESSÃO, não um
   papel de coordenação — um papel novo em `usuario_coordenacao` passaria por

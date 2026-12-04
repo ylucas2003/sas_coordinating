@@ -23,11 +23,17 @@ describe('temCapacidade', () => {
     }
   });
 
-  it('o coordenador SAS tem Alunos e Banco, e mais nada', () => {
+  // Alunos e Banco são de 01/12; entrar como aluno, de 04/12 (docs/49). Mudar a
+  // lista é decisão de produto, e este teste obriga a decisão a passar pelo doc.
+  it('o coordenador SAS tem Alunos, Banco e entrar como aluno, e mais nada', () => {
     const doCoordenadorSas = (Object.keys(CAPACIDADES) as Capacidade[]).filter((c) =>
       temCapacidade('coordenador_sas', c),
     );
-    expect(doCoordenadorSas.sort()).toEqual(['coordenacao.alunos', 'coordenacao.banco']);
+    expect(doCoordenadorSas.sort()).toEqual([
+      'coordenacao.alunos',
+      'coordenacao.banco',
+      'coordenacao.entrar_como_aluno',
+    ]);
   });
 
   it('administrador é coordenação do Ari de Sá — só o front o separa do coordenador', () => {

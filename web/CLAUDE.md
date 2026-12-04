@@ -29,6 +29,14 @@ do Ari?". Mock e `sem-rota` passam por `fonteVisivel(chave)` (`dados/aluno`), qu
 lê o mesmo `registro.ts` da tarja — para o aluno SAS, nada que não seja real
 aparece (docs/47 §4).
 
+A coordenação também pode estar no casco do aluno: a **visualização** (docs/49) é
+uma sessão de aluno de verdade, com a da coordenação guardada ao lado em
+`sas_visualizacao` (`dominio/visualizacao.ts`). `sessao.emVisualizacao()` tira o
+Tio Léo, os avisos e o onboarding, e o `AppAluno` monta o botão de sair. O
+servidor recusa toda escrita com 403 e uma frase que já diz o que fazer: a tela
+que mostra o `detail` do erro (como o horário de estudos) não precisa saber da
+visualização; a que engole o erro deixa a coordenação sem saber por que não gravou.
+
 ⚠️ Aquele `switch` era um ternário `aluno ? … : coordenação`, e o `else` só era
 seguro enquanto existiam dois tipos. Hoje o default volta ao login: um
 `sas_tipo` que esta versão não conhece não pode cair no casco mais poderoso
