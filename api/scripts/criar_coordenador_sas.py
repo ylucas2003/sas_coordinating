@@ -1,37 +1,41 @@
 #!/usr/bin/env python3
 """Cria, liga ou desativa uma conta da coordenação SAS (docs/47 §10).
 
-A coordenação SAS entra pelo Canvas, como o aluno SAS (pedido de 04/12/2026), e
-não tem senha. A conta tem até duas portas, e precisa de pelo menos uma (0084):
+A coordenação SAS entra como a do Ari de Sá, com e-mail e senha, pela mesma
+tela (0085). A conta tem UMA de duas portas:
 
-  * `--canvas-user-id`: entra pelo botão do Canvas com essa conta do Canvas;
+  * `--email` (com `--nome`): e-mail e senha próprios. A senha é a de `--senha`
+    ou, sem ela, sorteada e gravada num arquivo, como em `criar_coordenador.py`;
   * `--ligar-a EMAIL`: é a MESMA pessoa de uma conta da coordenação do Ari de
     Sá. Entra pela senha de lá e, ao entrar, escolhe para que lado vai.
 
 Uso (a partir de api/):
     python -m scripts.criar_coordenador_sas --listar
-    python -m scripts.criar_coordenador_sas --nome "Ana" --canvas-user-id 6145
+    python -m scripts.criar_coordenador_sas --email ana@escola.com --nome "Ana"
+    python -m scripts.criar_coordenador_sas --email ana@escola.com --nome "Ana" --senha -   # lê do stdin
     python -m scripts.criar_coordenador_sas --ligar-a leo@aridesa.com.br
-    python -m scripts.criar_coordenador_sas --canvas-user-id 6145 --desativar
+    python -m scripts.criar_coordenador_sas --email ana@escola.com --desativar
 
-O nome da conta ligada vem da conta do Ari de Sá quando `--nome` não é dado.
+`--senha -` lê a senha da entrada padrão: no servidor, uma senha na linha de
+comando aparece na lista de processos de quem estiver olhando.
+
+O e-mail não pode ser de conta do Ari de Sá: o login procura lá primeiro, e a
+conta SAS nunca seria achada (quem é dos dois lados usa `--ligar-a`).
 
 ⚠️ **A conta SAS existente é ATUALIZADA, e mantém o `id`**, pelo motivo de
-`criar_coordenador.py`: a trilha de auditoria aponta para ele. Ela é achada por
-qualquer uma das duas portas dadas; se as duas portas apontarem para contas
-DIFERENTES, o script para, porque juntar duas contas é decisão de pessoa.
-
-Não há senha para sortear nem arquivo para entregar: quem entra pelo Canvas usa
-a senha do Canvas, e quem é ligado usa a do Ari de Sá.
+`criar_coordenador.py`: a trilha de auditoria aponta para ele. Rodar de novo
+com `--email` troca o nome e a senha.
 """
 
 from __future__ import annotations
 
 import argparse
+import secrets
 import sys
 
 TABELA = "usuario_coordenacao_sas"
-_COLUNAS = "id, nome, ativo, canvas_user_id, usuario_coordenacao_id"
+_COLUNAS = "id, nome, ativo, email, usuario_coordenacao_id"
+SENHA_MINIMA = 12  # a mesma régua de criar_coordenador.py
 
 
 def _mascarar_email(email: str | None) -> str:
@@ -61,14 +65,18 @@ def _listar(cliente) -> int:
                 or []
             )
         }
-    print(f"{'ATIVO':<6} {'NOME':<28} {'CANVAS':<10} {'LIGADA AO ARI DE SÁ':<28} ÚLTIMO LOGIN")
+    print(f"{'ATIVO':<6} {'NOME':<28} {'ENTRA COM':<42} ÚLTIMO LOGIN")
     for c in contas:
         ligada = c.get("usuario_coordenacao_id")
+        porta = (
+            f"senha do Ari de Sá ({_mascarar_email(email_do_ari.get(ligada))})"
+            if ligada
+            else f"e-mail e senha ({_mascarar_email(c.get('email'))})"
+        )
         print(
             f"{('sim' if c.get('ativo') else 'não'):<6} "
             f"{(c.get('nome') or '')[:28]:<28} "
-            f"{(c.get('canvas_user_id') or '—'):<10} "
-            f"{(_mascarar_email(email_do_ari.get(ligada)) if ligada else '—'):<28} "
+            f"{porta[:42]:<42} "
             f"{(c.get('ultimo_login_em') or '—')[:19]}"
         )
     print(f"\n{len(contas)} conta(s).")
@@ -79,7 +87,7 @@ def _conta_do_ari(cliente, email: str) -> dict | None:
     linhas = (
         cliente.table("usuario_coordenacao")
         .select("id, nome, ativo")
-        .eq("email", email.strip().lower())
+        .eq("email", email)
         .limit(1)
         .execute()
         .data
@@ -92,68 +100,98 @@ def _achar(cliente, coluna: str, valor: str) -> dict | None:
     return linhas[0] if linhas else None
 
 
-def gravar(
+def gravar_por_email(
     cliente,
     *,
+    email: str,
     nome: str | None,
-    canvas_user_id: str | None,
-    ligar_a: str | None,
+    senha: str | None,
     desativar: bool = False,
 ) -> int:
-    if not canvas_user_id and not ligar_a:
-        print("Informe --canvas-user-id, --ligar-a ou os dois: a conta precisa de uma porta.")
-        return 1
-    if canvas_user_id is not None and not canvas_user_id.isdigit():
-        print("--canvas-user-id é o número da conta no Canvas.")
-        return 1
+    """Conta SAS com e-mail e senha próprios. Devolve o código de saída."""
+    from app.auth import hash_senha
 
-    ari = None
-    if ligar_a:
-        ari = _conta_do_ari(cliente, ligar_a)
-        if not ari:
-            print(f"{_mascarar_email(ligar_a)} não é conta da coordenação do Ari de Sá.")
-            return 1
-
-    pela_porta_canvas = _achar(cliente, "canvas_user_id", canvas_user_id) if canvas_user_id else None
-    pela_porta_ari = _achar(cliente, "usuario_coordenacao_id", ari["id"]) if ari else None
-    if pela_porta_canvas and pela_porta_ari and pela_porta_canvas["id"] != pela_porta_ari["id"]:
-        print("O Canvas e a conta do Ari de Sá já são de DUAS contas SAS diferentes. Nada foi gravado.")
+    email = email.strip().lower()
+    if "@" not in email:
+        print("--email precisa ser um e-mail.")
         return 1
-    existente = pela_porta_canvas or pela_porta_ari
+    existente = _achar(cliente, "email", email)
 
     if desativar:
         if not existente:
-            print("Não há conta SAS com essa porta.")
+            print(f"Não há conta SAS com {_mascarar_email(email)}.")
             return 1
         cliente.table(TABELA).update({"ativo": False}).eq("id", existente["id"]).execute()
         print(f"Conta SAS de {existente['nome']} desativada. A sessão aberta vale até expirar (8h).")
         return 0
 
-    nome_final = (nome or "").strip() or (existente or {}).get("nome") or (ari or {}).get("nome")
+    if _conta_do_ari(cliente, email):
+        print(
+            f"{_mascarar_email(email)} é conta da coordenação do Ari de Sá: o login acha a de lá "
+            "primeiro, e esta nunca seria usada. Para quem é dos dois lados, use --ligar-a."
+        )
+        return 1
+    nome_final = (nome or "").strip() or (existente or {}).get("nome")
     if not nome_final:
-        print("--nome é obrigatório para conta nova só com Canvas.")
+        print("--nome é obrigatório para conta nova.")
         return 1
 
-    dados: dict = {"nome": nome_final, "ativo": True}
-    if canvas_user_id:
-        dados["canvas_user_id"] = canvas_user_id
-    if ari:
-        dados["usuario_coordenacao_id"] = ari["id"]
+    sorteada = senha is None
+    if sorteada:
+        senha = secrets.token_urlsafe(12)
+    elif len(senha) < SENHA_MINIMA:
+        print(f"A senha precisa ter pelo menos {SENHA_MINIMA} caracteres.")
+        return 1
 
+    destino = None
+    if sorteada:
+        # Resolvido e testado ANTES do banco, pelo motivo de criar_coordenador.py:
+        # uma senha sorteada gravada só como hash fica perdida para sempre.
+        from scripts.criar_coordenador import _destino_da_senha
+
+        destino = _destino_da_senha(f"senha-coord-sas-{email.split('@')[0]}.txt")
+
+    dados = {"email": email, "nome": nome_final, "senha_hash": hash_senha(senha), "ativo": True}
+    if existente:
+        cliente.table(TABELA).update(dados).eq("id", existente["id"]).execute()
+        acao = "atualizada (nome e senha)"
+    else:
+        cliente.table(TABELA).insert(dados).execute()
+        acao = "criada"
+    print(f"Conta SAS {acao}: {nome_final} — entra com {_mascarar_email(email)} e senha.")
+    if destino:
+        destino.write_text(f"{email}\t{senha}\n", encoding="utf-8")
+        print(f"Senha gravada em {destino} (chmod 600).")
+        print("Entregue pelo canal do colégio e APAGUE o arquivo.")
+    return 0
+
+
+def gravar_ligada(cliente, *, ligar_a: str, nome: str | None, desativar: bool = False) -> int:
+    """Conta SAS da mesma pessoa de uma conta do Ari de Sá. Devolve o código de saída."""
+    ari = _conta_do_ari(cliente, ligar_a.strip().lower())
+    if not ari:
+        print(f"{_mascarar_email(ligar_a)} não é conta da coordenação do Ari de Sá.")
+        return 1
+    existente = _achar(cliente, "usuario_coordenacao_id", ari["id"])
+
+    if desativar:
+        if not existente:
+            print("Não há conta SAS ligada a essa conta do Ari de Sá.")
+            return 1
+        cliente.table(TABELA).update({"ativo": False}).eq("id", existente["id"]).execute()
+        print(f"Conta SAS de {existente['nome']} desativada. A sessão aberta vale até expirar (8h).")
+        return 0
+
+    nome_final = (nome or "").strip() or (existente or {}).get("nome") or ari.get("nome")
+    dados = {"nome": nome_final, "ativo": True, "usuario_coordenacao_id": ari["id"]}
     if existente:
         cliente.table(TABELA).update(dados).eq("id", existente["id"]).execute()
         acao = "atualizada"
     else:
         cliente.table(TABELA).insert(dados).execute()
         acao = "criada"
-
-    portas = []
-    if canvas_user_id or (existente or {}).get("canvas_user_id"):
-        portas.append(f"Canvas {canvas_user_id or existente['canvas_user_id']}")
-    if ari or (existente or {}).get("usuario_coordenacao_id"):
-        portas.append("senha do Ari de Sá, com escolha de lado")
-    print(f"Conta SAS {acao}: {nome_final} — entra por: {', '.join(portas)}.")
-    if ari and not ari.get("ativo"):
+    print(f"Conta SAS {acao}: {nome_final} — entra pela senha do Ari de Sá e escolhe o lado.")
+    if not ari.get("ativo"):
         print("⚠️ A conta do Ari de Sá ligada está DESATIVADA: por essa porta ninguém entra.")
     return 0
 
@@ -161,12 +199,22 @@ def gravar(
 def main() -> int:
     p = argparse.ArgumentParser(description="Contas da coordenação SAS (docs/47 §10).")
     p.add_argument("--listar", action="store_true")
+    p.add_argument("--email", help="e-mail de login da conta SAS (conta com senha própria)")
     p.add_argument("--nome")
-    p.add_argument("--canvas-user-id", help="a conta do Canvas que entra pelo botão do Canvas")
+    p.add_argument("--senha", help="a senha; '-' lê do stdin; sem ela, uma é sorteada")
     p.add_argument("--ligar-a", metavar="EMAIL",
                    help="e-mail da conta do Ari de Sá da mesma pessoa (entra pela senha e escolhe)")
     p.add_argument("--desativar", action="store_true")
     args = p.parse_args()
+
+    if not args.listar and bool(args.email) == bool(args.ligar_a):
+        p.error("informe --email OU --ligar-a (uma conta tem uma porta só)")
+    if args.ligar_a and args.senha:
+        p.error("conta ligada não tem senha própria: usa a do Ari de Sá")
+
+    senha = args.senha
+    if senha == "-":
+        senha = sys.stdin.readline().rstrip("\n")
 
     from dotenv import load_dotenv
 
@@ -177,12 +225,10 @@ def main() -> int:
     cliente = get_supabase()
     if args.listar:
         return _listar(cliente)
-    return gravar(
-        cliente,
-        nome=args.nome,
-        canvas_user_id=args.canvas_user_id,
-        ligar_a=args.ligar_a,
-        desativar=args.desativar,
+    if args.ligar_a:
+        return gravar_ligada(cliente, ligar_a=args.ligar_a, nome=args.nome, desativar=args.desativar)
+    return gravar_por_email(
+        cliente, email=args.email, nome=args.nome, senha=senha, desativar=args.desativar
     )
 
 

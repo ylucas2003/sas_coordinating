@@ -115,8 +115,8 @@ const TEXTO_DO_PAINEL: Record<Modo, { titulo: string; ajuda: ReactNode }> = {
     titulo: 'Entrar na coordenação',
     ajuda: (
       <>
-        A coordenação do Ari de Sá entra com <b>e-mail e senha</b>. A coordenação SAS
-        entra com a conta do Canvas, no link abaixo do botão.
+        A coordenação entra com <b>e-mail e senha</b>. O botão do Canvas é a porta do
+        aluno — esta conta existe só aqui.
       </>
     ),
   },
@@ -134,15 +134,6 @@ const TEXTO_DO_PAINEL: Record<Modo, { titulo: string; ajuda: ReactNode }> = {
     ),
   },
 };
-
-/** Sem o Canvas, o link da coordenação SAS some — e a ajuda não pode apontar
-    para ele. */
-const AJUDA_DA_COORDENACAO_SEM_CANVAS: ReactNode = (
-  <>
-    A coordenação do Ari de Sá entra com <b>e-mail e senha</b>. A coordenação SAS
-    entra com a conta do Canvas, que está fora do ar no momento.
-  </>
-);
 
 export function Porta({
   modo, ssoCanvas, avisoCanvas, onTrocarModo, formulario, ajuda,
@@ -197,7 +188,7 @@ export function Porta({
           <div className="porta__cabecalho">
             <h2 className="porta__titulo">{texto.titulo}</h2>
             <p className="porta__ajuda">
-              {ajuda ?? (modo === 'coordenador' && !ssoCanvas ? AJUDA_DA_COORDENACAO_SEM_CANVAS : texto.ajuda)}
+              {ajuda ?? texto.ajuda}
             </p>
           </div>
 

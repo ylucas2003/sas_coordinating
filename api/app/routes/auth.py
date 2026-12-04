@@ -24,11 +24,14 @@ paralela duplicaria os três, e é justamente o tipo de duplicação que faz uma
 das duas portas envelhecer sem ninguém notar. A TELA é separada
 (`/login-cantina`); a porta é a mesma.
 
-**O que mudou em 04/12 (docs/47 §10):** a coordenação SAS saiu desta porta,
-dois dias depois de entrar, e passou a entrar pelo Canvas. Quem é da coordenação
-do Ari de Sá E da SAS (a conta SAS ligada pela 0084) não recebe sessão daqui:
-recebe a ficha de escolha (`app/sessoes.py`), e `POST /auth/escolher` a troca
-pela sessão do lado escolhido.
+**A coordenação SAS também entra aqui (docs/47 §10)**, com e-mail e senha,
+como a do Ari de Sá: o e-mail que não é de `usuario_coordenacao` é procurado em
+`usuario_coordenacao_sas`. Em 04/12 ela passou algumas horas no Canvas (0084),
+por um entendimento errado do pedido, e voltou para cá na 0085.
+
+Quem é da coordenação do Ari de Sá E da SAS (a conta SAS ligada à do Ari de
+Sá) não recebe sessão daqui: recebe a ficha de escolha (`app/sessoes.py`), e
+`POST /auth/escolher` a troca pela sessão do lado escolhido.
 """
 
 import logging
@@ -242,13 +245,15 @@ async def login(body: LoginBody, request: Request) -> dict:
     # (migration 0021). O `sub` do token é o id do usuário, e não a string fixa
     # "coordenador" — é o que torna auditoria possível.
     #
-    # Esta porta é SÓ da coordenação do Ari de Sá. A coordenação SAS entra pelo
-    # Canvas desde 04/12/2026 (docs/47 §10): e-mail que não é de
-    # `usuario_coordenacao` é recusado como sempre foi antes de 02/12.
     cliente = get_supabase()
     email = body.usuario.strip().lower()
     usuario = _buscar_conta(cliente, email)
-    if not usuario or not usuario.get("ativo"):
+    if not usuario:
+        # Não é conta do Ari de Sá: pode ser da coordenação SAS (docs/47 §10).
+        # Conta do Ari de Sá DESATIVADA não chega aqui — ela é recusada abaixo,
+        # e não vira tentativa no outro lado.
+        return _login_da_coordenacao_sas(cliente, email, body.senha, ip)
+    if not usuario.get("ativo"):
         auditar(cliente, "login_falhou", ator_tipo="coordenador",
                 ator_id=email, ip=ip, detalhe={"motivo": "inexistente_ou_inativo"})
         raise HTTPException(status_code=401, detail="Credenciais inválidas")
@@ -268,6 +273,55 @@ async def login(body: LoginBody, request: Request) -> dict:
             [ari, lado("coordenador_sas", conta_sas)], via="senha", nome=usuario["nome"]
         )
     return abrir_sessao(cliente, ari, ip=ip, via="senha")
+
+
+def _buscar_conta_sas(cliente: ClienteDados, email: str) -> dict | None:
+    """A conta da coordenação SAS com esse e-mail, ou None.
+
+    Base sem a 0085 (sem a coluna `email`) não é erro de quem tenta entrar: o
+    PostgREST recusa o select, e sem esta guarda todo e-mail que NÃO é do Ari de
+    Sá — inclusive o digitado errado — viraria 500 em vez de "Credenciais
+    inválidas".
+    """
+    try:
+        linhas = (
+            cliente.table("usuario_coordenacao_sas")
+            .select("id, nome, ativo, senha_hash, foto_perfil_storage")
+            .eq("email", email)
+            .limit(1)
+            .execute()
+            .data
+        )
+    except APIError:
+        log.warning("usuario_coordenacao_sas.email indisponivel (a 0085 nao esta aplicada?)",
+                    exc_info=True)
+        return None
+    return linhas[0] if linhas else None
+
+
+def _login_da_coordenacao_sas(cliente: ClienteDados, email: str, senha: str, ip: str) -> dict:
+    """Autentica contra `usuario_coordenacao_sas` (0085, docs/47 §10).
+
+    Só chega aqui o e-mail que NÃO é de `usuario_coordenacao`: a conta do Ari de
+    Sá é procurada primeiro e decide sozinha, então nada muda para quem já
+    entrava. Por isso o script recusa conta SAS com e-mail do Ari de Sá — ela
+    nunca seria achada.
+
+    A tela é a mesma de e-mail e senha da coordenação, sem modo novo: quem
+    decide o casco é o `tipo` da sessão.
+    """
+    conta = _buscar_conta_sas(cliente, email)
+    if not conta or not conta.get("ativo") or not conta.get("senha_hash"):
+        # Mesmo registro de antes desta porta existir: para quem lê a
+        # auditoria, um e-mail desconhecido continua sendo da coordenação.
+        auditar(cliente, "login_falhou", ator_tipo="coordenador",
+                ator_id=email, ip=ip, detalhe={"motivo": "inexistente_ou_inativo"})
+        raise HTTPException(status_code=401, detail="Credenciais inválidas")
+    if not verificar_senha(senha, conta["senha_hash"]):
+        auditar(cliente, "login_falhou", ator_tipo="coordenador_sas",
+                ator_id=email, ip=ip, detalhe={"motivo": "senha_incorreta"})
+        raise HTTPException(status_code=401, detail="Credenciais inválidas")
+    return abrir_sessao(cliente, lado("coordenador_sas", conta), ip=ip, via="senha")
 
 
 class EscolhaBody(BaseModel):

@@ -31,12 +31,9 @@ O que este módulo NÃO faz, de propósito:
     deixou de valer para login, e o vínculo automático por e-mail no primeiro
     acesso saiu junto.
 
-**A coordenação SAS entra por aqui desde 04/12/2026** (docs/47 §10), pelo
-`usuario_coordenacao_sas.canvas_user_id` (0084), a pedido do usuário: "o login
-pelo Canvas, igual é o [aluno] SAS". O mesmo Canvas pode abrir dois lados
-(aluno e coordenação SAS); aí a pessoa escolhe na tela (`app/sessoes.py`).
-Canvas fora do ar também tranca a coordenação SAS, que não tem segunda porta,
-salvo quem é dos dois lados e entra pela senha do Ari de Sá.
+**A coordenação SAS também não entra por aqui** (docs/47 §10). Ela entrou
+por algumas horas em 04/12/2026 (0084), por um entendimento errado do pedido, e
+voltou para e-mail e senha na 0085: "coordenação SAS é igual do Ari".
 
 ⚠️ **O SSO foi testado em produção em 04/09 e funciona.** Este aviso substitui
    o anterior, escrito antes de existir a Developer Key, que dizia que o fluxo
@@ -66,7 +63,7 @@ from postgrest.exceptions import APIError
 from ..auditoria import registrar as auditar
 from ..auth import ALGORITHM
 from ..config import get_settings
-from ..sessoes import abrir_sessao, conta_sas_do_canvas, ficha_de_escolha, lado
+from ..sessoes import abrir_sessao, lado
 from ..stats.aluno_jornada import series_atuais_do_aluno
 from ..supabase_client import get_supabase
 
@@ -214,8 +211,8 @@ async def callback(
     # Não há mais nada a tentar quando o id não é de ninguém. O vínculo
     # automático por e-mail que ficava aqui existia só para a coordenação do Ari
     # de Sá — ele ligava a conta ao Canvas no primeiro login — e saiu com o SSO
-    # dela (docs/35 §11.6). A coordenação SAS, que entra por aqui desde 04/12
-    # (docs/47 §10), já nasce ligada: `criar_coordenador_sas.py --canvas-user-id`.
+    # dela (docs/35 §11.6). A coordenação SAS também não entra por aqui: ela é
+    # igual à do Ari de Sá, e-mail e senha (docs/47 §10).
     cliente = get_supabase()
     lados = _lados_do_canvas(cliente, canvas_user_id)
     if not lados:
@@ -223,8 +220,7 @@ async def callback(
                 ator_id=canvas_user_id, ip=ip, detalhe={"motivo": "sem_conta_no_sas"})
         return RedirectResponse("/login?canvas=sem-conta")
 
-    # A trava de série (docs/44 §4) é só do aluno do Ari de Sá. Ela tira o lado,
-    # não a pessoa: quem também é da coordenação SAS continua entrando nela.
+    # A trava de série (docs/44 §4) é só do aluno do Ari de Sá.
     liberados = [
         l for l in lados
         if l["tipo"] != "aluno" or _acesso_liberado(cliente, str(l["conta"]["id"]))
@@ -235,16 +231,6 @@ async def callback(
                 ator_id=aluno_id, ip=ip, detalhe={"motivo": "serie_sem_acesso"})
         return RedirectResponse("/login?canvas=em-breve")
 
-    # O front lê tudo do fragmento (#), que não vai ao servidor nem fica em log
-    # de acesso, grava e limpa a URL.
-    if len(liberados) > 1:
-        ficha = ficha_de_escolha(liberados, via="canvas", nome=liberados[0]["conta"].get("nome") or "")
-        fragmento = urlencode({
-            "escolha": ficha["escolha"], "lados": ",".join(ficha["lados"]),
-            "nome": ficha["nome"], "proximo": proximo,
-        })
-        return RedirectResponse(f"/login/canvas#{fragmento}")
-
     # ⚠️ O `ator_id` da auditoria é o id NO SAS, nunca o número do Canvas. A
     # trilha é cruzada por esse id em dois lugares — a coluna "Último login" da
     # tela de administração (`administracao.py::_ultimo_login_por_aluno`) e o
@@ -253,6 +239,8 @@ async def callback(
     # §11.5). O número do Canvas continua na trilha, como detalhe.
     sessao = abrir_sessao(cliente, liberados[0], ip=ip, via="canvas",
                           detalhe={"canvas_user_id": canvas_user_id})
+    # O front lê tudo do fragmento (#), que não vai ao servidor nem fica em log
+    # de acesso, grava e limpa a URL.
     return RedirectResponse(
         f"/login/canvas#token={sessao['access_token']}&tipo={sessao['tipo']}&proximo={proximo}"
     )
@@ -270,15 +258,12 @@ def _acesso_liberado(cliente, aluno_id: str) -> bool:
 
 
 def _lados_do_canvas(cliente, canvas_user_id: str) -> list[dict]:
-    """Os lados que esse Canvas abre: o aluno e a coordenação SAS, se ativos.
+    """O lado que esse Canvas abre: o aluno, se ativo — ou nenhum.
 
-    O aluno vem primeiro, e é quase sempre o único. A coordenação SAS entra aqui
-    desde 04/12 (docs/47 §10). Quem tem os dois escolhe na tela, e quem tem um
-    só entra direto, como sempre.
-
-    A coordenação do Ari de Sá NÃO está aqui, nem quando a mesma pessoa tem conta
-    SAS: ela entra só por e-mail e senha (docs/35 §11.6), e
-    `usuario_coordenacao.canvas_user_id` deixou de valer para login em 04/09.
+    Só o aluno. A coordenação, do Ari de Sá e da SAS, entra por e-mail e senha
+    (docs/35 §11.6 e docs/47 §10), e `usuario_coordenacao.canvas_user_id`
+    deixou de valer para login em 04/09. A lista é a forma de `sessoes.py`, em
+    que um lado é `{tipo, conta}`.
     """
     lados: list[dict] = []
     aluno = _aluno_do_canvas(cliente, canvas_user_id)
@@ -288,9 +273,6 @@ def _lados_do_canvas(cliente, canvas_user_id: str) -> list[dict]:
         # esta versão não conhece fica com o Ari de Sá, que é o que a coluna
         # diz por padrão — não existe terceira área para onde mandá-lo.
         lados.append(lado("aluno_sas" if aluno.get("populacao") == "sas" else "aluno", aluno))
-    coordenacao_sas = conta_sas_do_canvas(cliente, canvas_user_id)
-    if coordenacao_sas:
-        lados.append(lado("coordenador_sas", coordenacao_sas))
     return lados
 
 

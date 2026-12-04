@@ -4,7 +4,6 @@ import {
   destinoDepoisDaEscolha,
   ehRespostaDeEscolha,
   escolhaDaResposta,
-  escolhaDoFragmento,
   fraseDosLados,
 } from './escolhaDeLado';
 
@@ -58,32 +57,6 @@ describe('escolhaDaResposta', () => {
   });
 });
 
-describe('escolhaDoFragmento', () => {
-  it('lê a ficha que o callback do Canvas mandou', () => {
-    const hash = `#${new URLSearchParams({
-      escolha: 'jwt.da.ficha',
-      lados: 'aluno_sas,coordenador_sas',
-      nome: 'Ana Souza',
-      proximo: '/',
-    })}`;
-    expect(escolhaDoFragmento(hash)).toEqual({
-      escolha: 'jwt.da.ficha',
-      lados: ['aluno_sas', 'coordenador_sas'],
-      nome: 'Ana Souza',
-      proximo: '/',
-    });
-  });
-
-  it('o fragmento de sessão comum (token) não é escolha', () => {
-    expect(escolhaDoFragmento('#token=jwt&tipo=aluno&proximo=%2F')).toBeNull();
-    expect(escolhaDoFragmento('')).toBeNull();
-  });
-
-  it('sem `lados`, não há o que escolher', () => {
-    expect(escolhaDoFragmento('#escolha=jwt')).toBeNull();
-  });
-});
-
 describe('destinoDepoisDaEscolha', () => {
   it('o próximo vale só para a coordenação do Ari de Sá', () => {
     // Um link do Ari de Sá aberto no casco SAS cairia num endereço que lá não
@@ -105,7 +78,7 @@ describe('fraseDosLados', () => {
     );
   });
 
-  it('pelo Canvas: a área do aluno e a coordenação SAS — e não "do Ari de Sá"', () => {
+  it('outra combinação de lados muda a frase — e não diz "do Ari de Sá"', () => {
     expect(fraseDosLados(['aluno_sas', 'coordenador_sas'])).toBe(
       'Sua conta abre a área do aluno e a coordenação SAS. Para trocar depois, saia e entre de novo.',
     );

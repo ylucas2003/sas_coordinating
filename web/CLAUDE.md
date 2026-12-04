@@ -40,9 +40,10 @@ coordenação por um link no rodapé; `/login-cantina` é URL própria e não te
 travessia. O formulário de e-mail e senha é um só (`Login/FormularioSenha.tsx`),
 usado pelas duas portas com senha.
 
-Quem é de mais de um lado (o Leonardo: Ari de Sá e SAS) recebe do login, ou
-do Canvas pelo fragmento, uma FICHA em vez de sessão, e escolhe em
-`/login/escolher` (`Login/EscolherLado.tsx`, docs/47 §10). A ficha espera em
+A coordenação SAS entra pelo mesmo formulário da coordenação do Ari de Sá, e
+quem decide o casco é o `tipo` da sessão. Quem é de mais de um lado (o
+Leonardo: Ari de Sá e SAS) recebe do login uma FICHA em vez de sessão, e
+escolhe em `/login/escolher` (`Login/EscolherLado.tsx`, docs/47 §10). A ficha espera em
 `servicos/escolhaPendente.ts`, numa chave separada da sessão: não é sessão,
 e `sessao.autenticado()` continua falso enquanto ela existir.
 

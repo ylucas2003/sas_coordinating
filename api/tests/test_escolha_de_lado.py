@@ -1,16 +1,17 @@
-"""Coordenação SAS pelo Canvas, e a escolha de lado de quem é dos dois (docs/47 §10).
+"""A porta da coordenação SAS e a escolha de lado de quem é dos dois (docs/47 §10).
 
 O que estes testes guardam:
 
-  * a porta da senha continua sendo só da coordenação do Ari de Sá: quem não tem
-    conta SAS ligada recebe a sessão de sempre, com a mesma forma;
+  * a coordenação SAS entra como a do Ari de Sá: e-mail e senha, pela mesma
+    `/auth/login`, que procura em `usuario_coordenacao_sas` o e-mail que não é
+    de `usuario_coordenacao` (0085);
+  * quem só é do Ari de Sá recebe a sessão de sempre, com a mesma forma;
   * quem tem conta SAS ligada recebe a FICHA, e não sessão — e a ficha não abre
     rota nenhuma;
   * `POST /auth/escolher` só troca a ficha por um dos lados dela, e relê a
     conta: desativada entre a senha e o clique, não entra;
-  * a porta do Canvas abre a coordenação SAS pelo `canvas_user_id`, e NUNCA a
-    do Ari de Sá, nem para quem tem as duas contas (docs/35 §11.6);
-  * base sem a 0084 não derruba o login de ninguém.
+  * o Canvas não abre a coordenação de lado nenhum (docs/35 §11.6);
+  * base sem as migrations do SAS não derruba o login de ninguém.
 
 Nenhum dado real: nomes e ids inventados.
 """
@@ -26,10 +27,10 @@ from fastapi.security import HTTPAuthorizationCredentials
 from jose import jwt
 from postgrest.exceptions import APIError
 
-from app.auth import ALGORITHM, criar_token, get_current_user, hash_senha
+from app.auth import ALGORITHM, criar_token, get_current_user, hash_senha, verificar_senha
 from app.routes import auth as rotas_auth
 from app.routes.auth_canvas import _lados_do_canvas
-from app.sessoes import TIPO_DA_FICHA, abrir_sessao, escolher
+from app.sessoes import TIPO_DA_FICHA, escolher, ficha_de_escolha, lado
 from tests.fake_postgrest import FakeCliente
 
 SEGREDO = "segredo-de-teste-da-escolha-de-lado-com-tamanho-suficiente"
@@ -46,7 +47,7 @@ def _config(monkeypatch):
     get_settings.cache_clear()
 
 
-def _banco(*, sas_do_leo_ativa: bool = True) -> FakeCliente:
+def _banco(*, sas_do_leo_ativa: bool = True, ju_ativa: bool = True) -> FakeCliente:
     def ari(id_, email, nome, papel="coordenador"):
         return {"id": id_, "email": email, "nome": nome, "ativo": True, "papel": papel,
                 "senha_hash": hash_senha("senha-certa"), "foto_perfil_storage": None,
@@ -59,18 +60,14 @@ def _banco(*, sas_do_leo_ativa: bool = True) -> FakeCliente:
             "c-leo": ari("c-leo", "leo@colegio", "Leo", papel="administrador"),
         },
         "usuario_coordenacao_sas": {
-            # Leo: a mesma pessoa da conta do Ari de Sá, sem Canvas.
+            # Leo: a mesma pessoa da conta do Ari de Sá, sem e-mail nem senha.
             "s-leo": {"id": "s-leo", "nome": "Leo", "ativo": sas_do_leo_ativa,
-                      "usuario_coordenacao_id": "c-leo", "canvas_user_id": None,
+                      "usuario_coordenacao_id": "c-leo", "email": None, "senha_hash": None,
                       "foto_perfil_storage": None},
-            # Juliana: só pelo Canvas.
-            "s-ju": {"id": "s-ju", "nome": "Ju", "ativo": True,
-                     "usuario_coordenacao_id": None, "canvas_user_id": "6145",
-                     "foto_perfil_storage": "f.jpg"},
-            # Alguém que é coordenação SAS e também aluno pelo mesmo Canvas.
-            "s-duplo": {"id": "s-duplo", "nome": "Duplo", "ativo": True,
-                        "usuario_coordenacao_id": None, "canvas_user_id": "902",
-                        "foto_perfil_storage": None},
+            # Ju: só da coordenação SAS, com e-mail e senha próprios.
+            "s-ju": {"id": "s-ju", "nome": "Ju", "ativo": ju_ativa,
+                     "usuario_coordenacao_id": None, "email": "ju@escola",
+                     "senha_hash": hash_senha("senha-da-ju"), "foto_perfil_storage": "f.jpg"},
         },
         "aluno": {
             "a-bia": {"id": "a-bia", "nome": "Bia", "ativo": True, "canvas_user_id": "900",
@@ -96,7 +93,11 @@ def _conteudo(token: str) -> dict:
     return jwt.decode(token, SEGREDO, algorithms=[ALGORITHM])
 
 
-# ─── A porta da senha ───────────────────────────────────────────────────────
+def _eventos(banco: FakeCliente, acao: str) -> list[dict]:
+    return [e for e in banco.db["evento_auditoria"].values() if e["acao"] == acao]
+
+
+# ─── A porta da senha: Ari de Sá ────────────────────────────────────────────
 
 
 def test_quem_so_e_do_ari_entra_direto_como_sempre(monkeypatch):
@@ -135,27 +136,79 @@ def test_conta_sas_desativada_deixa_o_leo_entrar_direto_no_ari(monkeypatch):
     assert (resposta["tipo"], resposta["papel"]) == ("coordenador", "administrador")
 
 
-def test_email_que_nao_e_do_ari_e_recusado(monkeypatch):
-    """A porta da senha deixou de procurar conta SAS por e-mail (04/12)."""
+# ─── A porta da senha: coordenação SAS ──────────────────────────────────────
+
+
+def test_coordenacao_sas_entra_com_email_e_senha(monkeypatch):
+    banco = _banco()
+    resposta = _login(banco, " Ju@Escola ", "senha-da-ju", monkeypatch)
+    assert set(resposta) == {"access_token", "token_type", "tipo", "papel", "aluno_id", "nome", "temFoto"}
+    assert (resposta["tipo"], resposta["papel"], resposta["temFoto"]) == ("coordenador_sas", None, True)
+    conteudo = _conteudo(resposta["access_token"])
+    assert (conteudo["tipo"], conteudo["sub"]) == ("coordenador_sas", "s-ju")
+    assert banco.db["usuario_coordenacao_sas"]["s-ju"].get("ultimo_login_em")
+    (evento,) = _eventos(banco, "login_ok")
+    assert (evento["ator_tipo"], evento["ator_id"], evento["detalhe"]["via"]) == (
+        "coordenador_sas", "s-ju", "senha")
+
+
+def test_senha_errada_da_coordenacao_sas_e_recusada_e_auditada(monkeypatch):
+    banco = _banco()
     with pytest.raises(HTTPException) as erro:
-        _login(_banco(), "ju@escola", "senha-certa", monkeypatch)
+        _login(banco, "ju@escola", "senha-certa", monkeypatch)
+    assert erro.value.status_code == 401
+    (evento,) = _eventos(banco, "login_falhou")
+    assert (evento["ator_tipo"], evento["detalhe"]["motivo"]) == ("coordenador_sas", "senha_incorreta")
+
+
+def test_coordenacao_sas_desativada_nao_entra(monkeypatch):
+    with pytest.raises(HTTPException) as erro:
+        _login(_banco(ju_ativa=False), "ju@escola", "senha-da-ju", monkeypatch)
     assert erro.value.status_code == 401
 
 
-class _SemA0084(FakeCliente):
+def test_email_desconhecido_e_recusado_com_a_mesma_mensagem(monkeypatch):
+    with pytest.raises(HTTPException) as erro:
+        _login(_banco(), "ninguem@lugar", "qualquer", monkeypatch)
+    assert (erro.value.status_code, erro.value.detail) == (401, "Credenciais inválidas")
+
+
+def test_conta_do_ari_com_o_mesmo_email_decide_sozinha(monkeypatch):
+    """O login procura no Ari de Sá primeiro: a conta SAS com o mesmo e-mail
+    nunca é achada — por isso os dois scripts recusam criá-la."""
+    banco = _banco()
+    banco.db["usuario_coordenacao_sas"]["s-eva"] = {
+        "id": "s-eva", "nome": "Eva", "ativo": True, "usuario_coordenacao_id": None,
+        "email": "eva@colegio", "senha_hash": hash_senha("senha-certa"), "foto_perfil_storage": None}
+    assert _login(banco, "eva@colegio", "senha-certa", monkeypatch)["tipo"] == "coordenador"
+
+
+def test_conta_do_ari_desativada_nao_vira_tentativa_no_sas(monkeypatch):
+    banco = _banco()
+    banco.db["usuario_coordenacao"]["c-eva"]["ativo"] = False
+    banco.db["usuario_coordenacao_sas"]["s-eva"] = {
+        "id": "s-eva", "nome": "Eva", "ativo": True, "usuario_coordenacao_id": None,
+        "email": "eva@colegio", "senha_hash": hash_senha("senha-certa"), "foto_perfil_storage": None}
+    with pytest.raises(HTTPException):
+        _login(banco, "eva@colegio", "senha-certa", monkeypatch)
+
+
+class _SemTabelaSas(FakeCliente):
     def table(self, nome):
         if nome == "usuario_coordenacao_sas":
-            raise APIError({"code": "42703", "message": "column usuario_coordenacao_id does not exist"})
+            raise APIError({"code": "42703", "message": "column email does not exist"})
         return super().table(nome)
 
 
-def test_base_sem_a_0084_nao_derruba_o_login_do_ari(monkeypatch):
-    resposta = _login(_SemA0084(_banco().db), "leo@colegio", "senha-certa", monkeypatch)
+def test_base_sem_as_migrations_do_sas_nao_derruba_o_login_do_ari(monkeypatch):
+    resposta = _login(_SemTabelaSas(_banco().db), "leo@colegio", "senha-certa", monkeypatch)
     assert resposta["tipo"] == "coordenador"
 
 
-def test_base_sem_a_0084_nao_derruba_o_login_do_aluno():
-    assert [l["tipo"] for l in _lados_do_canvas(_SemA0084(_banco().db), "900")] == ["aluno_sas"]
+def test_base_sem_as_migrations_do_sas_responde_401_e_nao_500(monkeypatch):
+    with pytest.raises(HTTPException) as erro:
+        _login(_SemTabelaSas(_banco().db), "ju@escola", "senha-da-ju", monkeypatch)
+    assert erro.value.status_code == 401
 
 
 # ─── A escolha ──────────────────────────────────────────────────────────────
@@ -185,7 +238,7 @@ def test_escolher_o_ari_mantem_o_papel(monkeypatch):
 def test_a_auditoria_diz_por_onde_entrou(monkeypatch):
     banco, ficha = _ficha_do_leo(monkeypatch)
     escolher(banco, ficha, "coordenador_sas", ip="203.0.113.7")
-    (evento,) = [e for e in banco.db["evento_auditoria"].values() if e["acao"] == "login_ok"]
+    (evento,) = _eventos(banco, "login_ok")
     assert (evento["ator_tipo"], evento["ator_id"]) == ("coordenador_sas", "s-leo")
     assert evento["detalhe"]["via"] == "senha" and evento["detalhe"]["escolheu"] is True
 
@@ -220,6 +273,19 @@ def test_ficha_adulterada_vencida_ou_sessao_no_lugar_sao_recusadas(monkeypatch):
         assert erro.value.status_code == 401
 
 
+def test_a_escolha_de_aluno_vale_a_populacao_de_agora():
+    """Nenhuma porta oferece hoje o lado do aluno numa ficha, mas `escolher` é
+    a mesma regra de sessão para todo lado, e não pode abrir o tipo errado."""
+    banco = _banco()
+    ficha = ficha_de_escolha(
+        [lado("aluno", banco.db["aluno"]["a-duplo"]), lado("coordenador_sas", banco.db["usuario_coordenacao_sas"]["s-ju"])],
+        via="senha", nome="Duplo",
+    )["escolha"]
+    banco.db["aluno"]["a-duplo"]["populacao"] = "sas"
+    sessao = escolher(banco, ficha, "aluno", ip=None)
+    assert (sessao["tipo"], sessao["aluno_id"]) == ("aluno_sas", "a-duplo")
+
+
 def test_escolher_pela_camada_http(monkeypatch):
     from fastapi.testclient import TestClient
 
@@ -234,37 +300,19 @@ def test_escolher_pela_camada_http(monkeypatch):
     assert cliente.post("/auth/escolher", json={"escolha": "x", "tipo": "coordenador"}).status_code == 401
 
 
-# ─── A porta do Canvas ──────────────────────────────────────────────────────
+# ─── A porta do Canvas: só o aluno ──────────────────────────────────────────
 
 
-def test_canvas_abre_a_coordenacao_sas_pelo_canvas_user_id():
-    banco = _banco()
-    (lado,) = _lados_do_canvas(banco, "6145")
-    sessao = abrir_sessao(banco, lado, ip=None, via="canvas")
-    assert (sessao["tipo"], sessao["temFoto"]) == ("coordenador_sas", True)
-    assert _conteudo(sessao["access_token"])["sub"] == "s-ju"
+def test_canvas_abre_so_o_aluno():
+    assert [l["tipo"] for l in _lados_do_canvas(_banco(), "900")] == ["aluno_sas"]
+    assert [l["tipo"] for l in _lados_do_canvas(_banco(), "902")] == ["aluno"]
 
 
-def test_canvas_nunca_abre_a_coordenacao_do_ari_nem_para_quem_tem_as_duas():
+def test_canvas_nunca_abre_a_coordenacao():
     """O Leo tem conta do Ari de Sá com `canvas_user_id` 289 (a coluna antiga) e
-    conta SAS ligada a ela. Pelo Canvas 289 não abre NADA: o lado do Ari de Sá
-    é só pela senha, e a conta SAS dele não tem Canvas."""
+    conta SAS ligada a ela. Pelo Canvas 289 não abre NADA: a coordenação, dos
+    dois lados, é só pela senha."""
     assert _lados_do_canvas(_banco(), "289") == []
-
-
-def test_canvas_de_aluno_e_coordenacao_sas_oferece_os_dois():
-    lados = _lados_do_canvas(_banco(), "902")
-    assert [l["tipo"] for l in lados] == ["aluno", "coordenador_sas"]
-
-
-def test_ficha_do_canvas_troca_pelo_aluno_com_a_populacao_de_agora():
-    from app.sessoes import ficha_de_escolha
-
-    banco = _banco()
-    ficha = ficha_de_escolha(_lados_do_canvas(banco, "902"), via="canvas", nome="Duplo")["escolha"]
-    banco.db["aluno"]["a-duplo"]["populacao"] = "sas"
-    sessao = escolher(banco, ficha, "aluno", ip=None)
-    assert (sessao["tipo"], sessao["aluno_id"]) == ("aluno_sas", "a-duplo")
 
 
 # ─── scripts/criar_coordenador_sas.py ───────────────────────────────────────
@@ -279,68 +327,85 @@ def _banco_do_script() -> FakeCliente:
     })
 
 
-def test_script_cria_conta_pelo_canvas():
-    from scripts import criar_coordenador_sas as script
+@pytest.fixture
+def script(monkeypatch, tmp_path):
+    from scripts import criar_coordenador_sas
 
+    # A senha sorteada vai para um arquivo; aqui, para a pasta do teste.
+    monkeypatch.setenv("SAS_SAIDA_SENHA", str(tmp_path))
+    return criar_coordenador_sas
+
+
+def test_script_cria_conta_com_email_e_a_senha_dada(script):
     banco = _banco_do_script()
-    assert script.gravar(banco, nome="Ju", canvas_user_id="6145", ligar_a=None) == 0
+    assert script.gravar_por_email(banco, email=" Ju@Escola ", nome="Ju", senha="senha-da-ju-12") == 0
     (conta,) = banco.db["usuario_coordenacao_sas"].values()
-    assert (conta["nome"], conta["canvas_user_id"], conta["ativo"]) == ("Ju", "6145", True)
+    assert (conta["nome"], conta["email"], conta["ativo"]) == ("Ju", "ju@escola", True)
+    assert verificar_senha("senha-da-ju-12", conta["senha_hash"])
     assert "usuario_coordenacao_id" not in conta
-    # A conta nasce sem senha e sem e-mail: a 0084 os tirou.
-    assert "senha_hash" not in conta and "email" not in conta
 
 
-def test_script_liga_a_conta_do_ari_com_o_nome_de_la():
-    from scripts import criar_coordenador_sas as script
-
+def test_script_sorteia_a_senha_e_grava_no_arquivo(script, tmp_path):
     banco = _banco_do_script()
-    assert script.gravar(banco, nome=None, canvas_user_id=None, ligar_a="LEO@colegio ") == 0
+    assert script.gravar_por_email(banco, email="ju@escola", nome="Ju", senha=None) == 0
+    (conta,) = banco.db["usuario_coordenacao_sas"].values()
+    email, senha = (tmp_path / "senha-coord-sas-ju.txt").read_text().strip().split("\t")
+    assert email == "ju@escola" and verificar_senha(senha, conta["senha_hash"])
+
+
+def test_script_rodado_de_novo_troca_a_senha_da_mesma_conta(script):
+    banco = _banco_do_script()
+    script.gravar_por_email(banco, email="ju@escola", nome="Ju", senha="senha-antiga-12")
+    (id_antes,) = banco.db["usuario_coordenacao_sas"]
+    assert script.gravar_por_email(banco, email="ju@escola", nome=None, senha="senha-nova-1234") == 0
+    ((id_depois, conta),) = banco.db["usuario_coordenacao_sas"].items()
+    assert id_depois == id_antes and conta["nome"] == "Ju"
+    assert verificar_senha("senha-nova-1234", conta["senha_hash"])
+
+
+def test_script_liga_a_conta_do_ari_com_o_nome_de_la(script):
+    banco = _banco_do_script()
+    assert script.gravar_ligada(banco, ligar_a="LEO@colegio ", nome=None) == 0
     (conta,) = banco.db["usuario_coordenacao_sas"].values()
     assert (conta["nome"], conta["usuario_coordenacao_id"]) == ("Leo", "c-leo")
-
-
-def test_script_rodado_de_novo_atualiza_a_mesma_conta():
-    from scripts import criar_coordenador_sas as script
-
-    banco = _banco_do_script()
-    script.gravar(banco, nome=None, canvas_user_id=None, ligar_a="leo@colegio")
-    script.gravar(banco, nome=None, canvas_user_id="289", ligar_a="leo@colegio")
-    (conta,) = banco.db["usuario_coordenacao_sas"].values()
-    assert (conta["canvas_user_id"], conta["usuario_coordenacao_id"]) == ("289", "c-leo")
+    assert "senha_hash" not in conta and "email" not in conta
 
 
 @pytest.mark.parametrize(
     ("kw", "motivo"),
     [
-        ({"nome": "X", "canvas_user_id": None, "ligar_a": None}, "sem porta"),
-        ({"nome": "X", "canvas_user_id": "abc", "ligar_a": None}, "canvas não numérico"),
-        ({"nome": None, "canvas_user_id": None, "ligar_a": "ninguem@lugar"}, "não é do Ari"),
-        ({"nome": None, "canvas_user_id": "6145", "ligar_a": None}, "conta nova sem nome"),
+        ({"email": "leo@colegio", "nome": "Leo", "senha": "senha-boa-1234"}, "e-mail do Ari de Sá"),
+        ({"email": "ju@escola", "nome": None, "senha": "senha-boa-1234"}, "conta nova sem nome"),
+        ({"email": "ju@escola", "nome": "Ju", "senha": "curta"}, "senha curta"),
+        ({"email": "sem-arroba", "nome": "Ju", "senha": "senha-boa-1234"}, "não é e-mail"),
     ],
 )
-def test_script_recusa(kw, motivo):
-    from scripts import criar_coordenador_sas as script
-
+def test_script_recusa(script, kw, motivo):
     banco = _banco_do_script()
-    assert script.gravar(banco, **kw) == 1, motivo
+    assert script.gravar_por_email(banco, **kw) == 1, motivo
     assert banco.db["usuario_coordenacao_sas"] == {}
 
 
-def test_script_nao_junta_duas_contas():
-    from scripts import criar_coordenador_sas as script
-
+def test_script_recusa_ligar_a_quem_nao_e_do_ari(script):
     banco = _banco_do_script()
-    script.gravar(banco, nome="Ju", canvas_user_id="6145", ligar_a=None)
-    script.gravar(banco, nome=None, canvas_user_id=None, ligar_a="leo@colegio")
-    assert script.gravar(banco, nome=None, canvas_user_id="6145", ligar_a="leo@colegio") == 1
+    assert script.gravar_ligada(banco, ligar_a="ninguem@lugar", nome=None) == 1
+    assert banco.db["usuario_coordenacao_sas"] == {}
 
 
-def test_script_desativa():
-    from scripts import criar_coordenador_sas as script
-
+def test_script_desativa(script):
     banco = _banco_do_script()
-    script.gravar(banco, nome="Ju", canvas_user_id="6145", ligar_a=None)
-    assert script.gravar(banco, nome=None, canvas_user_id="6145", ligar_a=None, desativar=True) == 0
+    script.gravar_por_email(banco, email="ju@escola", nome="Ju", senha="senha-da-ju-12")
+    assert script.gravar_por_email(banco, email="ju@escola", nome=None, senha=None, desativar=True) == 0
     (conta,) = banco.db["usuario_coordenacao_sas"].values()
     assert conta["ativo"] is False
+
+
+def test_script_do_ari_recusa_email_da_coordenacao_sas(monkeypatch, tmp_path):
+    """O login acha o Ari de Sá primeiro: a conta nova tomaria a porta da SAS."""
+    from scripts import criar_coordenador
+
+    monkeypatch.setenv("SAS_SAIDA_SENHA", str(tmp_path))
+    banco = _banco_do_script()
+    banco.db["usuario_coordenacao_sas"]["s-ju"] = {"id": "s-ju", "email": "ju@escola"}
+    assert criar_coordenador._gravar(banco, "ju@escola", "Ju", "senha-boa-1234", False, None) == 1
+    assert len(banco.db["usuario_coordenacao"]) == 1

@@ -83,16 +83,16 @@ pelo token, de propósito.
 - **Coordenador**: e-mail + senha na tabela `usuario_coordenacao` (0021). A
   credencial de env não é mais lida pelo login; contas nascem pelo painel
   `/administracao` ou por `scripts/criar_coordenador.py`.
-- **Canvas (aluno e coordenação SAS)**: OAuth2 por redirect, `routes/auth_canvas.py`.
+- **Canvas (só aluno)**: OAuth2 por redirect, `routes/auth_canvas.py`.
   O Canvas diz *quem é*; o banco decide *quem entra* — identidade sem linha em
-  `aluno`/`usuario_coordenacao_sas` é recusada. A coordenação do Ari de Sá
-  NUNCA entra por aqui (docs/35 §11.6). Precisa de `CANVAS_CLIENT_ID` /
+  `aluno` é recusada. A coordenação, do Ari de Sá e da SAS, NUNCA entra por
+  aqui (docs/35 §11.6, docs/47 §10). Precisa de `CANVAS_CLIENT_ID` /
   `CANVAS_CLIENT_SECRET` (Developer Key, OUTRA credencial que não o token).
 - **Alunos SAS e coordenação SAS** (docs/47): a segunda população, com tipos
   próprios — `aluno_sas` (pelo Canvas; o tipo sai de `aluno.populacao`, 0083) e
-  `coordenador_sas` (sem senha desde a 0084: pelo Canvas, com
-  `usuario_coordenacao_sas.canvas_user_id`, ou pela senha do Ari de Sá quando a
-  conta é ligada a uma de lá). Toda rota
+  `coordenador_sas` (e-mail + senha em `usuario_coordenacao_sas`, 0085, pela
+  mesma `/auth/login`, que procura lá quando o e-mail não é do Ari de Sá; ou
+  pela senha do Ari de Sá quando a conta é ligada a uma de lá). Toda rota
   antiga os recusa pelo tipo; o que abre é o **catálogo de capacidades**
   (`app/capacidades.py`, espelhado em `web/src/dominio/capacidades.ts` e
   conferido por `tests/test_capacidades.py`): rota da aba Estudar usa
@@ -102,10 +102,9 @@ pelo token, de propósito.
   `scripts/carregar_alunos_sas.py` (chave `canvas_user_id`; a matrícula é
   `sas-canvas-<id>`, porque o SIS id desses alunos é o CPF) e
   `scripts/criar_coordenador_sas.py` — docs/47 §8.8 e §10.5.
-- **Quem tem mais de um lado escolhe** (docs/47 §10): a porta que acha dois
-  lados (senha: Ari + SAS ligada; Canvas: aluno + coordenação SAS) devolve uma
-  FICHA (`tipo: "escolha"`, 10 min), e só `POST /auth/escolher` a troca por
-  sessão, relendo a conta. Toda sessão nasce de `sessoes.abrir_sessao` — porta
+- **Quem tem mais de um lado escolhe** (docs/47 §10): a senha que acha dois
+  lados (Ari + conta SAS ligada) devolve uma FICHA (`tipo: "escolha"`, 10
+  min), e só `POST /auth/escolher` a troca por sessão, relendo a conta. Toda sessão nasce de `sessoes.abrir_sessao` — porta
   nova não monta token na mão. A ficha não abre rota nenhuma porque
   `get_current_user` recusa tipo fora de `TIPOS_DE_SESSAO`: ⚠️ não ponha
   `"escolha"` lá.
