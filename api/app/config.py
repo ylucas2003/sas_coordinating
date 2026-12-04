@@ -36,6 +36,14 @@ class Settings(BaseSettings):
     # local. Precisa ser o host que o browser enxerga, não o do container.
     api_base_url: str = "http://localhost:8000"
 
+    # Endereço público do SITE (sem /api), para os links que vão por e-mail e
+    # abrem uma TELA — hoje, o "Criar senha nova" do esqueci (docs/48 §5.5).
+    # Separado da API_BASE_URL porque em produção ela é `…/api`, e derivar o site
+    # cortando o sufixo quebra no dia em que o caminho mudar. O default é o
+    # front do compose de desenvolvimento; em produção, `_validar_configuracao`
+    # exige https e recusa localhost.
+    url_do_site: str = "http://localhost:8080"
+
     storage_bucket: str = "sas-uploads"
 
     cors_allow_origins: str = "http://localhost:5173"

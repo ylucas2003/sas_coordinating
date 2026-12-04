@@ -60,6 +60,43 @@ export const login = (corpo: { tipo: string; usuario: string; senha: string }) =
 export const escolherLado = (escolha: string, tipo: string) =>
   post<RespostaAutenticacao>('/auth/escolher', { escolha, tipo });
 
+// ─── A senha da própria conta (docs/48) ──────────────────────────────────
+//
+// Duas famílias, e o prefixo as separa de propósito. `/conta/senha` é de quem
+// JÁ ESTÁ logado: fora de `/auth/`, para um 401 ali ser tratado como sessão
+// encerrada (`http.ts::seNaoAutorizado`) — a senha atual errada é 400, nunca
+// 401. As de `/auth/esqueci` e `/auth/redefinir` são de quem não entrou, e não
+// leem sessão nenhuma.
+
+/** A conta cuja senha a sessão troca (docs/48 §2). `senhaDoAriDeSa`: a sessão é
+    da coordenação SAS LIGADA, e a senha é a da conta do Ari de Sá, que vale para
+    os dois lados. O e-mail vai no campo escondido do gerenciador de senhas. */
+export interface ContaDaSenha {
+  email: string;
+  senhaDoAriDeSa: boolean;
+}
+export const contaDaSenha = () => get<ContaDaSenha>('/conta/senha');
+
+/** Troca a senha e devolve um token NOVO, com os mesmos claims e o mesmo fim:
+    as outras sessões da conta caem, e esta continua (docs/48 §3.2 e §4.1). */
+export const trocarMinhaSenha = (corpo: { senha_atual: string; senha_nova: string }) =>
+  post<{ access_token: string; token_type: string }>('/conta/senha', corpo);
+
+/** "Esqueci minha senha": 202 SEMPRE, exista ou não a conta (docs/48 §5.4). */
+export const pedirNovaSenha = (email: string) =>
+  post<{ enviado: boolean }>('/auth/esqueci', { email });
+
+/** O link ainda vale? Pergunta antes de mostrar o campo, e não gasta nada. */
+export const situacaoDaFicha = (ficha: string) =>
+  post<{ valida: boolean; email: string | null }>('/auth/esqueci/situacao', { ficha });
+
+/** Grava a senha nova pelo link (`ficha`) ou pelo código do e-mail. */
+export type PedidoDeRedefinicao =
+  | { ficha: string; senha_nova: string }
+  | { email: string; codigo: string; senha_nova: string };
+export const redefinirSenha = (corpo: PedidoDeRedefinicao) =>
+  post<{ ok: boolean }>('/auth/redefinir', corpo);
+
 // `primeiroAcesso` SAIU em 04/09 (docs/35 §11.5), com a rota
 // `POST /auth/primeiro-acesso` que ela chamava: o aluno entra só pelo Canvas e
 // não há senha de aluno para criar. Ver `routes/auth.py` para a lápide do lado

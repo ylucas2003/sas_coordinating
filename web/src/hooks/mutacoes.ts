@@ -9,6 +9,7 @@ import type { QueryClient } from '@tanstack/react-query';
 import * as api from '../servicos/api';
 import type { CorpoAgendamento } from '../servicos/api';
 import type { PapelCoordenacao } from '../tipos/dominio';
+import * as sessao from '../servicos/sessao';
 import { chaves } from './consultas';
 
 /**
@@ -158,6 +159,20 @@ export function useRedefinirSenhaCoordenador() {
     mutationFn: ({ id, senha }: { id: string; senha: string | null }) =>
       api.redefinirSenhaCoordenador(id, senha),
     onSuccess: () => invalidarAdministracao(queryClient),
+  });
+}
+
+/**
+ * Troca a senha da PRÓPRIA conta (docs/48 §4.1) e grava o token novo que volta.
+ *
+ * O token novo não é detalhe: a troca carimba a conta, e o carimbo derruba todo
+ * token emitido antes dele — inclusive o desta aba, se ela não o substituir.
+ * Não invalida cache: nenhum dado da tela muda com a senha.
+ */
+export function useTrocarMinhaSenha() {
+  return useMutation({
+    mutationFn: (corpo: { senha_atual: string; senha_nova: string }) => api.trocarMinhaSenha(corpo),
+    onSuccess: (resposta) => sessao.trocarToken(resposta.access_token),
   });
 }
 

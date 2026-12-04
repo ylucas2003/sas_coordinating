@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 
 import { ehRespostaDeEscolha, escolhaDaResposta } from '../../dominio/escolhaDeLado';
 import type { RespostaDeEscolha } from '../../dominio/escolhaDeLado';
+import { avisoDoEstado } from '../../dominio/senhaNova';
 import { destinoInterno } from '../../dominio/voltaDoLogin';
 import * as api from '../../servicos/api';
 import * as escolhaPendente from '../../servicos/escolhaPendente';
@@ -89,7 +90,11 @@ export function Login() {
   // aqui: desde 26/10 ele é página pública, aprovada por código no e-mail da IA
   // (`telas/ConectarIa`).
   const destino = destinoInterno(params.get('proximo'));
-  const [modo, setModo] = useState<Modo>('aluno');
+  // Quem acabou de criar a senha nova pelo "esqueci" (docs/48 §5) volta para cá
+  // com o aviso no `state` da navegação, e a porta abre na coordenação: é a
+  // única que tem senha para usar.
+  const aviso = avisoDoEstado(useLocation().state);
+  const [modo, setModo] = useState<Modo>(aviso ? 'coordenador' : 'aluno');
 
   function entrar(dados: api.RespostaAutenticacao | RespostaDeEscolha) {
     if (ehRespostaDeEscolha(dados)) {
@@ -112,15 +117,18 @@ export function Login() {
       avisoCanvas={avisoCanvas}
       onTrocarModo={setModo}
       formulario={(
+        <>
+        {aviso && <p className="porta__aviso" role="status">{aviso}</p>}
         <FormularioSenha
           tipo="coordenador"
           onEntrar={entrar}
           exemploEmail="nome@aridesa.com.br"
-          /* Não há "primeiro acesso" nem "esqueci a senha": a senha da
-             coordenação é redefinida pelo administrador, em
-             /administracao/contas, e entregue pelo canal do colégio
-             (docs/35 §11.7). */
-          ajuda="Esqueceu a senha? Peça ao administrador do SAS para redefinir."
+          /* O "esqueci a senha" existe desde 04/12/2026 (docs/48 §5), para a
+             coordenação do Ari de Sá e do SAS: um link e um código vão ao
+             e-mail da conta. Até lá a senha só era redefinida pelo
+             administrador, em /administracao/contas — que continua, para quem
+             perdeu acesso ao próprio e-mail. O aluno segue sem senha no SAS. */
+          ajuda={<Link className="porta__link" to="/login/esqueci">Esqueci minha senha</Link>}
           aposErro={(
             /* DUAS PORTAS, e elas são diferentes: a coordenação entra por
                e-mail e senha; o aluno entra SÓ pelo Canvas. Quem errar de
@@ -132,6 +140,7 @@ export function Login() {
             </button>
           )}
         />
+        </>
       )}
     />
   );

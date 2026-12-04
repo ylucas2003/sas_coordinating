@@ -130,7 +130,9 @@ def _gravar(
         cliente.table("usuario_coordenacao").update({"ativo": False}).eq(
             "id", existente[0]["id"]
         ).execute()
-        print(f"{email} desativado. Os tokens já emitidos continuam valendo até expirar (8h).")
+        # A sessão cai na próxima requisição depois que o cache da API vencer
+        # (até 60 s): o guard relê `ativo` desde a 0086 (docs/48 §3.2).
+        print(f"{email} desativado. As sessões abertas caem em até 1 minuto.")
         return 0
 
     if not existente and _e_da_coordenacao_sas(cliente, email):
@@ -157,7 +159,11 @@ def _gravar(
         # apareceria só quando a pessoa clicasse em algo e levasse 403.
         if papel is not None:
             dados["papel"] = papel
-        cliente.table("usuario_coordenacao").update(dados).eq("id", existente[0]["id"]).execute()
+        # Com geração nova: senha nova encerra as sessões abertas da conta e da
+        # conta SAS ligada a ela, como em toda troca (app/senha_da_conta.py).
+        from app.senha_da_conta import TABELA_DO_ARI, trocar_geracao
+
+        trocar_geracao(cliente, TABELA_DO_ARI, existente[0]["id"], dados)
         acao = "atualizado"
         papel_final = papel or existente[0].get("papel") or "coordenador"
     else:

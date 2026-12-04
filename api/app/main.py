@@ -40,11 +40,13 @@ from .routes import (
     cantina,
     captacao,
     ciclos,
+    conta,
     coordenacao_sas,
     criterios,
     dimensoes,
     disparos,
     email_eventos,
+    esqueci_senha,
     foto_perfil,
     horario_estudos,
     mcp_emails_ia,
@@ -118,6 +120,14 @@ def _validar_configuracao(settings) -> None:
     if any("localhost" in origem for origem in settings.cors_origins_list):
         problemas.append("CORS_ALLOW_ORIGINS contém localhost")
 
+    # O botão do "esqueci minha senha" aponta para cá (docs/48 §5.5). Com o
+    # default de dev, o e-mail mandaria a coordenação para a máquina dela.
+    if not settings.url_do_site.startswith("https://") or "localhost" in settings.url_do_site:
+        problemas.append(
+            "URL_DO_SITE precisa ser https e não localhost — é o link do e-mail de "
+            "senha nova (ex.: https://portalsas.online)"
+        )
+
     # Vazia é "push desligado", e passa. Preenchida e ilegível é erro de deploy:
     # subir com ela faria o botão "Ativar avisos" aparecer e falhar para todo
     # mundo (docs/45 §5.1).
@@ -181,6 +191,8 @@ def create_app() -> FastAPI:
     )
 
     app.include_router(auth.router)
+    app.include_router(esqueci_senha.router)
+    app.include_router(conta.router)
     app.include_router(auth_canvas.router)
     app.include_router(me.router)
     app.include_router(foto_perfil.router)

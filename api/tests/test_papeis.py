@@ -525,6 +525,12 @@ def _logar(monkeypatch, cliente: _ClienteFake, email: str) -> dict:
 # O que `_buscar_conta` pede em cada tentativa, na ordem.
 SELECT_COM_PAPEL = "id, nome, senha_hash, ativo, foto_perfil_storage, papel"
 SELECT_SEM_PAPEL = "id, nome, senha_hash, ativo, foto_perfil_storage"
+# E, depois da senha conferida, a geração da sessão que nasce (docs/48 §3,
+# `sessoes.abrir_sessao`). Sem fallback para base sem a 0086, ao contrário do
+# `papel`: o guard lê a mesma coluna em TODA requisição da coordenação, então
+# uma API nova numa base velha não teria login que servisse — e o deploy.sh
+# aplica a migration antes de subir a API, e para se ela estiver pendente.
+SELECT_DA_GERACAO = "ativo, geracao_da_sessao"
 
 
 def test_login_le_o_papel_quando_a_coluna_existe(monkeypatch):
@@ -532,7 +538,7 @@ def test_login_le_o_papel_quando_a_coluna_existe(monkeypatch):
     resposta = _logar(monkeypatch, cliente, "chefe@ari.com")
     assert resposta["papel"] == "administrador"
     # Só o SELECT normal: o fallback não pode virar o caminho de todo dia.
-    assert cliente.selects == [SELECT_COM_PAPEL]
+    assert cliente.selects == [SELECT_COM_PAPEL, SELECT_DA_GERACAO]
 
 
 def test_login_sobrevive_a_base_sem_a_coluna_papel(monkeypatch):
@@ -545,7 +551,7 @@ def test_login_sobrevive_a_base_sem_a_coluna_papel(monkeypatch):
     # Entra, e entra no papel MENOS poderoso — sem a coluna ninguém é admin.
     assert resposta["papel"] == "coordenador"
     # Tentou com `papel`, levou 42703, refez sem.
-    assert cliente.selects == [SELECT_COM_PAPEL, SELECT_SEM_PAPEL]
+    assert cliente.selects == [SELECT_COM_PAPEL, SELECT_SEM_PAPEL, SELECT_DA_GERACAO]
 
 
 def test_erro_do_postgrest_que_nao_e_coluna_ausente_continua_subindo(monkeypatch):

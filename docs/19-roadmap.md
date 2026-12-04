@@ -882,6 +882,29 @@ reescrever o histórico de um repositório já empurrado é decisão do dono.
 > precisa de autorização; combinar com o Leo, que hoje sobe o mesmo SIS Import à
 > mão; e o deploy.
 
+### 🔨 Senha da coordenação · trocar a própria e recuperar por e-mail *(04/12, implementado, fora de produção)* — [48](48-plano-senha-e-recuperacao.md)
+
+> **Fases 0, 1 e 2 implementadas, no PR #139, fora de produção.** Para
+> coordenador e administrador do Ari de Sá e para a coordenação SAS; a cantina
+> ficou de fora por enquanto, e a fase 3 (convite) não foi decidida.
+>
+> - **0** — trocar a senha (ou desativar a conta) derruba as outras sessões:
+>   **geração da sessão** na conta (migration 0086) e claim `ger` no token.
+>   Começou como carimbo de horário; a stack descartável mostrou que um token
+>   do mesmo segundo sobrevivia (48 §3.2).
+> - **1** — chave no rodapé dos dois rails, `POST /conta/senha`; quem troca
+>   continua dentro com um token reemitido.
+> - **2** — "Esqueci minha senha" na porta, link **e** código de 6 dígitos no
+>   mesmo e-mail (`/auth/esqueci`, `/auth/redefinir`), e-mail em HTML sem
+>   asset de fora.
+>
+> Provado em testes (3654 + 1140), num roteiro de 35 conferências numa stack
+> descartável e no browser (48 §9.1). **Antes do deploy** (48 §8):
+> `URL_DO_SITE=https://portalsas.online` no `.env` de produção (sem ela a API
+> não sobe), configuration set do SES sem rastreio de abertura e clique, e
+> `COORDENADOR_EMAIL` conferido (é o Reply-To). Falta provar um e-mail de
+> verdade chegando no Ari de Sá e no iCloud.
+
 ---
 
 ## 3.9 · A área do aluno · front escrito, backend pendente *(30/08)*

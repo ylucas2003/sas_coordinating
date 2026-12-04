@@ -758,3 +758,15 @@
     font-variant-numeric: tabular-nums;
   }
 }
+
+/* ─── "Trocar senha" no rodapé do rail (docs/48 §4.2) ───────────────────────
+   O botão reaproveita `.rail__sair` — a mesma peça de 36px, como o sino dos
+   avisos. No celular ele some pelo mesmo motivo do sino (avisos.css): abaixo de
+   760px o rail vira barra inferior e a conta encolhe para o Sair só, e a
+   coordenação usa o notebook (docs/20 §1). Depois da regra-base, porque `@media`
+   não acrescenta especificidade (web/CLAUDE.md). */
+@media screen and (max-width: 760px) {
+  .rail__chave {
+    display: none;
+  }
+}

@@ -544,7 +544,8 @@ class TestGuardaDeSubida:
 
         return Settings(
             app_env="production", jwt_secret_key="x" * 40, coordenador_senha="forte-o-bastante",
-            scheduler_secret="s", cors_allow_origins="https://portalsas.online", **push,
+            scheduler_secret="s", cors_allow_origins="https://portalsas.online",
+            url_do_site="https://portalsas.online", **push,
         )
 
     def test_chave_vazia_sobe(self):
