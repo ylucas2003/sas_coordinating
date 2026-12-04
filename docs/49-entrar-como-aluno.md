@@ -204,3 +204,12 @@ fictícios (três contas de coordenação, quatro alunos do Ari de Sá, um deles
 - **O aluno SAS tem reserva de barra inferior sem ter barra** (`.alu-corpo`); a
   visualização soma a dela por cima. Sobra espaço no fim da página, sem esconder
   nada.
+- **A geração de sessão do docs/48 (PR #139) não alcança a visualização.** Ela
+  confere só token de coordenação, e o da visualização é de aluno: depois dos
+  dois PRs, trocar a senha ou desativar a conta da coordenação não encerra uma
+  visualização já aberta, que segue até o fim da hora. O conserto, quando os
+  dois estiverem no `main`: `abrir_visualizacao` leva o `ger` da conta na
+  reivindicação `visualizacao`, e o `get_current_user` passa essa reivindicação
+  por `sessoes_validas.conferir`. Os dois PRs tocam também `main.py`,
+  `sessoes.py`, `sessao.ts`, `campo.css` e o docs/19: o segundo a entrar precisa
+  de rebase.
