@@ -2,12 +2,12 @@
 
 > **Estado em 04/12/2026:** a fundação está **em produção desde 02/12** (PR #132, merge
 > `fb4474e`, migration 0083), e **os 283 alunos SAS estão em produção desde 04/12** (PR
-> #134, §8.8): 130 na Turma 1 e 153 na Turma 2, ao lado dos 2.202 do Ari de Sá. **Ainda não
-> há conta da coordenação SAS**: em 04/12 o pedido mudou para a coordenação SAS entrar pelo
-> Canvas, e o Leonardo, que é coordenador dos dois lados, escolher o lado ao entrar (§10).
-> Isso está no branch `feat/coordenacao-sas-pelo-canvas`, com a migration 0084, e fora de
-> produção; as contas da Juliana e do Leonardo são criadas depois do deploy dele (§10.5).
-> Para quem já usa a plataforma, nada mudou. As
+> #134, §8.8): 130 na Turma 1 e 153 na Turma 2, ao lado dos 2.202 do Ari de Sá. **A
+> coordenação SAS entra pelo Canvas, e o Leonardo, que é coordenador dos dois lados,
+> escolhe o lado ao entrar, em produção desde 04/12** (PR #135, migration 0084, §10).
+> As duas contas da coordenação SAS existem: a da Juliana (Canvas) e a do Leonardo
+> (ligada à conta dele do Ari de Sá). Nenhuma das duas entrou ainda. Para quem só tem um
+> lado, nada mudou. As
 > decisões ficam no §1. A regra de não mostrar mock está no §4, as telas no §5, o que
 > falta perguntar no §6 e o registro do que foi dito no §7. O que o código faz está no
 > §8, a arquitetura para ligar uma função de um lado no outro no §9, e a porta da
@@ -479,7 +479,8 @@ Tudo o que o usuário disser sobre o assunto, na ordem em que foi dito.
 ## 8 · O que o código faz
 
 PR #132, em produção desde 02/12/2026 (§8.7). A carga dos alunos (§8.8) é o PR #134, em
-produção desde 04/12. A porta da coordenação SAS mudou em 04/12 e está no §10.
+produção desde 04/12. A porta da coordenação SAS mudou em 04/12 (PR #135, em produção
+desde 04/12) e está no §10.
 
 ### 8.1 · Banco (migration 0083)
 
@@ -729,8 +730,7 @@ blocos"). Fica para uma etapa própria.
 
 ## 10 · A porta da coordenação SAS: Canvas e escolha de lado (04/12/2026)
 
-Branch `feat/coordenacao-sas-pelo-canvas`, migration 0084. **Fora de produção** até o
-deploy dele.
+PR #135, migration 0084. **Em produção desde 04/12/2026** (§10.8).
 
 ### 10.1 · O pedido
 
@@ -809,9 +809,9 @@ python -m scripts.criar_coordenador_sas --canvas-user-id 6145 --desativar
   falta.
 - `--listar` mostra o e-mail do Ari de Sá mascarado.
 
-**Depois do deploy:** a da Juliana (Canvas 6145) e a do Leonardo (ligada a
-`leonardobruno@aridesa.com.br`). Ninguém mais foi citado. Conferido em produção em 04/12,
-só com leitura: a conta do Ari de Sá dele é esse e-mail, ativa, administrador, com nome
+**Criadas em 04/12, depois do deploy:** a da Juliana (Canvas 6145) e a do Leonardo (ligada
+a `leonardobruno@aridesa.com.br`). Ninguém mais foi citado. Conferido em produção antes, só
+com leitura: a conta do Ari de Sá dele é esse e-mail, ativa, administrador, com nome
 "Leonardo Bruno", que é o nome que a conta SAS herda e o "Olá" da escolha usa. (O docs/35
 §0.4 diz que em produção o e-mail era `.com` e o nome "Coordenação ITM": já não é.)
 
@@ -852,3 +852,20 @@ só com leitura: a conta do Ari de Sá dele é esse e-mail, ativa, administrador
   da coordenação apontava para o link do Canvas mesmo quando ele não aparece.
 - **Não verificado:** o Canvas de verdade (a ficha foi assinada na mão, com a chave da
   stack) e o tema escuro.
+
+### 10.8 · O deploy (04/12/2026)
+
+- `./infra/vps/deploy.sh --migrar` de um clone limpo no merge `ebb3746`, com os portões
+  verdes. O ensaio do rsync bateu com o PR: 9 arquivos novos, 21 alterados, nada apagado.
+  Antes, `usuario_coordenacao_sas` tinha 0 contas, que é a condição da 0084.
+- Provado em produção: `0084_coordenacao_sas_pelo_canvas` aplicada e o PostgREST
+  reiniciado; `email` não existe mais na tabela; `POST /api/auth/escolher` passou de 404
+  para 422 sem corpo e 401 "A escolha expirou" com ficha inválida; a tela de escolha está
+  no bundle; o smoke test inteiro verde.
+- Contas criadas pelo script (§10.5). Conferido só com leitura, pelas mesmas funções do
+  login: o Canvas 6145 acha só `coordenador_sas` (não há aluno com esse Canvas, então a
+  Juliana entra direto, sem escolha), e a conta do Leonardo no Ari de Sá acha a conta SAS
+  ligada (então a senha dele leva à escolha).
+- **Não exercitado autenticado em produção:** nem a Juliana nem o Leonardo entraram ainda,
+  e não há senha de teste. O primeiro login de cada um é a prova de ponta a ponta: o
+  `ultimo_login_em` aparece no `--listar`.
