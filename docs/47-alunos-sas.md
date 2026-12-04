@@ -873,4 +873,13 @@ para 422; a conta do Leonardo achava a conta SAS ligada.
     conta ligada recebe a ficha; a conta só do Ari de Sá entra direto;
   - **browser**: pela aba "Sou da coordenação", a conta SAS cai no casco SAS, e a ligada em
     "Para onde você quer ir?" com "Ari de Sá" e "SAS".
-- O deploy e a conta da Juliana em produção entram aqui quando acontecerem.
+- **Deploy, 04/12** (PR #137, merge `8cfe4e1`, `--migrar`, de um clone limpo): o ensaio do
+  rsync bateu com o PR (2 novos, 16 alterados, nada apagado). Antes, `--listar` mostrou que
+  nenhuma das duas contas tinha entrado. `0085_coordenacao_sas_por_senha` aplicada, o
+  PostgREST reiniciado, smoke test verde.
+- **A conta da Juliana**, criada depois do deploy com a senha pelo stdin. A 0085 tinha
+  apagado a conta dela pelo Canvas. Conferido só com leitura, pelas funções do login: o
+  e-mail não é de conta do Ari de Sá, a conta SAS é achada, está ativa e a senha confere.
+  A do Leonardo continua ligada.
+- **Não exercitado em produção:** nenhum dos dois entrou ainda. O primeiro login de cada
+  um é a prova de ponta a ponta (`ultimo_login_em` no `--listar`).
