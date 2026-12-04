@@ -30,8 +30,10 @@ interface Props {
       coordenação manda quem errou de porta para a certa; a da cantina não tem
       para onde mandar ninguém, e por isso o campo é opcional. */
   aposErro?: ReactNode;
-  /** A linha quieta abaixo do botão: quem procurar quando a senha se perde. */
-  ajuda: string;
+  /** A linha quieta abaixo do botão: o que fazer quando a senha se perde. Na
+      coordenação é o link do "esqueci" (docs/48); na cantina, o texto de
+      sempre — o "esqueci" não é dela. */
+  ajuda: ReactNode;
   /** Preenche o `placeholder` do e-mail com um exemplo do domínio certo. */
   exemploEmail: string;
 }

@@ -74,7 +74,7 @@ export function useEscolhaDeSenha(): [EscolhaDeSenha, React.ReactNode] {
       {definir && (
         <div className="senha-escolha__campo">
           <input
-            className="input"
+            className="dialog__input"
             type={visivel ? 'text' : 'password'}
             value={texto}
             autoComplete="new-password"
@@ -86,7 +86,7 @@ export function useEscolhaDeSenha(): [EscolhaDeSenha, React.ReactNode] {
               login (`Login/FormularioSenha.tsx`), e trocar o desenho aqui
               faria a mesma ação ter duas caras no mesmo produto. */}
           <button
-            type="button" className="btn btn--fino"
+            type="button" className="btn btn--ghost senha-escolha__ver"
             onClick={() => setVisivel((v) => !v)}
           >
             {visivel ? 'Ocultar' : 'Mostrar'}

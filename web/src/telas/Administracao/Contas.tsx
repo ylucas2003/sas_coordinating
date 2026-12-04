@@ -377,7 +377,7 @@ function DialogoNovaSenha({
   return (
     <Dialogo
       titulo={`Nova senha · ${nome}`}
-      subtitulo="A senha atual não pode ser mostrada — ela é guardada como hash. A que você definir aqui passa a valer na hora."
+      subtitulo="A senha atual não pode ser mostrada — ela é guardada como hash. A que você definir aqui passa a valer na hora, e as sessões abertas da pessoa são encerradas."
       onFechar={onFechar}
       rodape={(
         <>

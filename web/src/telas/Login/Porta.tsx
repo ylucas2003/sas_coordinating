@@ -46,7 +46,8 @@ import capaDoAluno from '../../../assets/porta-aluno-ita.webp';
 // só pelo Canvas, com a conta que ele já usa nas aulas — não existe mais senha
 // de aluno no SAS para digitar, criar ou redefinir. O formulário que existe
 // aqui é o da COORDENAÇÃO, e entra como slot: a porta é só o casco e não
-// conhece a sessão nem a API.
+// conhece a sessão nem a API. O "esqueci minha senha" que voltou em 04/12/2026
+// (docs/48) é da coordenação, não do aluno: o aluno continua sem senha no SAS.
 //
 // O painel do aluno tem de PARECER UMA PORTA, e não o resto de uma tela que
 // tinha mais coisa. É por isso que ele não é só um botão solto: diz de qual
@@ -81,8 +82,13 @@ import capaDoAluno from '../../../assets/porta-aluno-ita.webp';
  * 'escolha' (04/12/2026, docs/47 §10) não é porta: é o último passo de entrar
  * para quem é de mais de um lado (`EscolherLado.tsx`). Usa a mesma capa e o
  * mesmo painel, sem travessia — a pessoa já disse quem é.
+ *
+ * 'esqueci' e 'redefinir' (docs/48 §5) também não são portas: são o caminho de
+ * volta de quem perdeu a senha da coordenação — pedir o link e o código, e
+ * gravar a senha nova pelo link. Mesma capa, sem travessia: quem chega aqui já
+ * escolheu a porta da coordenação.
  */
-export type Modo = 'aluno' | 'coordenador' | 'cantina' | 'escolha';
+export type Modo = 'aluno' | 'coordenador' | 'cantina' | 'escolha' | 'esqueci' | 'redefinir';
 
 interface Props {
   modo: Modo;
@@ -123,6 +129,19 @@ const TEXTO_DO_PAINEL: Record<Modo, { titulo: string; ajuda: ReactNode }> = {
   escolha: {
     titulo: 'Para onde você quer ir?',
     ajuda: 'Sua conta abre mais de um lugar. Para trocar depois, saia e entre de novo.',
+  },
+  esqueci: {
+    titulo: 'Esqueci minha senha',
+    ajuda: (
+      <>
+        Para a coordenação do Ari de Sá e do SAS. Mandamos um <b>link e um código</b> para o
+        e-mail da sua conta — use o que for mais fácil.
+      </>
+    ),
+  },
+  redefinir: {
+    titulo: 'Criar senha nova',
+    ajuda: 'A senha nova passa a valer na hora, e as sessões abertas em outros aparelhos são encerradas.',
   },
   cantina: {
     titulo: 'Entrar na cantina',

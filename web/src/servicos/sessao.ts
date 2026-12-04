@@ -108,6 +108,20 @@ export function iniciar(dados: RespostaAutenticacao): void {
   if (dados.cantina) sessionStorage.setItem(CHAVES.cantina, dados.cantina);
 }
 
+/**
+ * Troca SÓ o token da sessão aberta — depois de trocar a própria senha
+ * (docs/48 §4.1).
+ *
+ * A troca carimba a conta, e o carimbo derruba todo token emitido antes dele:
+ * sem gravar o novo, quem acabou de trocar a senha seria deslogado na
+ * requisição seguinte. Tipo, papel, nome e foto não mudam — o servidor devolve
+ * os mesmos claims —, e por isso não passam por `iniciar()`.
+ */
+export function trocarToken(novo: string): void {
+  if (!autenticado()) return;
+  sessionStorage.setItem(CHAVES.token, novo);
+}
+
 export function encerrar(): void {
   sessionStorage.clear();
 }
