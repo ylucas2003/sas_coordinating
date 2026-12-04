@@ -27,6 +27,7 @@ from fastapi.security import HTTPAuthorizationCredentials
 from jose import jwt
 from postgrest.exceptions import APIError
 
+from app import sessoes_validas
 from app.auth import ALGORITHM, criar_token, get_current_user, hash_senha, verificar_senha
 from app.routes import auth as rotas_auth
 from app.routes.auth_canvas import _lados_do_canvas
@@ -291,8 +292,10 @@ def test_escolher_pela_camada_http(monkeypatch):
 
     from app.main import create_app
 
-    # O `_login` já apontou `rotas_auth.get_supabase` para o banco de teste.
-    _, ficha = _ficha_do_leo(monkeypatch)
+    # O `_login` já apontou `rotas_auth.get_supabase` para o banco de teste; a
+    # conferência da sessão (docs/48 §3) precisa do mesmo.
+    banco, ficha = _ficha_do_leo(monkeypatch)
+    monkeypatch.setattr(sessoes_validas, "get_supabase", lambda: banco)
     cliente = TestClient(create_app())
     resposta = cliente.post("/auth/escolher", json={"escolha": ficha, "tipo": "coordenador_sas"})
     assert resposta.status_code == 200, resposta.text

@@ -44,8 +44,18 @@ def aplicar_destinatario_teste(
     return teste, f"[para: {destinatario}] {assunto}"
 
 
-def enviar_email(*, destinatario: str, assunto: str, corpo: str) -> None:
-    """Um e-mail, texto puro, via SES."""
+def enviar_email(
+    *, destinatario: str, assunto: str, corpo: str, corpo_html: str | None = None
+) -> None:
+    """Um e-mail via SES: texto puro, e HTML junto quando `corpo_html` vem.
+
+    O HTML entrou com o "esqueci minha senha" (docs/48 §5.2), que precisa de
+    um botão. O texto vai SEMPRE junto: é o que o leitor de e-mail que bloqueia
+    HTML mostra. ⚠️ Com HTML, um configuration set com rastreio de abertura ou
+    de clique ligado põe pixel e reescreve link por um domínio da AWS — o que
+    seria telemetria de terceiro (CLAUDE.md, armadilha 7). Conferir no SES antes
+    de mandar HTML para fora (docs/48 §8, item 1).
+    """
     if not email_configurado():
         raise EmailNaoConfigurado(
             "SES não configurado — defina AWS_SES_ACCESS_KEY_ID, "
@@ -70,12 +80,16 @@ def enviar_email(*, destinatario: str, assunto: str, corpo: str) -> None:
     if s.coordenador_email:
         extra["ReplyToAddresses"] = [s.coordenador_email]
 
+    corpo_ses: dict[str, object] = {"Text": {"Data": corpo, "Charset": "UTF-8"}}
+    if corpo_html:
+        corpo_ses["Html"] = {"Data": corpo_html, "Charset": "UTF-8"}
+
     cliente.send_email(
         Source=s.email_remetente,
         Destination={"ToAddresses": [destinatario]},
         Message={
             "Subject": {"Data": assunto, "Charset": "UTF-8"},
-            "Body": {"Text": {"Data": corpo, "Charset": "UTF-8"}},
+            "Body": corpo_ses,
         },
         **extra,
     )

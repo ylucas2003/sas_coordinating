@@ -22,7 +22,7 @@ from fastapi import HTTPException
 from pydantic import ValidationError
 from starlette.testclient import TestClient
 
-from app import auth
+from app import auth, sessoes_validas
 from app.mcp import emails_ia, tokens
 from app.routes import mcp_emails_ia
 from tests.test_mcp_tokens import FakeClienteDoMcp
@@ -183,6 +183,8 @@ def banco(monkeypatch) -> dict:
     db = _contas()
     monkeypatch.setattr(mcp_emails_ia, "get_supabase", lambda: FakeClienteDoMcp(db))
     monkeypatch.setattr(auth, "get_supabase", lambda: FakeClienteDoMcp(db))
+    # A conferência da sessão (docs/48 §3) lê a conta no mesmo banco do guard.
+    monkeypatch.setattr(sessoes_validas, "get_supabase", lambda: FakeClienteDoMcp(db))
     return db
 
 

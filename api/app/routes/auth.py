@@ -270,7 +270,8 @@ async def login(body: LoginBody, request: Request) -> dict:
     conta_sas = conta_sas_ligada(cliente, usuario["id"])
     if conta_sas:
         return ficha_de_escolha(
-            [ari, lado("coordenador_sas", conta_sas)], via="senha", nome=usuario["nome"]
+            [ari, lado("coordenador_sas", conta_sas)], via="senha", nome=usuario["nome"],
+            cliente=cliente,
         )
     return abrir_sessao(cliente, ari, ip=ip, via="senha")
 

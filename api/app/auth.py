@@ -61,6 +61,7 @@ from fastapi import Depends, Header, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jose import JWTError, jwt
 
+from . import sessoes_validas
 from .config import get_settings
 from .supabase_client import get_supabase
 
@@ -183,6 +184,12 @@ async def get_current_user(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Token inválido ou expirado",
         )
+
+    # A sessão da coordenação também precisa da conta ainda ativa e na mesma
+    # geração do token — a que muda quando a senha muda (docs/48 §3). Aqui, e
+    # não em cada guard, pelo motivo do fail-closed de cima: vale para toda
+    # rota, inclusive as futuras.
+    sessoes_validas.conferir(payload)
 
     return payload
 

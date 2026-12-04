@@ -153,7 +153,10 @@ def gravar_por_email(
 
     dados = {"email": email, "nome": nome_final, "senha_hash": hash_senha(senha), "ativo": True}
     if existente:
-        cliente.table(TABELA).update(dados).eq("id", existente["id"]).execute()
+        # Com geração nova: a senha nova encerra as sessões abertas (docs/48 §3.2).
+        from app.senha_da_conta import trocar_geracao
+
+        trocar_geracao(cliente, TABELA, existente["id"], dados)
         acao = "atualizada (nome e senha)"
     else:
         cliente.table(TABELA).insert(dados).execute()
