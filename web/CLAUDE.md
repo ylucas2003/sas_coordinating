@@ -40,6 +40,12 @@ coordenação por um link no rodapé; `/login-cantina` é URL própria e não te
 travessia. O formulário de e-mail e senha é um só (`Login/FormularioSenha.tsx`),
 usado pelas duas portas com senha.
 
+Quem é de mais de um lado (o Leonardo: Ari de Sá e SAS) recebe do login, ou
+do Canvas pelo fragmento, uma FICHA em vez de sessão, e escolhe em
+`/login/escolher` (`Login/EscolherLado.tsx`, docs/47 §10). A ficha espera em
+`servicos/escolhaPendente.ts`, numa chave separada da sessão: não é sessão,
+e `sessao.autenticado()` continua falso enquanto ela existir.
+
 ⚠️ **E há uma rota pública fora dos três cascos: `/conectar-ia`**, o
 consentimento do OAuth do MCP (`telas/ConectarIa/ConectarIa.tsx`, docs/43
 §5.3). Mora em `App.tsx`, FORA da `RotaProtegida`, carregada por `lazy()` e

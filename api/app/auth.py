@@ -26,8 +26,11 @@ Quem entra, e por onde (docs/35 §11):
   capacidade que o SAS tem o aceitam (`app/capacidades.py` — hoje, a aba
   Estudar). Todo o resto do aluno (simulados, jornada, Tio Léo, push, cantina)
   continua em `get_current_aluno`, que recusa o aluno SAS.
-- **Coordenador SAS** (`coordenador_sas`, docs/47): e-mail + senha em
-  `usuario_coordenacao_sas` (0083), pela mesma `/auth/login`. É TIPO, não papel,
+- **Coordenador SAS** (`coordenador_sas`, docs/47): pelo Canvas, com a conta
+  de `usuario_coordenacao_sas` ligada ao `canvas_user_id` (0084, docs/47 §10). Quem
+  é também da coordenação do Ari de Sá entra pela senha de lá e escolhe o lado
+  (`app/sessoes.py`); a ficha da escolha tem `tipo: "escolha"`, fora de
+  `TIPOS_DE_SESSAO`, e por isso nenhuma rota a aceita. É TIPO, não papel,
   pelo motivo da cantina: com papel, as 39 rotas da coordenação do Ari de Sá —
   que leem ~900 alunos — se abririam para quem não pode vê-los. Ele passa só
   por `get_current_coordenador_sas` e pelas rotas de leitura do banco de

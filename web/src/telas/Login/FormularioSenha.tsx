@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 
+import type { RespostaDeEscolha } from '../../dominio/escolhaDeLado';
 import * as api from '../../servicos/api';
 import { ErroApi } from '../../servicos/http';
 
@@ -22,7 +23,9 @@ interface Props {
   /** O que vai no corpo do `/auth/login`. Decide contra qual tabela o servidor
       autentica — `usuario_coordenacao` (0021) ou `usuario_cantina` (0047). */
   tipo: 'coordenador' | 'cantina';
-  onEntrar: (dados: api.RespostaAutenticacao) => void;
+  /** A cantina recebe sempre sessão; a coordenação pode receber a ficha de
+      escolha de quem é dos dois lados (docs/47 §10). */
+  onEntrar: (dados: api.RespostaAutenticacao | RespostaDeEscolha) => void;
   /** Sai DENTRO da caixa de erro, e só depois de uma falha. É onde a porta da
       coordenação manda quem errou de porta para a certa; a da cantina não tem
       para onde mandar ninguém, e por isso o campo é opcional. */

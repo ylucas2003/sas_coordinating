@@ -6,6 +6,7 @@
 
 import { ErroApi, del, get, patch, post, put, qs, streamSSE } from './http';
 import type { SerieDoBloco } from '../dominio/blocos';
+import type { RespostaDeEscolha } from '../dominio/escolhaDeLado';
 import type { ContextoDaTela } from '../dominio/contextoDaTela';
 import type { BlocoDaCoordenacao } from '../tipos/dominio';
 import type { EventoSSE, OpcoesDeRequisicao } from './http';
@@ -52,7 +53,12 @@ export const ssoCanvasDisponivel = () => get<{ disponivel: boolean }>('/auth/can
     `usuario_coordenacao` (0021), 'cantina' → `usuario_cantina` (0047). 'aluno'
     é recusado com uma mensagem que manda para o Canvas. */
 export const login = (corpo: { tipo: string; usuario: string; senha: string }) =>
-  post<RespostaAutenticacao>('/auth/login', corpo);
+  post<RespostaAutenticacao | RespostaDeEscolha>('/auth/login', corpo);
+
+/** Troca a ficha de quem tem mais de um lado pela sessão do lado escolhido
+    (docs/47 §10). A ficha vale 10 minutos; vencida, a resposta é 401. */
+export const escolherLado = (escolha: string, tipo: string) =>
+  post<RespostaAutenticacao>('/auth/escolher', { escolha, tipo });
 
 // `primeiroAcesso` SAIU em 04/09 (docs/35 §11.5), com a rota
 // `POST /auth/primeiro-acesso` que ela chamava: o aluno entra só pelo Canvas e

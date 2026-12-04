@@ -1,5 +1,7 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { escolhaDoFragmento } from '../../dominio/escolhaDeLado';
+import * as escolhaPendente from '../../servicos/escolhaPendente';
 import * as sessao from '../../servicos/sessao';
 
 /**
@@ -36,6 +38,15 @@ export function CallbackCanvas() {
   const navegar = useNavigate();
 
   useEffect(() => {
+    // Quem o Canvas abre para mais de um lado (aluno e coordenação SAS, docs/47
+    // §10) chega com a FICHA no fragmento, e não com token: guarda e escolhe.
+    const escolha = escolhaDoFragmento(window.location.hash);
+    if (escolha) {
+      escolhaPendente.guardar(escolha);
+      window.history.replaceState(null, '', '/login/canvas');
+      navegar('/login/escolher', { replace: true });
+      return;
+    }
     const dados = lerFragmento();
     if (dados) {
       const { nome, aluno_id, temFoto } = nomeDoToken(dados.token);
@@ -46,7 +57,10 @@ export function CallbackCanvas() {
     }
     // Sem fragmento: ou é a segunda execução do StrictMode (sessão já
     // gravada → segue), ou alguém abriu /login/canvas à mão (→ login).
-    navegar(sessao.autenticado() ? '/' : '/login?canvas=falhou', { replace: true });
+    // A escolha pendente também conta: é a segunda execução de quem acabou de
+    // receber a ficha.
+    if (escolhaPendente.ler()) navegar('/login/escolher', { replace: true });
+    else navegar(sessao.autenticado() ? '/' : '/login?canvas=falhou', { replace: true });
   }, [navegar]);
 
   return <div className="empty-state">Entrando…</div>;

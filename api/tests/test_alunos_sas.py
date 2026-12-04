@@ -35,7 +35,6 @@ from app.auth import (
     get_current_cantina,
     get_current_coordenador,
     get_current_coordenador_sas,
-    hash_senha,
     papel_da_sessao,
 )
 from app.capacidades import exigir_capacidade
@@ -238,7 +237,7 @@ def test_estudo_do_aluno_sas_vem_anexado_as_questoes(monkeypatch):
     assert chamado == {}
 
 
-# ─── Login: o Canvas decide pela população, a senha procura dos dois lados ──
+# ─── Login: o Canvas decide pela população ──
 
 
 def _banco_com_alunos() -> FakeCliente:
@@ -256,16 +255,22 @@ def _tipo_do_token(token: str) -> str:
     return jwt.decode(token, SEGREDO, algorithms=[ALGORITHM])["tipo"]
 
 
+def _sessao_pelo_canvas(banco: FakeCliente, canvas_user_id: str) -> dict:
+    from app.routes.auth_canvas import _lados_do_canvas
+    from app.sessoes import abrir_sessao
+
+    (lado,) = _lados_do_canvas(banco, canvas_user_id)
+    return abrir_sessao(banco, lado, ip=None, via="canvas")
+
+
 def test_canvas_da_ao_aluno_sas_a_sessao_dele():
-    from app.routes.auth_canvas import _sessao_para
+    sessao = _sessao_pelo_canvas(_banco_com_alunos(), "900")
+    assert (sessao["tipo"], sessao["aluno_id"]) == ("aluno_sas", "a-sas")
+    assert _tipo_do_token(sessao["access_token"]) == "aluno_sas"
 
-    token, tipo, aluno_id = _sessao_para(_banco_com_alunos(), "900")
-    assert (tipo, aluno_id) == ("aluno_sas", "a-sas")
-    assert _tipo_do_token(token) == "aluno_sas"
-
-    token, tipo, _ = _sessao_para(_banco_com_alunos(), "901")
-    assert tipo == "aluno"
-    assert _tipo_do_token(token) == "aluno"
+    sessao = _sessao_pelo_canvas(_banco_com_alunos(), "901")
+    assert sessao["tipo"] == "aluno"
+    assert _tipo_do_token(sessao["access_token"]) == "aluno"
 
 
 class _BancoSemA0083(FakeCliente):
@@ -287,8 +292,6 @@ class _BancoSemA0083(FakeCliente):
 def test_canvas_sem_a_0083_continua_deixando_o_aluno_entrar():
     """A ÚNICA porta do aluno não pode depender da ordem do deploy: sem a coluna,
     todo aluno é do Ari de Sá, que é o padrão dela."""
-    from app.routes.auth_canvas import _sessao_para
-
     # Sem a 0083 a coluna não existe: o fake devolve a linha inteira, então ela
     # sai da fixture também.
     db = _banco_com_alunos().db
@@ -296,79 +299,13 @@ def test_canvas_sem_a_0083_continua_deixando_o_aluno_entrar():
         linha.pop("populacao")
         linha.pop("turma_sas")
     banco = _BancoSemA0083(db)
-    _, tipo, aluno_id = _sessao_para(banco, "900")
-    assert (tipo, aluno_id) == ("aluno", "a-sas")
+    sessao = _sessao_pelo_canvas(banco, "900")
+    assert (sessao["tipo"], sessao["aluno_id"]) == ("aluno", "a-sas")
 
 
-def _banco_de_contas(*, sas_ativo: bool = True) -> FakeCliente:
-    return FakeCliente({
-        "usuario_coordenacao": {
-            "c-ari": {"id": "c-ari", "email": "eva@colegio", "nome": "Eva", "ativo": True,
-                      "senha_hash": hash_senha("senha-ari"), "papel": "coordenador",
-                      "foto_perfil_storage": None},
-        },
-        "usuario_coordenacao_sas": {
-            "c-sas": {"id": "c-sas", "email": "dora@sas", "nome": "Dora", "ativo": sas_ativo,
-                      "senha_hash": hash_senha("senha-sas"), "foto_perfil_storage": None},
-        },
-        "evento_auditoria": {},
-    })
-
-
-def _login(banco: FakeCliente, usuario: str, senha: str, monkeypatch) -> dict:
-    from starlette.requests import Request
-
-    from app.routes import auth as rotas_auth
-
-    monkeypatch.setattr(rotas_auth, "get_supabase", lambda: banco)
-    rotas_auth._tentativas_por_chave.clear()
-    corpo = rotas_auth.LoginBody(tipo="coordenador", usuario=usuario, senha=senha)
-    pedido = Request({"type": "http", "client": ("127.0.0.1", 1), "headers": []})
-    return asyncio.run(rotas_auth.login(corpo, pedido))
-
-
-def test_login_da_coordenacao_sas_pela_mesma_porta(monkeypatch):
-    resposta = _login(_banco_de_contas(), "Dora@SAS", "senha-sas", monkeypatch)
-    assert resposta["tipo"] == "coordenador_sas"
-    assert resposta["papel"] is None
-    assert _tipo_do_token(resposta["access_token"]) == "coordenador_sas"
-
-
-def test_login_do_ari_de_sa_nao_muda(monkeypatch):
-    resposta = _login(_banco_de_contas(), "eva@colegio", "senha-ari", monkeypatch)
-    assert resposta["tipo"] == "coordenador"
-    assert _tipo_do_token(resposta["access_token"]) == "coordenador"
-
-
-@pytest.mark.parametrize(
-    ("usuario", "senha", "sas_ativo"),
-    [
-        ("dora@sas", "errada", True),
-        ("dora@sas", "senha-sas", False),
-        ("ninguem@lugar", "x", True),
-        # A senha do SAS não abre a conta do Ari de Sá com o mesmo e-mail.
-        ("eva@colegio", "senha-sas", True),
-    ],
-)
-def test_login_recusado(usuario, senha, sas_ativo, monkeypatch):
-    with pytest.raises(HTTPException) as erro:
-        _login(_banco_de_contas(sas_ativo=sas_ativo), usuario, senha, monkeypatch)
-    assert erro.value.status_code == 401
-
-
-def test_login_sem_a_tabela_sas_e_credencial_invalida(monkeypatch):
-    """Base sem a 0083: e-mail que não é do Ari de Sá dá 401, não 500."""
-
-    class SemTabela(FakeCliente):
-        def table(self, nome):
-            if nome == "usuario_coordenacao_sas":
-                raise APIError({"code": "PGRST205", "message": "relation does not exist"})
-            return super().table(nome)
-
-    banco = SemTabela(_banco_de_contas().db)
-    with pytest.raises(HTTPException) as erro:
-        _login(banco, "dora@sas", "senha-sas", monkeypatch)
-    assert erro.value.status_code == 401
+# O login da coordenação SAS saiu da porta da senha em 04/12 e foi para o Canvas
+# (docs/47 §10). Os testes dele, e os da escolha de lado de quem é dos dois, estão
+# em `tests/test_escolha_de_lado.py`.
 
 
 # ─── A coordenação SAS vê os seus, e só os seus ──────────────────────────

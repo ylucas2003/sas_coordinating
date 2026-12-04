@@ -9,7 +9,6 @@ O que estes testes guardam:
   * `canvas_user_id` de aluno do Ari de Sá PARA a carga inteira, sem escrita;
   * rodar duas vezes não muda nada na segunda;
   * desativar só alcança aluno SAS;
-  * um e-mail de coordenação pertence a um lado só.
 
 Nenhum dado real: nomes e ids inventados.
 """
@@ -19,10 +18,8 @@ from __future__ import annotations
 import copy
 
 import pytest
-from postgrest.exceptions import APIError
 
 from scripts import carregar_alunos_sas as carga
-from scripts import criar_coordenador
 from tests.fake_postgrest import FakeCliente
 
 
@@ -186,75 +183,6 @@ def test_saida_da_carga_nao_mostra_nome(capsys):
     carga.carregar(FakeCliente({"aluno": {}}), LISTA, aplicar=True)
     saida = capsys.readouterr()
     assert "Ana Teste" not in saida.out + saida.err
-
-
-# ─── Conta da coordenação SAS ───────────────────────────────────────────────
-
-
-@pytest.fixture
-def saida_da_senha(tmp_path, monkeypatch):
-    monkeypatch.setenv("SAS_SAIDA_SENHA", str(tmp_path))
-    return tmp_path
-
-
-def test_sas_cria_conta_na_tabela_sas_sem_papel(saida_da_senha):
-    db: dict = {"usuario_coordenacao": {}, "usuario_coordenacao_sas": {}}
-    assert criar_coordenador._gravar(
-        FakeCliente(db), " Coord@Escola.com ", "Coord Teste", None, False, None,
-        criar_coordenador.TABELA_SAS,
-    ) == 0
-    assert db["usuario_coordenacao"] == {}
-    (conta,) = db["usuario_coordenacao_sas"].values()
-    assert conta["email"] == "coord@escola.com"
-    assert "papel" not in conta
-    assert (saida_da_senha / "senha-coord-sas-coord.txt").exists()
-
-
-def test_sas_recusa_email_que_ja_e_do_ari(saida_da_senha):
-    db: dict = {
-        "usuario_coordenacao": {"u1": {"id": "u1", "email": "coord@escola.com", "nome": "X"}},
-        "usuario_coordenacao_sas": {},
-    }
-    assert criar_coordenador._gravar(
-        FakeCliente(db), "coord@escola.com", "Coord", None, False, None,
-        criar_coordenador.TABELA_SAS,
-    ) == 1
-    assert db["usuario_coordenacao_sas"] == {}
-
-
-def test_ari_recusa_email_que_ja_e_da_sas(saida_da_senha):
-    db: dict = {
-        "usuario_coordenacao": {},
-        "usuario_coordenacao_sas": {"s1": {"id": "s1", "email": "coord@escola.com", "nome": "X"}},
-    }
-    assert criar_coordenador._gravar(
-        FakeCliente(db), "coord@escola.com", "Coord", None, False, None
-    ) == 1
-    assert db["usuario_coordenacao"] == {}
-
-
-class _SemTabelaSas(FakeCliente):
-    def table(self, nome):
-        if nome == "usuario_coordenacao_sas":
-            raise APIError({"code": "PGRST205", "message": "relation does not exist"})
-        return super().table(nome)
-
-
-def test_ari_cria_conta_mesmo_sem_a_tabela_sas(saida_da_senha):
-    db: dict = {"usuario_coordenacao": {}}
-    assert criar_coordenador._gravar(
-        _SemTabelaSas(db), "coord@escola.com", "Coord", None, False, None
-    ) == 0
-    (conta,) = db["usuario_coordenacao"].values()
-    assert conta["papel"] == "coordenador"
-
-
-def test_sas_lista_mascarando_o_email(capsys):
-    db: dict = {"usuario_coordenacao_sas": {"s1": {
-        "id": "s1", "email": "coord@escola.com", "nome": "Coord", "ativo": True,
-    }}}
-    assert criar_coordenador._listar(FakeCliente(db), criar_coordenador.TABELA_SAS) == 0
-    assert "co***@escola.com" in capsys.readouterr().out
 
 
 # ─── O sync do Ari de Sá não busca e-mail de aluno SAS ──────────────────────

@@ -1,5 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 
+import { ehRespostaDeEscolha } from '../../dominio/escolhaDeLado';
+import type { RespostaDeEscolha } from '../../dominio/escolhaDeLado';
 import type * as api from '../../servicos/api';
 import * as sessao from '../../servicos/sessao';
 import { FormularioSenha } from './FormularioSenha';
@@ -25,7 +27,10 @@ import { Porta } from './Porta';
 export function LoginCantina() {
   const navegar = useNavigate();
 
-  function entrar(dados: api.RespostaAutenticacao) {
+  function entrar(dados: api.RespostaAutenticacao | RespostaDeEscolha) {
+    // A cantina nunca recebe escolha de lado: ela é de quem é da coordenação
+    // dos dois lados (docs/47 §10). Se um dia vier, não há sessão para gravar.
+    if (ehRespostaDeEscolha(dados)) return;
     sessao.iniciar(dados);
     // Para a raiz, como as outras portas: quem decide qual casco montar é o
     // `RotaProtegida` do App, a partir do tipo da sessão. Mandar direto para

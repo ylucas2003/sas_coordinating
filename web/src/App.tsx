@@ -5,6 +5,7 @@ import { enderecoDoLogin } from './dominio/voltaDoLogin';
 import { Login } from './telas/Login/Login';
 import { LoginCantina } from './telas/Login/LoginCantina';
 import { CallbackCanvas } from './telas/Login/CallbackCanvas';
+import { EscolherLado } from './telas/Login/EscolherLado';
 import { Esqueleto } from './componentes/ui/Esqueleto';
 import * as sessao from './servicos/sessao';
 
@@ -49,6 +50,9 @@ export function App() {
           cantina recebe UM endereço e o salva (docs/38 §5). */}
       <Route path="/login-cantina" element={<LoginCantina />} />
       <Route path="/login/canvas" element={<CallbackCanvas />} />
+      {/* Quem é de mais de um lado escolhe aqui (docs/47 §10). Fora da
+          `RotaProtegida`: ainda não há sessão, só a ficha da escolha. */}
+      <Route path="/login/escolher" element={<EscolherLado />} />
       {/* O CONSENTIMENTO do OAuth (docs/43 §5.3) é PÚBLICO desde 26/10, e por
           isso mora aqui, fora da `RotaProtegida`. O authorization server da
           API manda o browser para `/conectar-ia?pedido=<id>` numa aba que o

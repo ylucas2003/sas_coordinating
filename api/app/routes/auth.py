@@ -23,6 +23,12 @@ própria porque o rate limit por `ip:usuario`, a auditoria de
 paralela duplicaria os três, e é justamente o tipo de duplicação que faz uma
 das duas portas envelhecer sem ninguém notar. A TELA é separada
 (`/login-cantina`); a porta é a mesma.
+
+**O que mudou em 04/12 (docs/47 §10):** a coordenação SAS saiu desta porta,
+dois dias depois de entrar, e passou a entrar pelo Canvas. Quem é da coordenação
+do Ari de Sá E da SAS (a conta SAS ligada pela 0084) não recebe sessão daqui:
+recebe a ficha de escolha (`app/sessoes.py`), e `POST /auth/escolher` a troca
+pela sessão do lado escolhido.
 """
 
 import logging
@@ -35,7 +41,8 @@ from postgrest.exceptions import APIError
 from pydantic import BaseModel
 
 from ..auditoria import registrar as auditar
-from ..auth import PAPEIS_DE_COORDENACAO, criar_token, verificar_senha
+from ..auth import criar_token, verificar_senha
+from ..sessoes import abrir_sessao, conta_sas_ligada, escolher, ficha_de_escolha, lado
 from ..supabase_client import ClienteDados, get_supabase
 
 log = logging.getLogger("sas.auth")
@@ -211,79 +218,6 @@ def _login_da_cantina(cliente: ClienteDados, email: str, senha: str, ip: str) ->
     }
 
 
-def _buscar_conta_sas(cliente: ClienteDados, email: str) -> dict | None:
-    """A conta da coordenação SAS com esse e-mail (0083), ou None.
-
-    Base sem a 0083 não é erro de quem tenta entrar: a tabela ausente volta do
-    PostgREST como erro, e sem esta guarda todo e-mail que NÃO é do Ari de Sá —
-    inclusive o digitado errado — viraria 500 em vez de "Credenciais inválidas".
-    """
-    try:
-        linhas = (
-            cliente.table("usuario_coordenacao_sas")
-            .select("id, nome, senha_hash, ativo, foto_perfil_storage")
-            .eq("email", email)
-            .limit(1)
-            .execute()
-            .data
-        )
-    except APIError:
-        log.warning("usuario_coordenacao_sas indisponivel (a 0083 nao esta aplicada?)", exc_info=True)
-        return None
-    return linhas[0] if linhas else None
-
-
-def _login_da_coordenacao_sas(cliente: ClienteDados, email: str, senha: str, ip: str) -> dict:
-    """Autentica contra `usuario_coordenacao_sas` (0083, docs/47 §5.4).
-
-    Só chega aqui o e-mail que NÃO é de `usuario_coordenacao`: a conta do Ari de
-    Sá é procurada primeiro e decide sozinha, então nada muda para quem já
-    entrava. Um e-mail pertence a um lado só — se existir nos dois, vale o do
-    Ari de Sá.
-
-    A porta é a mesma tela de e-mail e senha da coordenação, sem modo novo: a
-    identidade visual é a mesma (docs/47 §1), e quem decide o casco é o `tipo`
-    que volta aqui.
-    """
-    conta = _buscar_conta_sas(cliente, email)
-    if not conta or not conta.get("ativo"):
-        # Mesmo registro de antes desta porta existir: para quem lê a
-        # auditoria, um e-mail desconhecido continua sendo da coordenação.
-        auditar(cliente, "login_falhou", ator_tipo="coordenador",
-                ator_id=email, ip=ip, detalhe={"motivo": "inexistente_ou_inativo"})
-        raise HTTPException(status_code=401, detail="Credenciais inválidas")
-    if not verificar_senha(senha, conta["senha_hash"]):
-        auditar(cliente, "login_falhou", ator_tipo="coordenador_sas",
-                ator_id=email, ip=ip, detalhe={"motivo": "senha_incorreta"})
-        raise HTTPException(status_code=401, detail="Credenciais inválidas")
-
-    try:
-        cliente.table("usuario_coordenacao_sas").update(
-            {"ultimo_login_em": datetime.now(UTC).isoformat()}
-        ).eq("id", conta["id"]).execute()
-    except Exception:
-        log.warning("nao consegui registrar ultimo_login_em da coordenacao SAS", exc_info=True)
-
-    auditar(cliente, "login_ok", ator_tipo="coordenador_sas",
-            ator_id=conta["id"], ip=ip, detalhe={"nome": conta["nome"]})
-    token = criar_token({
-        "sub": conta["id"],
-        "tipo": "coordenador_sas",
-        "nome": conta["nome"],
-    })
-    return {
-        "access_token": token,
-        "token_type": "bearer",
-        "tipo": "coordenador_sas",
-        # Sem papel: o administrador é da coordenação do Ari de Sá, e a
-        # Administração do SAS está vazia (docs/47 §5.4).
-        "papel": None,
-        "aluno_id": None,
-        "nome": conta["nome"],
-        "temFoto": conta.get("foto_perfil_storage") is not None,
-    }
-
-
 @router.post("/login")
 async def login(body: LoginBody, request: Request) -> dict:
     # A chave inclui o usuário, e não só o IP: atrás do nginx todo mundo tem o
@@ -307,15 +241,14 @@ async def login(body: LoginBody, request: Request) -> dict:
     # Uma conta por pessoa, com PBKDF2, em vez da credencial única do .env
     # (migration 0021). O `sub` do token é o id do usuário, e não a string fixa
     # "coordenador" — é o que torna auditoria possível.
+    #
+    # Esta porta é SÓ da coordenação do Ari de Sá. A coordenação SAS entra pelo
+    # Canvas desde 04/12/2026 (docs/47 §10): e-mail que não é de
+    # `usuario_coordenacao` é recusado como sempre foi antes de 02/12.
     cliente = get_supabase()
     email = body.usuario.strip().lower()
     usuario = _buscar_conta(cliente, email)
-    if not usuario:
-        # Não é conta do Ari de Sá: pode ser da coordenação SAS (docs/47 §5.4).
-        # Conta do Ari de Sá DESATIVADA não chega aqui — ela é recusada abaixo,
-        # e não vira tentativa no outro lado.
-        return _login_da_coordenacao_sas(cliente, email, body.senha, ip)
-    if not usuario.get("ativo"):
+    if not usuario or not usuario.get("ativo"):
         auditar(cliente, "login_falhou", ator_tipo="coordenador",
                 ator_id=email, ip=ip, detalhe={"motivo": "inexistente_ou_inativo"})
         raise HTTPException(status_code=401, detail="Credenciais inválidas")
@@ -324,41 +257,30 @@ async def login(body: LoginBody, request: Request) -> dict:
                 ator_id=email, ip=ip, detalhe={"motivo": "senha_incorreta"})
         raise HTTPException(status_code=401, detail="Credenciais inválidas")
 
-    # Fail-closed: papel desconhecido vale como coordenador — o papel MENOS
-    # poderoso. São dois casos, e os dois chegam aqui: a linha veio sem a chave
-    # `papel` (o fallback de `_buscar_conta`, base sem a 0045) ou veio com um
-    # valor que o guard não reconhece. O CHECK da 0045 impede o segundo no
-    # banco; isto aqui é o cinto, para uma linha estranha não virar
-    # administrador por acidente.
-    papel = usuario.get("papel")
-    if papel not in PAPEIS_DE_COORDENACAO:
-        papel = "coordenador"
+    # Quem também é da coordenação SAS escolhe o lado (docs/47 §10). A conta
+    # SAS é a ligada a ESTA conta, pela 0084, e não uma com o mesmo e-mail: o
+    # e-mail do Ari de Sá já mudou uma vez (docs/35 §11), e o vínculo pelo id
+    # sobrevive a isso.
+    ari = lado("coordenador", usuario)
+    conta_sas = conta_sas_ligada(cliente, usuario["id"])
+    if conta_sas:
+        return ficha_de_escolha(
+            [ari, lado("coordenador_sas", conta_sas)], via="senha", nome=usuario["nome"]
+        )
+    return abrir_sessao(cliente, ari, ip=ip, via="senha")
 
-    # Melhor esforço: falhar aqui não pode impedir alguém de entrar.
-    try:
-        cliente.table("usuario_coordenacao").update(
-            {"ultimo_login_em": datetime.now(UTC).isoformat()}
-        ).eq("id", usuario["id"]).execute()
-    except Exception:
-        log.warning("nao consegui registrar ultimo_login_em", exc_info=True)
 
-    auditar(cliente, "login_ok", ator_tipo="coordenador",
-            ator_id=usuario["id"], ip=ip,
-            detalhe={"nome": usuario["nome"], "papel": papel})
-    token = criar_token({
-        "sub": usuario["id"],
-        # `tipo` continua "coordenador" para os dois papéis: é o tipo da
-        # SESSÃO, e é o que o chat, a foto de perfil e o casco do front leem.
-        "tipo": "coordenador",
-        "papel": papel,
-        "nome": usuario["nome"],
-    })
-    return {
-        "access_token": token,
-        "token_type": "bearer",
-        "tipo": "coordenador",
-        "papel": papel,
-        "aluno_id": None,
-        "nome": usuario["nome"],
-        "temFoto": usuario.get("foto_perfil_storage") is not None,
-    }
+class EscolhaBody(BaseModel):
+    escolha: str  # a ficha que o login devolveu
+    tipo: str     # o lado escolhido: um dos `lados` da mesma resposta
+
+
+@router.post("/escolher")
+async def escolher_lado(body: EscolhaBody, request: Request) -> dict:
+    """Troca a ficha de escolha pela sessão do lado escolhido (docs/47 §10).
+
+    Sem rate limit próprio: a ficha é assinada e vale 10 minutos, então não há o
+    que adivinhar aqui. Quem tenta senha continua barrado em `/auth/login`.
+    """
+    ip = request.client.host if request.client else None
+    return escolher(get_supabase(), body.escolha, body.tipo, ip=ip)

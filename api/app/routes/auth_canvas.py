@@ -25,11 +25,18 @@ O que este módulo NÃO faz, de propósito:
     (e é o painel de administrador que gerencia isso — docs/18 §4.6).
   * não guarda o access_token do Canvas: é usado uma vez e descartado. O
     SAS continua agindo no Canvas com o token de Admin, como sempre.
-  * **não serve a coordenação.** Saiu em 04/09 (docs/35 §11.6): a coordenação
-    entra por e-mail + senha, e só por isso. A coluna
+  * **não serve a coordenação do Ari de Sá.** Saiu em 04/09 (docs/35 §11.6):
+    ela entra por e-mail + senha, e só por isso. A coluna
     `usuario_coordenacao.canvas_user_id` FICA — apagar perde dado —, mas
     deixou de valer para login, e o vínculo automático por e-mail no primeiro
     acesso saiu junto.
+
+**A coordenação SAS entra por aqui desde 04/12/2026** (docs/47 §10), pelo
+`usuario_coordenacao_sas.canvas_user_id` (0084), a pedido do usuário: "o login
+pelo Canvas, igual é o [aluno] SAS". O mesmo Canvas pode abrir dois lados
+(aluno e coordenação SAS); aí a pessoa escolhe na tela (`app/sessoes.py`).
+Canvas fora do ar também tranca a coordenação SAS, que não tem segunda porta,
+salvo quem é dos dois lados e entra pela senha do Ari de Sá.
 
 ⚠️ **O SSO foi testado em produção em 04/09 e funciona.** Este aviso substitui
    o anterior, escrito antes de existir a Developer Key, que dizia que o fluxo
@@ -57,8 +64,9 @@ from jose import JWTError, jwt
 from postgrest.exceptions import APIError
 
 from ..auditoria import registrar as auditar
-from ..auth import ALGORITHM, criar_token
+from ..auth import ALGORITHM
 from ..config import get_settings
+from ..sessoes import abrir_sessao, conta_sas_do_canvas, ficha_de_escolha, lado
 from ..stats.aluno_jornada import series_atuais_do_aluno
 from ..supabase_client import get_supabase
 
@@ -203,35 +211,51 @@ async def callback(
 
     # 4. Quem entra? O Canvas disse quem é; o banco diz se entra.
     #
-    # Não há mais nada a tentar quando o id não é de aluno nenhum. O vínculo
-    # automático por e-mail que ficava aqui existia só para a coordenação —
-    # ele ligava a conta ao Canvas no primeiro login — e saiu com o SSO da
-    # coordenação (docs/35 §11.6). Aluno já vem ligado pelo sync, então para
-    # ele o vínculo nunca foi necessário.
+    # Não há mais nada a tentar quando o id não é de ninguém. O vínculo
+    # automático por e-mail que ficava aqui existia só para a coordenação do Ari
+    # de Sá — ele ligava a conta ao Canvas no primeiro login — e saiu com o SSO
+    # dela (docs/35 §11.6). A coordenação SAS, que entra por aqui desde 04/12
+    # (docs/47 §10), já nasce ligada: `criar_coordenador_sas.py --canvas-user-id`.
     cliente = get_supabase()
-    token, tipo, ator_id = _sessao_para(cliente, canvas_user_id)
-    if token is None:
+    lados = _lados_do_canvas(cliente, canvas_user_id)
+    if not lados:
         auditar(cliente, "login_falhou", canal="acesso", ator_tipo="canvas",
                 ator_id=canvas_user_id, ip=ip, detalhe={"motivo": "sem_conta_no_sas"})
         return RedirectResponse("/login?canvas=sem-conta")
-    if tipo == "aluno" and not _acesso_liberado(cliente, str(ator_id)):
+
+    # A trava de série (docs/44 §4) é só do aluno do Ari de Sá. Ela tira o lado,
+    # não a pessoa: quem também é da coordenação SAS continua entrando nela.
+    liberados = [
+        l for l in lados
+        if l["tipo"] != "aluno" or _acesso_liberado(cliente, str(l["conta"]["id"]))
+    ]
+    if not liberados:
+        aluno_id = lados[0]["conta"]["id"]
         auditar(cliente, "login_falhou", canal="acesso", ator_tipo="aluno",
-                ator_id=ator_id, ip=ip, detalhe={"motivo": "serie_sem_acesso"})
+                ator_id=aluno_id, ip=ip, detalhe={"motivo": "serie_sem_acesso"})
         return RedirectResponse("/login?canvas=em-breve")
 
-    # ⚠️ `ator_id` é o id do aluno NO SAS, nunca o número do Canvas. A trilha é
-    # cruzada por esse id em dois lugares — a coluna "Último login" da tela de
-    # administração (`administracao.py::_ultimo_login_por_aluno`) e o avatar da
-    # tela de auditoria —, e os dois casam com `aluno.id`. Gravar o número do
-    # Canvas aqui fazia a coluna dizer "nunca" para TODO aluno, para sempre:
-    # enquanto existiu login por matrícula era ele que gravava o id certo, e
-    # esse ramo saiu em 04/09 (docs/35 §11.5). O número do Canvas continua na
-    # trilha, mas como detalhe — que é o papel dele.
-    auditar(cliente, "login_ok", canal="acesso", ator_tipo=tipo, ator_id=ator_id,
-            ip=ip, detalhe={"via": "canvas", "canvas_user_id": canvas_user_id})
-    # O front lê o token do fragmento (#), que não vai ao servidor nem fica
-    # em log de acesso, grava na sessão e limpa a URL.
-    return RedirectResponse(f"/login/canvas#token={token}&tipo={tipo}&proximo={proximo}")
+    # O front lê tudo do fragmento (#), que não vai ao servidor nem fica em log
+    # de acesso, grava e limpa a URL.
+    if len(liberados) > 1:
+        ficha = ficha_de_escolha(liberados, via="canvas", nome=liberados[0]["conta"].get("nome") or "")
+        fragmento = urlencode({
+            "escolha": ficha["escolha"], "lados": ",".join(ficha["lados"]),
+            "nome": ficha["nome"], "proximo": proximo,
+        })
+        return RedirectResponse(f"/login/canvas#{fragmento}")
+
+    # ⚠️ O `ator_id` da auditoria é o id NO SAS, nunca o número do Canvas. A
+    # trilha é cruzada por esse id em dois lugares — a coluna "Último login" da
+    # tela de administração (`administracao.py::_ultimo_login_por_aluno`) e o
+    # avatar da tela de auditoria —, e os dois casam com o id da conta. Gravar o
+    # número do Canvas fazia a coluna dizer "nunca" para TODO aluno (docs/35
+    # §11.5). O número do Canvas continua na trilha, como detalhe.
+    sessao = abrir_sessao(cliente, liberados[0], ip=ip, via="canvas",
+                          detalhe={"canvas_user_id": canvas_user_id})
+    return RedirectResponse(
+        f"/login/canvas#token={sessao['access_token']}&tipo={sessao['tipo']}&proximo={proximo}"
+    )
 
 
 def _acesso_liberado(cliente, aluno_id: str) -> bool:
@@ -245,34 +269,29 @@ def _acesso_liberado(cliente, aluno_id: str) -> bool:
     return not series or bool(series & get_settings().series_com_acesso)
 
 
-def _sessao_para(
-    cliente, canvas_user_id: str
-) -> tuple[str | None, str | None, str | None]:
-    """JWT do SAS para o ALUNO dono desse canvas_user_id, com o id dele.
+def _lados_do_canvas(cliente, canvas_user_id: str) -> list[dict]:
+    """Os lados que esse Canvas abre: o aluno e a coordenação SAS, se ativos.
 
-    Devolve TRÊS coisas, e a terceira é o id do aluno no SAS — não o do Canvas.
-    Quem chama precisa dele para a auditoria; ver o ⚠️ no `callback`.
+    O aluno vem primeiro, e é quase sempre o único. A coordenação SAS entra aqui
+    desde 04/12 (docs/47 §10). Quem tem os dois escolhe na tela, e quem tem um
+    só entra direto, como sempre.
 
-    O ramo do coordenador saiu em 04/09 (docs/35 §11.6). Ele vinha ANTES do
-    aluno de propósito, porque um coordenador também matriculado em curso
-    entraria como aluno — hoje esse caso deixou de existir pelo outro lado:
-    quem é da coordenação simplesmente não entra por aqui, e se a conta dela
-    também for aluno no Canvas, entra como aluno mesmo. Quem precisa do painel
-    usa e-mail + senha.
+    A coordenação do Ari de Sá NÃO está aqui, nem quando a mesma pessoa tem conta
+    SAS: ela entra só por e-mail e senha (docs/35 §11.6), e
+    `usuario_coordenacao.canvas_user_id` deixou de valer para login em 04/09.
     """
+    lados: list[dict] = []
     aluno = _aluno_do_canvas(cliente, canvas_user_id)
     if aluno and aluno.get("ativo"):
         # A população decide o tipo da sessão, e o tipo decide tudo o que o
         # aluno vê: o aluno SAS tem só a aba Estudar (docs/47 §5). Valor que
         # esta versão não conhece fica com o Ari de Sá, que é o que a coluna
         # diz por padrão — não existe terceira área para onde mandá-lo.
-        tipo = "aluno_sas" if aluno.get("populacao") == "sas" else "aluno"
-        token = criar_token({
-            "sub": aluno["id"], "tipo": tipo, "nome": aluno["nome"], "aluno_id": aluno["id"],
-            "temFoto": aluno.get("foto_perfil_storage") is not None,
-        })
-        return token, tipo, aluno["id"]
-    return None, None, None
+        lados.append(lado("aluno_sas" if aluno.get("populacao") == "sas" else "aluno", aluno))
+    coordenacao_sas = conta_sas_do_canvas(cliente, canvas_user_id)
+    if coordenacao_sas:
+        lados.append(lado("coordenador_sas", coordenacao_sas))
+    return lados
 
 
 _COLUNAS_DO_ALUNO = "id, nome, ativo, foto_perfil_storage"
