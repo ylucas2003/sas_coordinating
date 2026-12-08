@@ -918,6 +918,16 @@ reescrever o histórico de um repositório já empurrado é decisão do dono.
 > toda entrada na **auditoria**. A Administração SAS deixa de ser vazia
 > ([47 §1](47-alunos-sas.md)).
 
+### 🔨 Presença nas aulas ao vivo dos alunos SAS *(08/12)* — [47 §11](47-alunos-sas.md)
+
+> **No branch `feat/presenca-aulas-sas`, fora de produção.** Migration 0087
+> (`aula_ao_vivo_sas`, `presenca_aula_ao_vivo_sas`) e uma **carga única**,
+> `scripts/carregar_presenca_aulas_sas.py`, que lê as salas BigBlueButton dos
+> dez cursos SAS no Canvas e grava quem entrou em cada aula. **Só grava**: sem
+> tela, por decisão do usuário. Numa stack descartável com o Canvas de verdade
+> deu 273 aulas e 56.718 linhas de presença. Falta o deploy com `--migrar` e
+> rodar a carga em produção (47 §11.5).
+
 ---
 
 ## 3.9 · A área do aluno · front escrito, backend pendente *(30/08)*
