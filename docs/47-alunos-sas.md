@@ -11,6 +11,10 @@
 > falta perguntar no §6 e o registro do que foi dito no §7. O que o código faz está no
 > §8, a arquitetura para ligar uma função de um lado no outro no §9, e a porta da
 > coordenação SAS (e-mail e senha, e escolha de lado) no §10.
+>
+> **Em 08/12/2026:** as aulas ao vivo dos alunos SAS e quem entrou em cada uma ganharam
+> lugar no banco (§11, migration 0087), numa carga única e sem tela. No branch
+> `feat/presenca-aulas-sas`, **fora de produção**.
 
 ## 1 · Decisões
 
@@ -34,6 +38,8 @@
 | **A Juliana entra com o e-mail pessoal dela (`ju***@icloud.com`)** e a senha que o usuário definiu (§10.5) | Escolhido pelo usuário | Usuário, 04/12 |
 | **O Leonardo Bruno é coordenador do Ari de Sá e do SAS, e ao entrar escolhe para qual dos dois vai** (§10) | Pedido explícito | Usuário, 04/12 |
 | A coordenação do Ari de Sá continua entrando **só por senha**, inclusive o Leonardo: a escolha aparece depois da senha (§10.2) | Mantém a decisão de 04/09 (docs/35 §11.6) | Claude, 04/12 |
+| **A presença nas aulas ao vivo vai para o banco, sem tela por enquanto** (§11) | Escolhido pelo usuário | Usuário, 08/12 |
+| **É uma carga única:** aula dada depois da carga não entra sozinha (§11.5) | Escolhido pelo usuário | Usuário, 08/12 |
 | O resto do que os alunos SAS e os coordenadores deles vão ter será definido aos poucos | Ainda não foi definido | Usuário, 01/12 |
 
 "Mesma identidade visual" significa os mesmos papéis de cor `--sas-*` (`papeis.css`), a
@@ -408,6 +414,12 @@ são outra peça: um texto pronto, sem conversa. Eles saem junto?
 É a série, o turno, a escola parceira ou outra coisa? As duas fazem as mesmas provas? No
 Ari de Sá, o 1º e o 2º ano nunca aparecem juntos porque fazem provas diferentes.
 
+**O que as aulas mostram (04/12, §11.2), sem responder a pergunta inteira:** no 1º
+semestre cada turma tinha os seus cursos no Canvas, com o mesmo professor e a mesma
+sequência de conteúdo em horários diferentes (Matemática da Turma 1 às 15h50, da Turma 2
+às 17h30, nos mesmos dias). No 2º semestre as turmas foram juntadas: uma sala por aula,
+para as duas. O conteúdo, então, é o mesmo; o motivo da separação continua em aberto.
+
 ### 6.12 · De onde vem a Turma de cada aluno?
 
 É uma section do Canvas, um curso, uma planilha ou uma escolha do coordenador?
@@ -479,6 +491,8 @@ Tudo o que o usuário disser sobre o assunto, na ordem em que foi dito.
 | 04/12/2026 | "O leonardobruno é coordenador dos dois, então assim que ele logar na plataforma, deve aparecer para ele se ele quer ir para o Ari ou para o SAS" (§10). |
 | 04/12/2026 | Perguntado qual a senha da Juliana, e respondido que ela entrava pelo Canvas: "não não. Coordenação SAS é igual do Ari. Entra com e-mail e senha" (§10.1). O e-mail é o e-mail pessoal dela (`ju***@icloud.com`), e a senha foi o usuário quem deu. |
 | 04/12/2026 | "Na aba de administração quero que tenha um card para 'Entrar como um aluno' […] claro que o coordenador sas só pode acessar contas de alunos sas, e igualmente com o ari." A Administração SAS deixa de ser vazia ([docs/49](49-entrar-como-aluno.md)). |
+| 04/12/2026 | "Para os alunos SAS, ele só tem aula online no Canvas": o usuário pediu os cursos onde as aulas são dadas e perguntou se o Canvas tem relatório de presença. Depois pediu para catalogar as aulas em aulas da Turma 1 e da Turma 2 (§11.1, §11.2). |
+| 08/12/2026 | "Quero alimentar o nosso banco com esses dados." Escolheu **só gravar**, sem tela, e **carga única** (§11). |
 
 ## 8 · O que o código faz
 
@@ -887,3 +901,116 @@ para 422; a conta do Leonardo achava a conta SAS ligada.
   A do Leonardo continua ligada.
 - **Não exercitado em produção:** nenhum dos dois entrou ainda. O primeiro login de cada
   um é a prova de ponta a ponta (`ultimo_login_em` no `--listar`).
+
+## 11 · Aulas ao vivo e presença (08/12/2026)
+
+O aluno SAS só tem aula online, em salas BigBlueButton dentro dos cursos do Canvas. Em
+04/12 o usuário perguntou onde essas aulas acontecem e se o Canvas tem relatório de
+presença; em 08/12 pediu para pôr esses dados no banco, **só gravando** (sem tela) e numa
+**carga única** (§1). No branch `feat/presenca-aulas-sas`, **fora de produção**.
+
+### 11.1 · De onde vem a presença
+
+- **Relatório pronto, não existe.** A ferramenta de chamada do Canvas (Roll Call,
+  "Attendance") está instalada e tem aba nos cursos de matéria, mas não há assignment
+  "Roll Call Attendance" em nenhum deles: nunca foi usada. Os relatórios da conta (último
+  acesso, User Course Access Log, zero atividade) medem acesso, não aula.
+- **O dado existe na sala.** `GET /courses/:id/conferences` devolve, para cada sala:
+  `attendees`, quem **entrou**; `invitees`, quem foi chamado e **não entrou** (os dois são
+  disjuntos, e não "os convidados"); e `users`, a união dos dois, que é a turma da sala.
+  Conferido nas 284 salas de 2026.
+- **Só "entrou ou não".** Não há hora de entrada nem tempo de permanência: quem entrou por
+  um minuto conta como presente. Quem viu a gravação depois não aparece em lugar nenhum
+  (a gravação vai para o YouTube como não listada, [docs/19](19-roadmap.md)).
+
+### 11.2 · Os cursos
+
+Os 283 alunos da planilha estão matriculados em dez cursos:
+
+| Para quem | Cursos | Período |
+|---|---|---|
+| Turma 1 | 582 Matemática, 583 Física, 584 Química "(TURMA 1)" | mar → jun |
+| Turma 2 | 588 Matemática, 589 Física, 590 Química "(TURMA 2)" | mar → jun |
+| As duas turmas | 691 Matemática, 692 Física, 693 Química "(2º SEMESTRE)" | ago → nov |
+| As duas turmas | 581 "SAS Preparatório ITA/IME 2026": resoluções de simulado, Inglês, Redação, laboratórios de redação individuais | abr → set |
+
+**O 2º semestre não se separa por turma.** Cada aula é uma sala só, no mesmo horário, e as
+duas turmas são chamadas e entram nela em proporção parecida; o curso tem uma section só, e
+no 581 o próprio título diz "Turma 1 e 2". A aula é das duas. O que se separa é a
+presença, pela turma do aluno (`aluno.turma_sas`). Os cursos do 1º semestre tinham, cada
+um, cerca de 92 contas que não estão na planilha (quem saiu do programa): a presença delas
+não entra (§11.3).
+
+### 11.3 · O que vira aula
+
+`scripts/carregar_presenca_aulas_sas.py` (o topo do arquivo tem a regra inteira):
+
+- **Uma aula por grupo de salas** do mesmo curso, do mesmo dia (no fuso de Fortaleza) e
+  com o mesmo título. O professor às vezes abre uma segunda sala, e os alunos se dividem;
+  a presença da aula soma as salas. O dia é o de início, e não a data do título: título
+  reaproveitado em outro dia é outra aula.
+- **Duas salas juntadas à mão** (`SALAS_JUNTADAS_A_MAO`), porque o título diferia: a
+  "AINDA NÃO DISPONÍVEL" do 589 em 09/03, aberta 3 minutos antes da Aula 01, e a sala
+  vazia das 10h da resolução de Inglês do Simulado 02, no 581 em 23/05. Se a sala de
+  destino sumir do Canvas, a carga para.
+- **Fica fora:** sala que não chamou nenhum aluno SAS, sala com título de teste em que
+  nenhum aluno SAS entrou, sala nunca aberta e sala sem hora de fim. Com aluno dentro, título
+  de teste não tira a sala ("Teste de Raízes Racionais" é aula).
+- **Aula vazia continua aula.** Um tira-dúvidas em que ninguém entrou fica, com todo mundo
+  `entrou = false`. Uma dúvida que ficou: a "Introdução à Cinemática" do 583 em 09/03, sem
+  nenhum aluno SAS e com 5 contas de fora, pode ter sido teste do professor; ficou como aula.
+- **Só aluno SAS ganha presença**, achado pelo `canvas_user_id` entre os de
+  `populacao = 'sas'`. Professor, monitora, conta do Ari de Sá e quem não está na planilha
+  contam só em `entraram_de_fora`.
+
+### 11.4 · O banco (0087)
+
+- **`aula_ao_vivo_sas`**: uma linha por aula. `canvas_conferencia_id` é a sala que dá o
+  nome (a de mais alunos; sala juntada à mão nunca dá o nome) e a chave da carga;
+  `salas_juntadas` são as outras. `tipo` (`aula`, `tira_duvidas`, `resolucao_de_simulado`,
+  `laboratorio_de_redacao`) vem do título; `materia` vem do curso, e no 581 do título.
+- **`para_quem`** é para quem a aula foi dada (`turma_1`, `turma_2`, `as_duas_turmas`,
+  `um_aluno`), e **não é a turma do aluno**. Quem vale para a turma é `aluno.turma_sas`
+  (§6.12): o aluno que o Canvas punha nos cursos da Turma 1 e a planilha põe na Turma 2 tem
+  presença em aulas `turma_1`.
+- **`presenca_aula_ao_vivo_sas`**: uma linha para cada aluno SAS que a sala chamou, com
+  `entrou`. Aluno sem linha numa aula não estava no curso quando a sala foi criada: não é
+  falta.
+- Sem GRANT ao `sas_leitura`: o MCP da coordenação não lê estas tabelas.
+- **Volume:** ~57 mil linhas de presença. Não existe paginação no projeto (CLAUDE.md,
+  armadilha 2): uma tela que um dia leia isto deve ler agregado (uma view), e não as linhas.
+
+### 11.5 · A carga
+
+Carga única: nada roda sozinho, e aula dada depois da carga não entra. Rodar de novo
+atualiza as mesmas linhas, sem duplicar; linha que a carga não reconhece fica como está, e a
+saída diz quantas são. A saída só tem contagens: o título do laboratório de redação traz o
+nome do aluno, e o stdout do servidor é log.
+
+Roda dentro do container da API, que tem o token do Canvas e o PostgREST, depois do deploy
+com `--migrar` (que aplica a 0087 e reinicia o PostgREST):
+
+```sh
+ssh <vps> 'cd /opt/sas/infra/vps && docker compose exec -T api python -m scripts.carregar_presenca_aulas_sas'            # ensaio
+ssh <vps> 'cd /opt/sas/infra/vps && docker compose exec -T api python -m scripts.carregar_presenca_aulas_sas --aplicar'  # grava
+```
+
+### 11.6 · O que foi verificado
+
+- `pytest` 3720 passaram, `ruff` limpo.
+- `tests/test_carga_presenca_aulas_sas.py` (25 testes, dados inventados): o que vira aula,
+  a junção por título e à mão, o dia no fuso da escola, `para_quem`, só aluno SAS com
+  presença, ensaio sem escrita, segunda rodada sem mudança, parada sem aluno SAS no banco,
+  saída sem título nem nome.
+- **Stack descartável, 08/12** (Postgres e PostgREST em portas próprias, todas as migrations
+  até a 0087, os 283 alunos pela carga do §8.8, as salas lidas do Canvas de verdade, só GET):
+  - ensaio, gravação e segunda gravação: 284 salas lidas, 5 fora (4 sem aluno SAS chamado, 1
+    teste), 6 juntadas, **273 aulas** (64 da Turma 1, 65 da Turma 2, 136 das duas, 8 de um
+    aluno) e **56.718 linhas de presença**, 11.843 com `entrou`. Na segunda rodada, "novas: 0,
+    já no banco: 273", e `carregada_em` não mudou;
+  - em SQL: nenhuma presença de aluno que não seja SAS, `salas_juntadas` gravado como
+    `text[]`, e um aluno da Turma 2 com presença em aula `turma_1` (o de §6.12);
+  - nas aulas do 2º semestre (691–693, só `aula`), **16,0% de presença na Turma 1 e 18,3%
+    na Turma 2**;
+  - a `.down.sql` apaga as duas tabelas, e a 0087 volta limpa.
+- **Não verificado:** a carga em produção.
