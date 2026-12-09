@@ -507,7 +507,7 @@ Tudo o que o usuário disser sobre o assunto, na ordem em que foi dito.
 | 08/12/2026 | "Quero alimentar o nosso banco com esses dados." Escolheu **só gravar**, sem tela, e **carga única** (§11). |
 | 08/12/2026 | Depois do merge e do deploy do #141, pediu ideias para uma aba **só do SAS** com o calendário das aulas, passadas e futuras, e a presença. Das ideias, escolheu a primeira, com um **check verde** na aula assistida, e pediu a versão de celular. Montou o desenho no Claude Design e mandou implementar (§12). A carga em produção **não** foi autorizada. |
 | 09/12/2026 | A Juliana confirmou que a conta ativa que estava fora da planilha (§6.12) é de uma aluna da Turma 2, que entrou em setembro. O usuário autorizou gravá-la ("pode gravar"), §8.8. |
-| 09/12/2026 | Pediu uma aba **Notas** só do SAS, com os cinco simulados das planilhas (§6). Montou o desenho no Claude Design ("Notas v2") e mandou implementar (§13). Migration e carga em produção **não** foram autorizadas. |
+| 09/12/2026 | Pediu uma aba **Notas** só do SAS, com os cinco simulados das planilhas (§6). Montou o desenho no Claude Design ("Notas v2") e mandou implementar (§13). Depois autorizou ("rode tudo") a migration e a carga em produção, que rodaram no mesmo dia, antes do merge (§13.6). |
 
 ## 8 · O que o código faz
 
@@ -1251,8 +1251,13 @@ com o texto, para passar AA.
 
 ### 13.6 · O que falta
 
-1. **Migration 0088 e a carga em produção**: as duas pedem autorização. Sem elas, a aba
-   mostra "Suas notas vão aparecer aqui".
+1. **Feito em 09/12, antes do merge:** migration 0088 e carga em produção. O banco
+   conferido tem 5 simulados, 1391 resultados (985 "fez") e 3940 linhas de matéria, de
+   283 alunos. Como rodou: os dois `.sql` e o script foram montados num `migrate` avulso
+   a partir de uma pasta temporária, fora de `/opt/sas`, que depois foi apagada; o
+   `/opt/sas` não mudou. A carga precisou de `-e POSTGREST_URL=http://postgrest:3000`,
+   porque o `migrate` não tem essa variável. **O deploy deste branch vai sem `--migrar`.**
+   Até o deploy, a aba não existe em produção; os dados já estão lá.
 2. **Pergunta para a Juliana:** a aluna que entrou em setembro (§6.12) aparece como
    **faltou** no 4º simulado (03–08/09), porque a plataforma a listou como "Não entregue".
    Se ela ainda não estava matriculada, deveria ficar sem linha ("desde que entrou").
