@@ -1,0 +1,1490 @@
+/* ─── A aba Notas do aluno SAS (docs/47 §13) ─────────────────────────────
+   O desenho é o "Notas v2" do Claude Design, de 09/12. As decisões dele estão
+   no topo de `telas/Aluno/Notas.tsx`; aqui fica o que é de CSS:
+
+   - A faixa é cheio / meio-tom / vazado: `--alu-dado`, `--alu-dado-meio` e
+     contorno de `--alu-dado`. Nunca verde nem vermelho (aluno-tokens.css,
+     "vazio é vazado").
+   - "Faltou" é TRACEJADO em `--sas-referencia`; "sem simulado" é LISTRADO com
+     `--sas-hachura`. São duas coisas diferentes, e a forma é quem diz.
+   - A régua (as linhas de 5,0 e 7,0) é ouro, `--sas-valor`, sempre desenhada.
+   - Os cortes de largura são três: o do casco (900px), o do celular (640px) e,
+     para a capa e os destaques, a largura da PRÓPRIA aba (container query),
+     porque entre 900 e 1300px a coluna central muda e a viewport não diz quanto.
+   ─────────────────────────────────────────────────────────────────────── */
+
+.alu-notas {
+  container: notas / inline-size;
+  min-width: 0;
+  /* O dado escrito como LETRA. O `--alu-dado` puro passa em AA como traço, mas
+     como texto fica em 3,7 : 1 sobre a superfície da noite. Misturado ao texto
+     do tema ele escurece no dia e clareia na noite — uma expressão, os dois
+     temas — e passa nos dois (medido em 09/12). */
+  --notas-dado-texto: color-mix(in srgb, var(--alu-dado) 70%, var(--alu-texto));
+  /* O ponto de Acompanhar no gráfico: o meio-tom de `--alu-dado-meio` some num
+     ponto de 7px, então o ponto usa a metade do caminho entre o dado e o
+     fundo do cartão. */
+  --notas-ponto-meio: color-mix(in srgb, var(--alu-dado) 50%, var(--alu-superficie));
+}
+
+.alu-notas .alu-titulo-tela {
+  margin-bottom: 16px;
+}
+
+/* ── Animações ────────────────────────────────────────────────────────── */
+
+@keyframes alu-notas-entra {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes alu-notas-traco {
+  from {
+    clip-path: inset(-30px 100% -30px -30px);
+  }
+  to {
+    clip-path: inset(-30px -30px -30px -30px);
+  }
+}
+
+@keyframes alu-notas-pulso {
+  0%,
+  60% {
+    border-color: var(--alu-dado);
+  }
+  100% {
+    border-color: var(--alu-borda);
+  }
+}
+
+.alu-notas-entra,
+.alu-notas-ano__vista {
+  animation: alu-notas-entra 180ms ease-out;
+}
+
+/* ── A faixa: medidor e etiqueta ──────────────────────────────────────── */
+
+.alu-notas-medidor {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.alu-notas-medidor > span {
+  display: block;
+  width: 3px;
+  height: 11px;
+  border-radius: 1px;
+  border: 1.5px solid currentColor;
+  box-sizing: border-box;
+}
+
+.alu-notas-medidor > span.is-cheia {
+  background: currentColor;
+  border: none;
+}
+
+.alu-notas-etiqueta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  height: 28px;
+  padding: 0 10px;
+  box-sizing: border-box;
+  border-radius: var(--alu-raio-pilula);
+  border: 2px solid transparent;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.alu-notas-etiqueta--pequena {
+  height: 24px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+
+.alu-notas-etiqueta--desafiar {
+  background: var(--alu-dado);
+  border-color: var(--alu-dado);
+  color: var(--sas-dado-texto-forte);
+}
+
+.alu-notas-etiqueta--acompanhar {
+  background: var(--alu-dado-meio);
+  border-color: var(--alu-dado-meio);
+  color: var(--alu-texto);
+}
+
+.alu-notas-etiqueta--intervir {
+  background: transparent;
+  border-color: var(--alu-dado);
+  color: var(--alu-texto);
+}
+
+.alu-notas-etiqueta--faltou {
+  background: transparent;
+  border: 2px dashed var(--sas-referencia);
+  color: var(--alu-texto);
+}
+
+/* O "?" das faixas: 44px de alvo, 28px de desenho. */
+.alu-notas-ajuda {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--alu-toque);
+  height: var(--alu-toque);
+  margin: -8px -8px -8px 2px;
+  padding: 0;
+  border: none;
+  border-radius: var(--alu-raio-pilula);
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+}
+
+.alu-notas-ajuda > span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--alu-raio-pilula);
+  border: var(--alu-borda-largura) solid var(--alu-borda);
+  background: var(--alu-fundo);
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--alu-texto);
+}
+
+.alu-notas-ajuda:hover > span {
+  border-color: var(--alu-dado-claro);
+}
+
+/* ── Ícones de traço (capa, destaques, mensagem) ──────────────────────── */
+
+.alu-notas-icone {
+  flex: none;
+  fill: none;
+  stroke: var(--alu-dado);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.alu-notas-icone .is-preenchido {
+  fill: var(--alu-dado-claro);
+  fill-opacity: 0.45;
+}
+
+.alu-notas-icone .is-cheio {
+  fill: var(--alu-dado);
+}
+
+/* ── Mensagem (vazio, erro, carregando) ───────────────────────────────── */
+
+.alu-notas-mensagem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 48px;
+  text-align: center;
+  background: var(--alu-superficie);
+  border: var(--alu-borda-largura) solid var(--alu-borda);
+  border-radius: var(--alu-raio);
+}
+
+.alu-notas-mensagem__titulo {
+  margin: 8px 0 0;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--alu-magnitude);
+}
+
+.alu-notas-mensagem__texto {
+  margin: 0;
+  max-width: 420px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--alu-texto-2);
+  text-wrap: pretty;
+}
+
+/* ── A capa ───────────────────────────────────────────────────────────── */
+
+.alu-notas-capa {
+  display: block;
+  min-height: 220px;
+  padding: 28px;
+  box-sizing: border-box;
+  background: var(--alu-superficie);
+  border: var(--alu-borda-largura) solid var(--alu-borda);
+  border-radius: var(--alu-raio);
+}
+
+.alu-notas-capa.is-pulsando {
+  animation: alu-notas-pulso 600ms ease-out;
+}
+
+.alu-notas-capa--carregando {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.alu-notas-capa__lado {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+}
+
+.alu-notas-capa__nota {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-top: 16px;
+}
+
+.alu-notas-capa__nota .alu-magnitude {
+  font-size: 112px;
+  letter-spacing: -0.04em;
+  line-height: 0.9;
+}
+
+.alu-notas-capa__de-dez {
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--alu-texto);
+}
+
+.alu-notas-capa__acertos {
+  margin-top: 10px;
+  font-size: 15px;
+  color: var(--alu-texto-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.alu-notas-capa__selos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.alu-notas-capa__faixa {
+  display: inline-flex;
+  align-items: center;
+}
+
+.alu-notas-pilula {
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 18px;
+  border-radius: var(--alu-raio-pilula);
+  background: var(--alu-superficie-2);
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--alu-texto-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.alu-notas-pilula.is-subiu {
+  color: var(--notas-dado-texto);
+}
+
+.alu-notas-capa__faltou {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 20px;
+  margin-top: 18px;
+}
+
+.alu-notas-capa__circulo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 96px;
+  height: 96px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 3px dashed var(--sas-referencia);
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--alu-texto-2);
+}
+
+.alu-notas-capa__faltou-titulo {
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  color: var(--alu-magnitude);
+}
+
+.alu-notas-capa__faltou-texto {
+  margin-top: 6px;
+  font-size: 16px;
+  color: var(--alu-texto-2);
+}
+
+.alu-notas-capa__outros {
+  margin: 18px 0 0;
+  font-size: 15px;
+  color: var(--alu-texto-2);
+}
+
+/* As barras por matéria. Empilhadas abaixo da nota até a aba ter 940px. */
+.alu-notas-capa__materias {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: var(--alu-borda-largura) solid var(--alu-borda);
+}
+
+.alu-notas-barra {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: calc(100% + 12px);
+  height: 32px;
+  margin: 0 -6px;
+  padding: 0 6px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  color: var(--alu-texto);
+}
+
+.alu-notas-barra:hover {
+  background: var(--alu-superficie-2);
+}
+
+.alu-notas-barra__nome {
+  flex: none;
+  width: 104px;
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.alu-notas-barra__trilho {
+  position: relative;
+  flex: 1;
+  min-width: 48px;
+  height: 14px;
+  box-sizing: border-box;
+  border-radius: var(--alu-raio-pilula);
+  background: var(--alu-fundo);
+  border: var(--alu-borda-largura) solid var(--alu-borda);
+}
+
+.alu-notas-barra__cheio {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: var(--alu-raio-pilula);
+  background: var(--alu-dado);
+  transition: width 300ms ease-out;
+}
+
+/* A régua, sempre desenhada: 5,0 e 7,0, em ouro. */
+.alu-notas-barra__corte {
+  position: absolute;
+  top: -6px;
+  width: 2px;
+  height: 22px;
+  border-radius: 1px;
+  background: var(--sas-valor);
+}
+
+.alu-notas-barra__valor {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  width: 192px;
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.alu-notas-barra__valor .alu-notas-medidor {
+  color: var(--notas-dado-texto);
+}
+
+/* Na aba larga, a nota à esquerda e as barras à direita, como no desenho. */
+@container notas (min-width: 940px) {
+  .alu-notas-capa {
+    display: flex;
+  }
+
+  .alu-notas-capa:not(.is-faltou) .alu-notas-capa__lado {
+    flex: 0 0 50%;
+    padding-right: 28px;
+    box-sizing: border-box;
+    border-right: var(--alu-borda-largura) solid var(--alu-borda);
+  }
+
+  .alu-notas-capa__materias {
+    flex: 1 1 0;
+    min-width: 0;
+    justify-content: center;
+    gap: 18px;
+    margin: 0;
+    padding: 0 0 0 28px;
+    border-top: none;
+  }
+}
+
+/* ── Os três destaques ────────────────────────────────────────────────── */
+
+.alu-notas-destaques {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.alu-notas-destaque {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 120px;
+  padding: 22px;
+  box-sizing: border-box;
+  background: var(--alu-superficie);
+  border: var(--alu-borda-largura) solid var(--alu-borda);
+  border-radius: var(--alu-raio);
+}
+
+.alu-notas-destaque__texto {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.alu-notas-destaque__frase {
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--alu-magnitude);
+  text-wrap: pretty;
+}
+
+/* Aba estreita sem ser celular: o ícone sobe, para a frase ter a largura. */
+@media (min-width: 640px) {
+  @container notas (max-width: 799px) {
+    .alu-notas-destaque {
+      flex-direction: column-reverse;
+      align-items: flex-start;
+      justify-content: flex-end;
+      padding: 18px;
+    }
+  }
+}
+
+.alu-notas-pontos {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.alu-notas-pontos > span {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--alu-raio-pilula);
+  background: var(--alu-borda);
+}
+
+.alu-notas-pontos > span.is-atual {
+  background: var(--alu-dado);
+}
+
+/* ── Seus simulados ───────────────────────────────────────────────────── */
+
+.alu-notas-subtitulo {
+  margin: 32px 0 14px;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--alu-magnitude);
+}
+
+.alu-notas-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.alu-notas-chips--materia {
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.alu-notas-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  height: 48px;
+  padding: 0 20px;
+  box-sizing: border-box;
+  border-radius: var(--alu-raio-pilula);
+  border: var(--alu-borda-largura) solid var(--alu-borda);
+  background: var(--alu-superficie);
+  color: var(--alu-texto);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    transform 80ms,
+    border-color 120ms;
+}
+
+.alu-notas-chip:hover {
+  border-color: var(--alu-dado-claro);
+}
+
+.alu-notas-chip:active {
+  transform: translateY(2px);
+}
+
+.alu-notas-chip[aria-pressed='true'] {
+  background: var(--alu-dado);
+  border: 2px solid var(--alu-dado);
+  color: var(--sas-dado-texto-forte);
+  font-weight: 700;
+}
+
+.alu-notas-chip.is-faltou {
+  background: transparent;
+  border: 2px dashed var(--sas-referencia);
+}
+
+.alu-notas-chip.is-faltou:hover {
+  border-color: var(--alu-dado);
+}
+
+.alu-notas-chip.is-faltou[aria-pressed='true'] {
+  background: var(--alu-superficie-2);
+  border: 2px dashed var(--alu-dado);
+  color: var(--alu-texto);
+}
+
+.alu-notas-chip__falta {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 2px dashed currentColor;
+  opacity: 0.8;
+}
+
+.alu-notas-resumo {
+  margin: 12px 0 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--alu-texto-2);
+  text-wrap: pretty;
+}
+
+/* ── Seu ano ──────────────────────────────────────────────────────────── */
+
+.alu-notas-ano {
+  margin-top: 32px;
+  padding: 24px;
+  background: var(--alu-superficie);
+  border: var(--alu-borda-largura) solid var(--alu-borda);
+  border-radius: var(--alu-raio);
+}
+
+.alu-notas-ano__cabeca {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.alu-notas-segmentos {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--alu-raio-pequeno);
+  background: var(--alu-superficie-2);
+}
+
+.alu-notas-segmento {
+  height: var(--alu-toque);
+  width: 96px;
+  border-radius: 9px;
+  border: var(--alu-borda-largura) solid transparent;
+  background: transparent;
+  color: var(--alu-texto-2);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.alu-notas-segmento[aria-selected='true'] {
+  background: var(--alu-fundo);
+  border-color: var(--alu-borda);
+  color: var(--alu-texto);
+  font-weight: 700;
+}
+
+/* ── O gráfico ────────────────────────────────────────────────────────── */
+
+.alu-notas-grafico {
+  position: relative;
+  margin-top: 20px;
+}
+
+.alu-notas-grafico__svg {
+  display: block;
+  overflow: visible;
+  font-family: inherit;
+}
+
+.alu-notas-grafico__grade {
+  stroke: var(--alu-borda);
+  stroke-width: 1;
+}
+
+.alu-notas-grafico__eixo,
+.alu-notas-grafico__mes {
+  fill: var(--alu-texto-2);
+}
+
+.alu-notas-grafico__mes.is-sem-simulado {
+  fill: var(--sas-referencia);
+}
+
+.alu-notas-grafico__listra {
+  stroke: var(--alu-texto-2);
+  stroke-opacity: 0.3;
+  stroke-width: 1;
+}
+
+.alu-notas-grafico__corte {
+  stroke: var(--sas-valor);
+  stroke-width: 2;
+}
+
+.alu-notas-grafico__corte-rotulo {
+  fill: var(--sas-valor-texto);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.alu-notas-grafico__barrinha {
+  fill: none;
+  stroke: var(--alu-texto-2);
+  stroke-width: 1.5;
+}
+
+.alu-notas-grafico__barrinha.is-cheia {
+  fill: var(--alu-texto-2);
+  stroke: none;
+}
+
+.alu-notas-grafico__faixa {
+  fill: var(--alu-texto-2);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* A comparação é cinza (brief R6): a nota geral por trás da matéria. */
+.alu-notas-grafico__referencia {
+  fill: none;
+  stroke: var(--sas-referencia);
+  stroke-opacity: 0.6;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.alu-notas-grafico__referencia-ponto {
+  fill: var(--sas-referencia);
+  fill-opacity: 0.6;
+}
+
+.alu-notas-grafico__linhas {
+  animation: alu-notas-traco 400ms ease-out;
+}
+
+.alu-notas-grafico__linha {
+  fill: none;
+  stroke: var(--alu-dado);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.alu-notas-grafico__linha.is-pontilhada {
+  stroke: var(--alu-dado-claro);
+  stroke-width: 2;
+  stroke-dasharray: 6 6;
+}
+
+.alu-notas-grafico__falta {
+  fill: var(--alu-superficie);
+  stroke: var(--sas-referencia);
+  stroke-width: 2;
+  stroke-dasharray: 3 3;
+}
+
+.alu-notas-grafico__falta-rotulo {
+  fill: var(--alu-texto);
+  font-weight: 700;
+}
+
+.alu-notas-grafico__alvo {
+  cursor: pointer;
+}
+
+.alu-notas-grafico__halo {
+  fill: var(--alu-dado);
+  fill-opacity: 0.15;
+}
+
+.alu-notas-grafico__valor {
+  fill: var(--alu-magnitude);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.alu-notas-ponto {
+  stroke-width: 2;
+}
+
+.alu-notas-ponto--desafiar {
+  fill: var(--alu-dado);
+  stroke: var(--alu-superficie);
+}
+
+.alu-notas-ponto--acompanhar {
+  fill: var(--notas-ponto-meio);
+  stroke: var(--alu-dado);
+}
+
+.alu-notas-ponto--intervir {
+  fill: var(--alu-superficie);
+  stroke: var(--alu-dado);
+  stroke-width: 2.5;
+}
+
+.alu-notas-ponto--pequeno {
+  stroke-width: 1.5;
+}
+
+.alu-notas-ponto--pequeno.alu-notas-ponto--intervir {
+  stroke-width: 2;
+}
+
+.alu-notas-grafico__aviso {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.alu-notas-grafico__aviso p {
+  max-width: 60%;
+  margin: 0;
+  text-align: center;
+  font-size: 15px;
+  color: var(--alu-texto-2);
+  text-wrap: pretty;
+}
+
+/* A dica do gráfico e da tabela. */
+.alu-notas-dica {
+  position: absolute;
+  z-index: 5;
+  width: max-content;
+  max-width: 380px;
+  padding: 10px 14px;
+  transform: translate(-50%, calc(-100% - 10px));
+  background: var(--alu-fundo);
+  border: 2px solid var(--alu-borda);
+  border-radius: var(--alu-raio-pequeno);
+  pointer-events: none;
+  animation: alu-notas-entra 120ms ease-out;
+}
+
+.alu-notas-dica--tabela {
+  max-width: 340px;
+  line-height: 1.35;
+}
+
+.alu-notas-dica__linha1 {
+  font-size: 13px;
+  color: var(--alu-texto-2);
+  white-space: nowrap;
+}
+
+.alu-notas-dica__linha2 {
+  margin-top: 2px;
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--alu-magnitude);
+  font-variant-numeric: tabular-nums;
+}
+
+.alu-notas-dica--tabela .alu-notas-dica__linha2 {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.alu-notas-dica__seta {
+  position: absolute;
+  bottom: -7px;
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  background: var(--alu-fundo);
+  border-right: 2px solid var(--alu-borda);
+  border-bottom: 2px solid var(--alu-borda);
+  transform: rotate(45deg);
+}
+
+/* ── Legendas ─────────────────────────────────────────────────────────── */
+
+.alu-notas-legenda {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  color: var(--alu-texto);
+}
+
+.alu-notas-legenda li,
+.alu-notas-legenda--tabela ul {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.alu-notas-legenda--tabela {
+  margin-top: 20px;
+}
+
+.alu-notas-legenda--tabela ul {
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.alu-notas-legenda--tabela .alu-notas-ajuda {
+  margin: -8px;
+}
+
+.alu-notas-legenda__falta {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 2px dashed var(--sas-referencia);
+}
+
+.alu-notas-legenda__quadrado {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  border-radius: 4px;
+}
+
+.alu-notas-legenda__listras {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  box-sizing: border-box;
+  background: var(--sas-hachura);
+  border: 1px solid var(--alu-borda);
+}
+
+/* ── Cartões de matéria ───────────────────────────────────────────────── */
+
+.alu-notas-cartoes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 20px;
+}
+
+.alu-notas-cartao {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 200px;
+  padding: 20px;
+  box-sizing: border-box;
+  text-align: left;
+  font: inherit;
+  color: var(--alu-texto);
+  background: var(--alu-superficie);
+  border: var(--alu-borda-largura) solid var(--alu-borda);
+  border-radius: var(--alu-raio);
+  cursor: pointer;
+  transition:
+    transform 80ms,
+    border-color 120ms;
+}
+
+.alu-notas-cartao:hover {
+  border-color: var(--alu-dado-claro);
+}
+
+.alu-notas-cartao:active {
+  transform: translateY(2px);
+}
+
+.alu-notas-cartao[aria-pressed='true'] {
+  border: 2px solid var(--alu-dado);
+}
+
+.alu-notas-cartao__valor {
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  color: var(--alu-magnitude);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.alu-notas-cartao__valor.is-vazio {
+  color: var(--alu-texto-2);
+}
+
+.alu-notas-cartao__linha {
+  display: block;
+  margin-top: auto;
+  overflow: visible;
+}
+
+.alu-notas-cartao__traco {
+  fill: none;
+  stroke: var(--alu-dado);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ── A tabela ─────────────────────────────────────────────────────────── */
+
+.alu-notas-tabela__rolagem {
+  overflow-x: auto;
+  margin: 14px -4px 0;
+  padding: 4px;
+}
+
+.alu-notas-tabela__interno {
+  position: relative;
+}
+
+.alu-notas-tabela {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 10px;
+}
+
+.alu-notas-tabela__canto {
+  position: relative;
+  width: 160px;
+  padding: 0;
+}
+
+.alu-notas-tabela__cabeca {
+  min-width: 96px;
+  padding: 0;
+  vertical-align: bottom;
+}
+
+.alu-notas-tabela__lacuna-cabeca {
+  position: relative;
+  padding: 0;
+  vertical-align: bottom;
+}
+
+.alu-notas-tabela__lacuna-meses {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-bottom: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--sas-referencia);
+}
+
+.alu-notas-tabela__botao-coluna {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  min-height: var(--alu-toque);
+  padding: 4px 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--alu-texto);
+  white-space: nowrap;
+}
+
+.alu-notas-tabela__botao-coluna:hover,
+.alu-notas-tabela__botao-coluna[aria-pressed='true'] {
+  color: var(--notas-dado-texto);
+}
+
+.alu-notas-tabela__linha-cabeca {
+  padding: 0;
+  text-align: left;
+}
+
+.alu-notas-tabela__botao-linha {
+  width: 100%;
+  min-height: var(--alu-toque);
+  padding: 0 4px 0 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--alu-texto);
+  white-space: nowrap;
+}
+
+.alu-notas-tabela__botao-linha.is-geral {
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.alu-notas-tabela__botao-linha:hover {
+  color: var(--notas-dado-texto);
+}
+
+.alu-notas-celula {
+  height: 60px;
+  padding: 0;
+  box-sizing: border-box;
+  border-radius: var(--alu-raio-pequeno);
+  border: 2px solid transparent;
+  text-align: center;
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: default;
+}
+
+.alu-notas-celula--desafiar {
+  background: var(--alu-dado);
+  border-color: var(--alu-dado);
+  color: var(--sas-dado-texto-forte);
+}
+
+.alu-notas-celula--acompanhar {
+  background: var(--alu-dado-meio);
+  border-color: var(--alu-dado-meio);
+  color: var(--alu-texto);
+}
+
+.alu-notas-celula--intervir {
+  background: var(--alu-fundo);
+  border-color: var(--alu-dado);
+  color: var(--alu-texto);
+}
+
+.alu-notas-celula--faltou {
+  background: transparent;
+  border: 2px dashed var(--sas-referencia);
+  color: var(--alu-texto);
+  font-size: 13px;
+}
+
+.alu-notas-tabela__divisor {
+  height: 2px;
+  padding: 0;
+  border-radius: 2px;
+  background: var(--alu-borda);
+}
+
+.alu-notas-tabela__variacao-cabeca {
+  width: 84px;
+  padding: 0;
+}
+
+.alu-notas-tabela__variacao {
+  padding: 0 0 0 6px;
+  font-size: 17px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--notas-dado-texto);
+}
+
+.alu-notas-tabela__variacao .is-caiu,
+.alu-notas-variacoes .is-caiu {
+  color: var(--alu-texto-2);
+}
+
+/* As duas peças desenhadas por cima, a partir da medida das células. */
+.alu-notas-tabela__listras {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  border-radius: var(--alu-raio-pequeno);
+  background: var(--sas-hachura);
+  border: 1px solid var(--alu-borda);
+  pointer-events: none;
+}
+
+.alu-notas-tabela__listras span {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--alu-texto-2);
+  white-space: nowrap;
+}
+
+.alu-notas-tabela__contorno {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2px solid var(--alu-dado);
+  border-radius: 14px;
+  pointer-events: none;
+}
+
+.alu-notas-variacoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.alu-notas-variacoes li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: var(--alu-raio-pilula);
+  background: var(--alu-superficie-2);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--alu-texto);
+  font-variant-numeric: tabular-nums;
+}
+
+.alu-notas-variacoes span {
+  color: var(--notas-dado-texto);
+}
+
+/* ── A folha das três faixas ──────────────────────────────────────────── */
+
+.alu-notas-faixas {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.alu-notas-faixas > li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.alu-notas-faixas__topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.alu-notas-faixas__regra {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--alu-texto);
+}
+
+.alu-notas-faixas p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--alu-texto-2);
+  text-wrap: pretty;
+}
+
+.alu-notas-faixas--outras {
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 2px solid var(--alu-borda);
+}
+
+.alu-notas-faixas--outras > li {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--alu-texto);
+}
+
+.alu-notas-faixas--outras .alu-notas-legenda__falta {
+  width: 14px;
+  height: 14px;
+}
+
+/* ── Até 899px: o casco do celular e do tablet ─────────────────────────── */
+
+@media (max-width: 899px) {
+  .alu-notas-capa {
+    min-height: 0;
+    padding: 20px;
+  }
+
+  .alu-notas-capa__nota .alu-magnitude {
+    font-size: 76px;
+  }
+
+  .alu-notas-capa__de-dez {
+    font-size: 24px;
+  }
+
+  .alu-notas-capa__materias {
+    gap: 2px;
+    padding-top: 14px;
+  }
+
+  .alu-notas-barra {
+    height: var(--alu-toque);
+  }
+
+  .alu-notas-barra__nome {
+    width: 86px;
+    font-size: 14px;
+  }
+
+  /* As duas filas de chips rolam de lado até a borda da tela, por baixo do
+     recuo de 16px do casco. */
+  .alu-notas-chips {
+    flex-wrap: nowrap;
+    gap: 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin: 0 -16px;
+    padding: 6px 16px;
+  }
+
+  .alu-notas-chips::-webkit-scrollbar {
+    display: none;
+  }
+
+  .alu-notas-chips--simulados {
+    mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 28px), transparent 100%);
+  }
+
+  .alu-notas-chips--materia {
+    margin-top: 10px;
+  }
+
+  .alu-notas-chip {
+    height: var(--alu-toque);
+  }
+
+  .alu-notas-cartoes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .alu-notas-cartao {
+    min-height: 180px;
+  }
+
+  .alu-notas-cartao__valor {
+    font-size: 26px;
+  }
+}
+
+/* ── Até 639px: o celular ─────────────────────────────────────────────── */
+
+@media (max-width: 639px) {
+  .alu-notas-mensagem {
+    padding: 32px 20px;
+  }
+
+  .alu-notas-barra__valor {
+    width: 92px;
+  }
+
+  /* Os destaques viram carrossel, com o próximo cartão aparecendo na borda. */
+  .alu-notas-destaques {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-left: 16px;
+    scrollbar-width: none;
+    margin: 18px -16px 0;
+    padding: 0 16px;
+  }
+
+  .alu-notas-destaques::-webkit-scrollbar {
+    display: none;
+  }
+
+  .alu-notas-destaque {
+    flex: 0 0 82%;
+    scroll-snap-align: start;
+  }
+
+  .alu-notas-ano {
+    padding: 16px;
+  }
+
+  .alu-notas-ano__cabeca {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .alu-notas-segmentos {
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .alu-notas-segmento {
+    flex: 1 1 0;
+    width: auto;
+  }
+
+  .alu-notas-dica {
+    max-width: 260px;
+  }
+
+  .alu-notas-dica--tabela {
+    max-width: 240px;
+  }
+
+  .alu-notas-tabela {
+    border-spacing: 6px;
+  }
+
+  .alu-notas-tabela__canto {
+    width: 50px;
+  }
+
+  .alu-notas-tabela__cabeca {
+    min-width: 0;
+  }
+
+  .alu-notas-tabela__botao-coluna {
+    font-size: 14px;
+  }
+
+  .alu-notas-tabela__botao-linha {
+    font-size: 14px;
+  }
+
+  .alu-notas-tabela__botao-linha.is-geral {
+    font-size: 15px;
+  }
+
+  .alu-notas-celula {
+    height: var(--alu-toque);
+    font-size: 16px;
+  }
+
+  .alu-notas-celula--faltou {
+    font-size: 11px;
+  }
+}
+
+/* ── Desktop ──────────────────────────────────────────────────────────────
+   Depois de tudo o que ele sobrescreve, de propósito: `@media` não acrescenta
+   especificidade (web/CLAUDE.md). */
+
+@media (min-width: 900px) {
+  /* A aba precisa de mais que os 640px de leitura: a capa põe a nota e as
+     barras lado a lado, e a tabela tem cinco colunas de 96px. Ela ocupa a
+     coluna do centro e a da lateral — que o aluno SAS não tem —, pelo mesmo
+     `:has()` da aba Aulas, com a largura do desenho (988px). */
+  .alu-corpo:has(.alu-notas) {
+    grid-template-columns: var(--alu-rail) minmax(0, 1fr);
+    max-width: calc(var(--alu-rail) + 988px + 28px + 48px);
+  }
+
+  .alu-centro:has(.alu-notas) {
+    max-width: none;
+  }
+
+  .alu-notas .alu-titulo-tela {
+    margin: 4px 0 22px;
+    font-size: 40px;
+  }
+}

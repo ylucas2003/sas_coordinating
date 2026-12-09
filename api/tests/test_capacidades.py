@@ -44,11 +44,18 @@ def test_front_e_back_tem_o_mesmo_catalogo():
     assert _catalogo_do_front() == CAPACIDADES
 
 
-def test_o_aluno_sas_tem_estudar_e_aulas():
-    """Estudar desde 01/12 e Aulas desde 08/12 (docs/47 §1). Mudar isto é decisão
-    de produto, e o teste obriga a decisão a passar pelo doc."""
+def test_o_aluno_sas_tem_estudar_aulas_e_notas():
+    """Estudar desde 01/12, Aulas desde 08/12 e Notas desde 09/12 (docs/47 §1).
+    Mudar isto é decisão de produto, e o teste obriga a decisão a passar pelo doc."""
     do_aluno_sas = sorted(c for c in CAPACIDADES if tem_capacidade({"tipo": "aluno_sas"}, c))
-    assert do_aluno_sas == ["aluno.aulas", "aluno.estudar"]
+    assert do_aluno_sas == ["aluno.aulas", "aluno.estudar", "aluno.notas"]
+
+
+def test_a_aba_notas_e_so_do_sas():
+    """As notas do Ari de Sá são a aba Provas, do Canvas; a aba Notas lê as
+    planilhas da plataforma de provas do SAS (docs/47 §13)."""
+    assert not tem_capacidade({"tipo": "aluno"}, "aluno.notas")
+    assert not tem_capacidade({"tipo": "coordenador_sas"}, "aluno.notas")
 
 
 def test_a_aba_aulas_e_so_do_sas():

@@ -237,8 +237,17 @@ class Query:
             # encadeia sede → turma. Tabela de chave composta sem coluna `id`
             # no schema real (questao_estudo_aluno) ganha um id inócuo aqui:
             # ninguém lê o que não existe no schema.
-            item.setdefault("id", id_ if isinstance(id_, str) else str(uuid.uuid4()))
-            tabela[id_] = {**tabela.get(id_, {}), **item}
+            #
+            # Linha que JÁ existe mantém o `id` dela, como no Postgres: o
+            # `ON CONFLICT DO UPDATE` não mexe no que o payload não traz. Sem
+            # isto, a tabela com `id` e chave composta de upsert (`simulado_sas`,
+            # por ano e número, 0088) ganhava um `id` novo a cada carga, e as
+            # linhas que apontam para ela duplicavam só no fake.
+            anterior = tabela.get(id_, {})
+            item.setdefault(
+                "id", anterior.get("id") or (id_ if isinstance(id_, str) else str(uuid.uuid4()))
+            )
+            tabela[id_] = {**anterior, **item}
             return Resp([tabela[id_]])
         if self.op == "delete":
             apagadas = [k for k, l in tabela.items() if self._bate(l)]

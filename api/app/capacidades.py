@@ -72,6 +72,10 @@ CAPACIDADES: dict[str, frozenset[str]] = {
     # §12). Só o SAS: é ele quem tem aula ao vivo no Canvas — o aluno do Ari de
     # Sá tem aula presencial, e a presença dele não passa pelo SAS.
     "aluno.aulas": _SO_SAS,
+    # A aba Notas: os simulados do ano, com nota e acertos por matéria (docs/47
+    # §13). Só o SAS: as notas dele vêm das planilhas de uma plataforma de
+    # provas de fora (0088); as do Ari de Sá são a aba Provas, do Canvas.
+    "aluno.notas": _SO_SAS,
     # ── Coordenação (docs/47 §5.4) ───────────────────────────────────────
     "coordenacao.alunos": _AMBAS,
     "coordenacao.banco": _AMBAS,

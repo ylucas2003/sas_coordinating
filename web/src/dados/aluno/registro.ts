@@ -112,6 +112,20 @@ export const FONTES: Fonte[] = [
       + 'fora; o dia do calendário é o de America/Fortaleza, não o do aparelho.',
   },
 
+  {
+    chave: 'notasSas',
+    estado: 'real',
+    descricao: 'Os simulados do aluno SAS: nota, acertos por matéria, falta e meses sem simulado',
+    doc: 'docs/47-alunos-sas.md',
+    rotaFutura: 'GET /me/notas',
+    telas: ['Notas'],
+    observacao:
+      'SÓ do aluno SAS (capacidade `aluno.notas`). Vem da carga única das planilhas da plataforma de '
+      + 'provas (migration 0088, docs/47 §13): sem a carga a aba mostra "Suas notas vão aparecer aqui". '
+      + 'A nota é a da plataforma (difere de acertos ÷ questões em até 0,1 no 4º e no 5º simulados), e a '
+      + 'faixa — Intervir, Acompanhar, Desafiar — sai dela, no front.',
+  },
+
   // ─── REAL · provas ─────────────────────────────────────────────────────
   {
     chave: 'simulados',

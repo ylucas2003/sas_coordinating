@@ -26,6 +26,7 @@ export type Capacidade =
   | 'aluno.mock'
   | 'aluno.cantina'
   | 'aluno.aulas'
+  | 'aluno.notas'
   | 'coordenacao.alunos'
   | 'coordenacao.banco'
   | 'coordenacao.painel'
@@ -49,6 +50,8 @@ export const CAPACIDADES: Readonly<Record<Capacidade, readonly Populacao[]>> = {
   'aluno.cantina': SO_ARI_DE_SA,
   // A aba Aulas: as aulas ao vivo do Canvas e a presença nelas (docs/47 §12).
   'aluno.aulas': SO_SAS,
+  // A aba Notas: os simulados do ano, da plataforma de provas do SAS (docs/47 §13).
+  'aluno.notas': SO_SAS,
   // ── Coordenação (docs/47 §5.4) ─────────────────────────────────────────
   'coordenacao.alunos': AMBAS,
   'coordenacao.banco': AMBAS,

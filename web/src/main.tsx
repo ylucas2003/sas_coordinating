@@ -101,6 +101,7 @@ import '../styles/aluno-jornada.css';
 import '../styles/aluno-tioleo.css';
 import '../styles/aluno-cantina.css';
 import '../styles/aluno-aulas.css';
+import '../styles/aluno-notas.css';
 // A PORTA — o login das duas entradas. O `.lp` institucional foi apagado em
 // 05/09: eram dois desenhos de login, e clicar em "Sou da coordenação" trocava
 // a página inteira em vez de revelar o formulário.

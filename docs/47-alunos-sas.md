@@ -2,7 +2,8 @@
 
 > **Estado em 04/12/2026:** a fundação está **em produção desde 02/12** (PR #132, merge
 > `fb4474e`, migration 0083), e **os 283 alunos SAS estão em produção desde 04/12** (PR
-> #134, §8.8): 130 na Turma 1 e 153 na Turma 2, ao lado dos 2.202 do Ari de Sá. **A
+> #134, §8.8): 130 na Turma 1 e 153 na Turma 2, ao lado dos 2.202 do Ari de Sá. Em 09/12
+> entrou uma aluna que faltava na planilha da coordenação, e a Turma 2 passou a 154. **A
 > coordenação SAS entra como a do Ari de Sá, com e-mail e senha, e o Leonardo, que é
 > coordenador dos dois lados, escolhe o lado ao entrar** (§10). As contas são a da
 > Juliana (e-mail e senha próprios) e a do Leonardo (ligada à conta dele do Ari de Sá).
@@ -444,6 +445,9 @@ O que a decisão muda:
 - **8 contas com matrícula de aluno ficam de fora**, porque não estão na planilha. Sete
   não têm atividade nos cursos do 2º semestre desde agosto ou antes. Uma entrou em 25/08 e
   segue ativa. Além delas, a coordenadora também tem matrícula de aluno (§6.5).
+  **Em 09/12 a coordenadora confirmou que essa conta ativa é de uma aluna da Turma 2**,
+  que entrou no programa em setembro e só faltou na planilha. Ela entrou pela carga
+  (§8.8).
 - **A turma do Canvas não vale.** A section do 581 ("TURMA 1" ou "TURMA 2") e os cursos do
   1º semestre, um por turma e matéria, concordam com a planilha em quase todos os alunos,
   mas não em dois: um que o Canvas deixa sem turma e um que o Canvas põe na Turma 1 e a
@@ -502,6 +506,8 @@ Tudo o que o usuário disser sobre o assunto, na ordem em que foi dito.
 | 04/12/2026 | "Para os alunos SAS, ele só tem aula online no Canvas": o usuário pediu os cursos onde as aulas são dadas e perguntou se o Canvas tem relatório de presença. Depois pediu para catalogar as aulas em aulas da Turma 1 e da Turma 2 (§11.1, §11.2). |
 | 08/12/2026 | "Quero alimentar o nosso banco com esses dados." Escolheu **só gravar**, sem tela, e **carga única** (§11). |
 | 08/12/2026 | Depois do merge e do deploy do #141, pediu ideias para uma aba **só do SAS** com o calendário das aulas, passadas e futuras, e a presença. Das ideias, escolheu a primeira, com um **check verde** na aula assistida, e pediu a versão de celular. Montou o desenho no Claude Design e mandou implementar (§12). A carga em produção **não** foi autorizada. |
+| 09/12/2026 | A Juliana confirmou que a conta ativa que estava fora da planilha (§6.12) é de uma aluna da Turma 2, que entrou em setembro. O usuário autorizou gravá-la ("pode gravar"), §8.8. |
+| 09/12/2026 | Pediu uma aba **Notas** só do SAS, com os cinco simulados das planilhas (§6). Montou o desenho no Claude Design ("Notas v2") e mandou implementar (§13). Depois autorizou ("rode tudo") a migration e a carga em produção, que rodaram no mesmo dia, antes do merge (§13.6). |
 
 ## 8 · O que o código faz
 
@@ -694,6 +700,17 @@ foi pelo stdin do `ssh`, como acima, e não ficou arquivo no servidor. O ensaio 
 283 inalterados. Conferido só com leitura: 2.202 alunos `ari_de_sa`, 130 e 153 `sas`,
 nenhuma linha SAS sem turma ou com matrícula fora do formato, e `usuario_coordenacao_sas`
 vazia.
+
+**Em produção, 09/12: uma aluna a mais.** A conta ativa fora da planilha (§6.12) é de uma
+aluna da Turma 2, confirmada pela coordenadora. A lista foi a de 03/12 reduzida, com ela
+acrescentada à mão, e ficou em `exportacoes/lista-alunos-sas-reduzida-2026-12-09.json`
+(fora do git). O ensaio deu 1 novo, 283 inalterados e nenhum desativado; a gravação
+gravou 1; o segundo ensaio deu 284 inalterados. Conferido só com leitura: 130 e 154 `sas`,
+todos ativos, e a matrícula dela no formato `sas-canvas-<id>`.
+
+⚠️ **A lista de 03/12 não serve mais para carga.** A carga desativa quem não está na lista
+que recebe, e essa aluna não está nem na de 03/12 nem na planilha da coordenação. Toda
+carga daqui em diante parte da lista de 09/12, ou de uma planilha nova que já a tenha.
 
 ## 9 · Arquitetura: capacidades por população
 
@@ -1144,3 +1161,105 @@ dado inventado). No branch `feat/aba-aulas-sas`, **fora de produção**.
    SAS) ou com os professores criando evento no calendário do curso.
 4. **Gravação só existe nos cursos que o pipeline vigia**; as aulas do 1º semestre vão
    aparecer sem gravação.
+
+## 13 · A aba Notas do aluno SAS (09/12/2026)
+
+Os cinco simulados ITA que a coordenação SAS aplicou em outra plataforma (§6), mostrados
+ao aluno: a nota do último, o ano em gráfico ou tabela, e o que olhar. Desenho "Notas v2"
+do Claude Design. Capacidade `aluno.notas`, **só do SAS** (§9).
+
+### 13.1 · As regras que vêm da Juliana
+
+- Só os **cinco simulados ITA**; o Canvas do Ari de Sá **não** entra.
+- As versões **[Nova]** juntam-se à original: quem fez as duas fica com a [Nova].
+- A turma "Teste interno" sai; nome que não está entre os alunos SAS é ignorado.
+- **Faltou** = estava em "Notas Finais" de alguma versão e não em "Desempenho".
+  **Sem linha** = ainda não estava no programa: a tela diz "desde que entrou".
+- **Mês sem simulado** é mês letivo sem prova: julho ("férias em julho") e agosto, sem
+  motivo dado. Está em `MOTIVO_DO_MES_SEM_SIMULADO` (`api/app/notas_sas.py`).
+
+### 13.2 · A nota é a da plataforma
+
+A nota mostrada é a da plataforma ("Nota Peso/10 Geral Final" e "Nota Peso/10" por
+matéria), não acertos ÷ questões. Nos simulados 4 e 5 o Inglês tem peso, e as duas
+diferem em até 0,1. A **faixa** sai da nota, em décimos: ≥ 7,0 Desafiar, ≥ 5,0
+Acompanhar, abaixo Intervir. Os **acertos** ("9 de 12") e a % de acertos saem da contagem.
+
+### 13.3 · O banco (0088) e a carga
+
+- `simulado_sas` (ano, número, nome na plataforma, versões, janela de aplicação,
+  questões), `resultado_simulado_sas` (situação `fez`/`faltou`; nota só quando fez) e
+  `resultado_materia_simulado_sas` (acertos, questões e nota por matéria, nas quatro
+  matérias). Os CHECKs travam a coerência; o `.down.sql` apaga as três.
+- `api/scripts/carregar_notas_sas.py` funciona em dois passos:
+  - **`--reduzir`, local:** lê as planilhas, casa os nomes e devolve um JSON só com
+    `canvas_user_id` e números. Nome de aluno não sai da máquina.
+  - **`--entrada -`, no servidor:** lê o JSON pelo stdin. Por padrão é ensaio; grava só com
+    `--aplicar`. Qualquer incoerência (id desconhecido, matéria faltando, nota fora de 0–10)
+    **para sem gravar nada**. Rodar de novo não duplica.
+- A carga reduzida de 09/12 está fora do git em `exportacoes/`:
+
+  | Simulado | Fez | Faltou | Observação |
+  |---|---|---|---|
+  | 1º | 258 | 3 | |
+  | 2º | 262 | 20 | |
+  | 3º | 217 | 65 | duas versões; um aluno fez as duas |
+  | 4º | 156 | 127 | duas versões |
+  | 5º | 92 | 191 | |
+
+  Um aluno da lista não tem linha em nenhum.
+
+### 13.4 · Onde a tela se afasta do desenho
+
+| No desenho | Na tela | Por quê |
+|---|---|---|
+| Nota e faixa calculadas dos acertos | Nota da plataforma; faixa pela nota | §13.2: é a nota que o aluno vê na plataforma |
+| Regras das faixas em % de acertos | "nota 7,0 ou mais", "de 5,0 a 6,9", "abaixo de 5,0" | Mesma razão |
+| "Mais subiu" sempre | "Manteve" ou "Caiu menos" quando nada subiu | O desenho só previa ano em alta |
+| Popover das faixas no desktop | A `Folha` do casco | Como no §12.4 |
+| "Faltou" em azul-claro | Cinza de referência, tracejado | Azul diz nota; falta não é nota |
+| Painel de controle do protótipo, Google Fonts | Fora | Era do protótipo; LGPD (CLAUDE.md, armadilha 7) |
+| Resumo genérico | Casos de fez todos, faltou a todos, e "desde que entrou" | O desenho não cobria |
+
+**Cor:** papel novo `--sas-dado-meio` (#d3e1fa no dia, #1e3c8a na noite), para a etiqueta
+Acompanhar. Está nos quatro blocos de `papeis.css`, congelado na impressão
+(`documento.css`), com alias `--alu-dado-meio`. O texto azul da tela usa uma mistura local
+com o texto, para passar AA.
+
+### 13.5 · O que foi verificado
+
+- **Checagens:**
+  - `pytest`: 3766 passaram (34 pulados); `ruff` limpo.
+  - `vitest`: 1185; `tsc` limpo; Biome sem achado nos arquivos novos.
+- **Testes novos, todos com dados inventados:**
+  - `test_notas_sas.py`, `test_carga_notas_sas.py`: leitura de cada planilha, junção de
+    versões, nome repetido, carga estragada que para, rodar duas vezes, a rota e o guard.
+  - `dominio/notasSas.test.ts`: faixas, destaques, pílula e lacunas.
+- **No browser, 09/12**, com API de mentira e cinco perfis inventados (ano cheio, novato,
+  faltou a tudo, sem simulado, erro):
+  - desktop 1440×900 e celular 390×844, nos dois temas;
+  - gráfico e tabela, e a folha das faixas;
+  - nenhum erro de console além dos 404 da API de mentira.
+- **Achado e consertado:**
+  - no celular, o rótulo "70%" caía embaixo do último ponto;
+  - com faltas seguidas, os "faltou" se encostavam. Abaixo de ~52 px por coluna, o rótulo
+    sai; ficam o círculo e a legenda.
+- **Não verificado:**
+  - a tela com os dados reais (migration e carga não rodaram);
+  - Safari de verdade;
+  - a coordenação abrindo a aba pelo "entrar como aluno".
+
+### 13.6 · O que falta
+
+1. **Feito em 09/12, antes do merge:** migration 0088 e carga em produção. O banco
+   conferido tem 5 simulados, 1391 resultados (985 "fez") e 3940 linhas de matéria, de
+   283 alunos. Como rodou: os dois `.sql` e o script foram montados num `migrate` avulso
+   a partir de uma pasta temporária, fora de `/opt/sas`, que depois foi apagada; o
+   `/opt/sas` não mudou. A carga precisou de `-e POSTGREST_URL=http://postgrest:3000`,
+   porque o `migrate` não tem essa variável. **O deploy deste branch vai sem `--migrar`.**
+   Até o deploy, a aba não existe em produção; os dados já estão lá.
+2. **Pergunta para a Juliana:** a aluna que entrou em setembro (§6.12) aparece como
+   **faltou** no 4º simulado (03–08/09), porque a plataforma a listou como "Não entregue".
+   Se ela ainda não estava matriculada, deveria ficar sem linha ("desde que entrou").
+3. **Simulado novo** só entra rodando a carga de novo, com a planilha nova.
+

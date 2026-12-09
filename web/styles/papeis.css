@@ -60,6 +60,7 @@
   --sas-dado: var(--dia-dado);
   --sas-dado-claro: var(--dia-dado-claro);
   --sas-dado-texto-forte: var(--dia-dado-texto-forte);
+  --sas-dado-meio: var(--dia-dado-meio);
   --sas-referencia: var(--dia-referencia);
   --sas-referencia-fraca: var(--dia-referencia-fraca);
   --sas-sequencia: var(--dia-sequencia);
@@ -110,6 +111,8 @@
     --sas-dado: var(--noite-dado);
     --sas-dado-claro: var(--noite-dado-claro);
     --sas-dado-texto-forte: var(--noite-dado-texto-forte);
+  --sas-dado-meio: var(--noite-dado-meio);
+    --sas-dado-meio: var(--noite-dado-meio);
     --sas-referencia: var(--noite-referencia);
     --sas-referencia-fraca: var(--noite-referencia-fraca);
     --sas-sequencia: var(--noite-sequencia);
@@ -149,6 +152,7 @@
   --sas-dado: var(--noite-dado);
   --sas-dado-claro: var(--noite-dado-claro);
   --sas-dado-texto-forte: var(--noite-dado-texto-forte);
+  --sas-dado-meio: var(--noite-dado-meio);
   --sas-referencia: var(--noite-referencia);
   --sas-referencia-fraca: var(--noite-referencia-fraca);
   --sas-sequencia: var(--noite-sequencia);
@@ -185,6 +189,7 @@
   --sas-dado: var(--dia-dado);
   --sas-dado-claro: var(--dia-dado-claro);
   --sas-dado-texto-forte: var(--dia-dado-texto-forte);
+  --sas-dado-meio: var(--dia-dado-meio);
   --sas-referencia: var(--dia-referencia);
   --sas-referencia-fraca: var(--dia-referencia-fraca);
   --sas-sequencia: var(--dia-sequencia);

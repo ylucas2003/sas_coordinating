@@ -10,19 +10,21 @@ import { CAPACIDADES, populacaoDoTipo, temCapacidade } from './capacidades';
 import type { Capacidade } from './capacidades';
 
 describe('temCapacidade', () => {
-  // Estudar é de 01/12; Aulas, de 08/12 (docs/47 §1). Mudar a lista é decisão de
-  // produto, e este teste obriga a decisão a passar pelo doc.
-  it('o aluno SAS tem as abas Estudar e Aulas', () => {
+  // Estudar é de 01/12; Aulas, de 08/12; Notas, de 09/12 (docs/47 §1). Mudar a
+  // lista é decisão de produto, e este teste obriga a decisão a passar pelo doc.
+  it('o aluno SAS tem as abas Estudar, Aulas e Notas', () => {
     const doAlunoSas = (Object.keys(CAPACIDADES) as Capacidade[]).filter((c) =>
       temCapacidade('aluno_sas', c),
     );
-    expect(doAlunoSas.sort()).toEqual(['aluno.aulas', 'aluno.estudar']);
+    expect(doAlunoSas.sort()).toEqual(['aluno.aulas', 'aluno.estudar', 'aluno.notas']);
   });
 
-  it('o aluno do Ari de Sá tem todas as capacidades do aluno, menos a aba Aulas', () => {
+  it('o aluno do Ari de Sá tem todas as capacidades do aluno, menos Aulas e Notas', () => {
     // A aula ao vivo no Canvas é do SAS; o aluno do Ari de Sá tem aula presencial.
+    // As notas dele são a aba Provas, do Canvas; as do SAS vêm de outra plataforma.
+    const soDoSas: Capacidade[] = ['aluno.aulas', 'aluno.notas'];
     for (const c of Object.keys(CAPACIDADES) as Capacidade[]) {
-      expect(temCapacidade('aluno', c)).toBe(c.startsWith('aluno.') && c !== 'aluno.aulas');
+      expect(temCapacidade('aluno', c)).toBe(c.startsWith('aluno.') && !soDoSas.includes(c));
     }
   });
 

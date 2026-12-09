@@ -29,6 +29,7 @@
   --alu-valor-texto: var(--sas-valor-texto);
   --alu-dado: var(--sas-dado);
   --alu-dado-claro: var(--sas-dado-claro);
+  --alu-dado-meio: var(--sas-dado-meio);
   --alu-sequencia: var(--sas-sequencia);
   --alu-alerta: var(--sas-alerta);
   --alu-magnitude: var(--sas-magnitude);

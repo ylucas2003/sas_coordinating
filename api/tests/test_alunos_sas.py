@@ -8,9 +8,9 @@ testes daqui trancam os guards e os lugares que tinham `else` — foto de perfil
 dono da lista de questões, chat, push —, que são a forma do bug que a cantina
 quase trouxe (`test_cantina.py`) e o token de download trouxe (PR #7).
 
-**O que o SAS alcança.** A aba Estudar (banco, progresso, listas, horário) e a
-aba Aulas (as aulas ao vivo e a presença) para o aluno; a lista de alunos por
-turma para a coordenação. E só isso.
+**O que o SAS alcança.** A aba Estudar (banco, progresso, listas, horário), a
+aba Aulas (as aulas ao vivo e a presença) e a aba Notas (os simulados) para o
+aluno; a lista de alunos por turma para a coordenação. E só isso.
 
 **O que o Ari de Sá deixa de ver.** O aluno SAS mora em `aluno`, e toda leitura
 que lista aluno sem passar por matrícula enxergaria as duas populações
@@ -43,6 +43,7 @@ from tests.fake_postgrest import FakeCliente
 
 ESTUDAR = exigir_capacidade("aluno.estudar")
 AULAS = exigir_capacidade("aluno.aulas")
+NOTAS = exigir_capacidade("aluno.notas")
 
 SEGREDO = "segredo-de-teste-dos-alunos-sas-com-tamanho-suficiente"
 
@@ -187,6 +188,14 @@ def test_guard_da_aba_aulas_aceita_so_o_aluno_sas():
     _recusa(AULAS, {"tipo": "aluno_sas", "sub": "x"})
 
 
+def test_guard_da_aba_notas_aceita_so_o_aluno_sas():
+    """Como a Aulas: o aluno do Ari de Sá tem as notas dele na aba Provas."""
+    assert _chamar(NOTAS, ALUNO_SAS) is ALUNO_SAS
+    _recusa(NOTAS, ALUNO_ARI)
+    _recusa(NOTAS, COORD_SAS)
+    _recusa(NOTAS, {"tipo": "aluno_sas", "sub": "x"})
+
+
 def test_guard_da_aba_estudar_exige_o_aluno_id():
     """Toda rota com este guard filtra por `aluno_id`: sem ele, não filtraria nada."""
     _recusa(ESTUDAR, {"tipo": "aluno_sas", "sub": "x"})
@@ -220,6 +229,10 @@ def test_rotas_da_aba_estudar_aceitam_o_aluno_sas():
     # A aba Aulas é só do SAS (docs/47 §12), e pelo guard da capacidade dela.
     assert AULAS in guardas["/me/aulas"]
     assert get_current_aluno not in guardas["/me/aulas"]
+
+    # A aba Notas também (docs/47 §13).
+    assert NOTAS in guardas["/me/notas"]
+    assert get_current_aluno not in guardas["/me/notas"]
 
     # O resto da área do aluno continua só do Ari de Sá.
     for caminho in ("/me", "/me/simulados", "/me/jogo", "/me/insight"):
