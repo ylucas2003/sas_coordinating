@@ -28,6 +28,7 @@ import type {
 import type {
   BlocoDeEstudo, HorarioDeEstudos, NovoBloco, RemendoDeBloco,
 } from '../tipos/horarioEstudos';
+import type { MinhasAulas } from '../tipos/aulasAoVivo';
 
 const enc = encodeURIComponent;
 
@@ -156,6 +157,11 @@ export const vestibularesMe = () =>
   get<{ vestibulares: string[]; completo: boolean }>('/me/vestibulares');
 export const definirVestibularesMe = (vestibulares: string[]) =>
   put<{ vestibulares: string[]; completo: boolean }>('/me/vestibulares', { vestibulares });
+
+
+// ─── Aulas ao vivo do aluno SAS (docs/47 §12) ────────────────────────────
+
+export const minhasAulasMe = () => get<MinhasAulas>('/me/aulas');
 
 
 // ─── Horário de estudos (docs/42) ────────────────────────────────────────

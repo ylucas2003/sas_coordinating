@@ -920,13 +920,25 @@ reescrever o histórico de um repositório já empurrado é decisão do dono.
 
 ### 🔨 Presença nas aulas ao vivo dos alunos SAS *(08/12)* — [47 §11](47-alunos-sas.md)
 
-> **No branch `feat/presenca-aulas-sas`, fora de produção.** Migration 0087
+> **PR #141, em produção desde 08/12, com as tabelas vazias.** Migration 0087
 > (`aula_ao_vivo_sas`, `presenca_aula_ao_vivo_sas`) e uma **carga única**,
 > `scripts/carregar_presenca_aulas_sas.py`, que lê as salas BigBlueButton dos
-> dez cursos SAS no Canvas e grava quem entrou em cada aula. **Só grava**: sem
-> tela, por decisão do usuário. Numa stack descartável com o Canvas de verdade
-> deu 273 aulas e 56.718 linhas de presença. Falta o deploy com `--migrar` e
-> rodar a carga em produção (47 §11.5).
+> dez cursos SAS no Canvas e grava quem entrou em cada aula. Numa stack
+> descartável com o Canvas de verdade deu 273 aulas e 56.718 linhas de
+> presença. **Falta rodar a carga em produção** (47 §11.5), que pede
+> autorização.
+
+### 🔨 Aba Aulas do aluno SAS *(08/12)* — [47 §12](47-alunos-sas.md)
+
+> **No branch `feat/aba-aulas-sas`, fora de produção.** Sem migration: lê as
+> tabelas da 0087 por `GET /me/aulas`, com a capacidade `aluno.aulas`, a
+> primeira que é **só do SAS**. O calendário das aulas ao vivo com a presença
+> do aluno (check verde em quem entrou, o único verde da interface), a conta
+> por matéria com o tira-dúvidas à parte, e a gravação no YouTube. Desenho do
+> Claude Design, desktop e celular, dois temas; os desvios estão em 47 §12.4.
+> **Antes do deploy, a carga** (sem ela, todo aluno SAS vê "você ainda não tem
+> aulas"). Sem aula futura (o Canvas não tem) e parada na data da carga
+> enquanto ela for única (47 §12.7).
 
 ---
 

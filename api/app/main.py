@@ -33,6 +33,7 @@ from .routes import (
     alunos,
     arquivos,
     auditoria,
+    aulas_ao_vivo,
     auth,
     auth_canvas,
     banco,
@@ -207,6 +208,8 @@ def create_app() -> FastAPI:
     # Os eventos que o cron dispara (X-Scheduler-Secret), em router à parte.
     app.include_router(push_eventos.router)
     app.include_router(horario_estudos.router)
+    # A aba Aulas do aluno SAS (docs/47 §12): só leitura, pela capacidade `aluno.aulas`.
+    app.include_router(aulas_ao_vivo.router)
     app.include_router(alertas.router)
     app.include_router(alunos.router)
     app.include_router(simulados.router)

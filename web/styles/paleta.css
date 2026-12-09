@@ -120,4 +120,32 @@
   --serie-3: #0e9aa7;
   --serie-4: #d4548f;
   --serie-5: #c97c2a;
+
+  /* ── Matérias e presença da aba Aulas do aluno SAS (docs/47 §12) ──────
+     Diferentes das `--serie-*` por dois motivos, e os dois são contraste. A
+     série é tom médio que não responde a tema, e o chip da aula ESCREVE sobre
+     a cor (11,5px de texto branco no dia, quase-preto na noite): nenhuma das
+     cinco séries passa em AA assim. E a terceira série é verde-azulado, que
+     ao lado do check de presença leria como "entrou".
+
+     Contraste medido pelo desenho (Claude Design, 08/12) contra a superfície
+     do tema: matemática 5,8 / 8,9; física 6,1 / 8,6; química 5,4 / 9,4; inglês
+     6,2 / 8,5; redação 5,4 / 9,9 — que é ciano-petróleo de propósito, sem
+     passar para o verde.
+
+     ⚠️ A PRESENÇA é o único verde do sistema, e é só o check de "você entrou"
+     (pedido do usuário em 08/12). Não é DADO nem VALOR, e não volta a ser
+     semáforo: falta nunca é vermelha, é vazada (docs/03 está histórico). */
+  --dia-materia-matematica: #285cc2;
+  --dia-materia-fisica: #7c3eb3;
+  --dia-materia-quimica: #a24e10;
+  --dia-materia-ingles: #ab2368;
+  --dia-materia-redacao: #046f87;
+  --dia-presenca: #007f3d;
+  --noite-materia-matematica: #91b7fe;
+  --noite-materia-fisica: #c9a3f5;
+  --noite-materia-quimica: #f2ad73;
+  --noite-materia-ingles: #f496bb;
+  --noite-materia-redacao: #74cde2;
+  --noite-presenca: #4ac777;
 }

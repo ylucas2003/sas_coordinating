@@ -36,6 +36,13 @@
   --alu-texto-2: var(--sas-texto-2);
   --alu-grade: var(--sas-grade);
   --alu-borda-largura: var(--sas-borda-l);
+  /* Só a aba Aulas do aluno SAS lê estes (docs/47 §12). */
+  --alu-materia-matematica: var(--sas-materia-matematica);
+  --alu-materia-fisica: var(--sas-materia-fisica);
+  --alu-materia-quimica: var(--sas-materia-quimica);
+  --alu-materia-ingles: var(--sas-materia-ingles);
+  --alu-materia-redacao: var(--sas-materia-redacao);
+  --alu-presenca: var(--sas-presenca);
 
   /* ── Forma e ritmo, iguais nos dois temas ───────────────────────────── */
   --alu-raio: 18px;

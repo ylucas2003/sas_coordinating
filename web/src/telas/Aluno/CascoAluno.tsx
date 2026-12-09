@@ -19,6 +19,7 @@ import { EstudarLista } from './EstudarLista';
 import { EstudarListas } from './EstudarListas';
 import { CantinaDoAluno } from './Cantina';
 import { RetiradaDoAluno } from './CantinaRetirada';
+import { Aulas } from './Aulas';
 import { Hoje } from './Hoje';
 import { Jornada } from './Jornada';
 import { LigaTela } from './Liga';
@@ -54,9 +55,13 @@ import { sairDaVisualizacao } from './SairDaVisualizacao';
 
 //
 // ⚠️ Cada destino diz a CAPACIDADE de que depende (`dominio/capacidades.ts`,
-// docs/47 §9), e o casco é UM para as duas populações: o aluno SAS vê só
-// Estudar, sem coluna lateral e sem Tio Léo, porque o catálogo diz isso — não
+// docs/47 §9), e o casco é UM para as duas populações: o aluno SAS vê Estudar
+// e Aulas, sem coluna lateral e sem Tio Léo, porque o catálogo diz isso — não
 // porque existe um casco dele. Ligar uma aba para o SAS é mexer no catálogo.
+//
+// Aulas é a única aba que vai no sentido contrário: existe SÓ para o SAS, que
+// tem aula ao vivo no Canvas (docs/47 §12). Fica depois de Estudar, e não na
+// frente, para a tela de entrada do aluno SAS continuar sendo a de antes.
 
 const DESTINOS: Array<{
   para: string;
@@ -67,6 +72,7 @@ const DESTINOS: Array<{
 }> = [
   { para: '/', rotulo: 'Hoje', icone: 'casa', fim: true, capacidade: 'aluno.hoje' },
   { para: '/estudar', rotulo: 'Estudar', icone: 'livro', fim: false, capacidade: 'aluno.estudar' },
+  { para: '/aulas', rotulo: 'Aulas', icone: 'aula', fim: false, capacidade: 'aluno.aulas' },
   { para: '/provas', rotulo: 'Provas', icone: 'prancheta', fim: false, capacidade: 'aluno.provas' },
   { para: '/jornada', rotulo: 'Jornada', icone: 'bandeira', fim: false, capacidade: 'aluno.jornada' },
 ];
@@ -225,6 +231,7 @@ export function CascoAluno() {
                 <Route path="/simulados/:id" element={<RedirecionaSimulado />} />
               </>
             )}
+            {sessao.tem('aluno.aulas') && <Route path="/aulas" element={<Aulas />} />}
             {sessao.tem('aluno.jornada') && (
               <>
                 <Route path="/jornada" element={<Jornada />} />
@@ -254,9 +261,10 @@ export function CascoAluno() {
         )}
       </div>
 
-      {/* Com um destino só (o aluno SAS, docs/47 §5.3), a barra não navega para
-          lugar nenhum — e desenhada para quatro, ela deixava uma aba solitária
-          num canto. A conta continua no avatar do topo. */}
+      {/* Com um destino só, a barra não navega para lugar nenhum — e desenhada
+          para quatro, deixava uma aba solitária num canto (docs/47 §5.3). Com
+          dois (o aluno SAS desde a aba Aulas), as colunas se dividem entre eles:
+          `.alu-barra` conta os itens, não assume quatro. */}
       {destinos.length > 1 && (
         <nav className="alu-barra" aria-label="Seções">
           {destinos.map((d) => (

@@ -27,6 +27,10 @@
    etiqueta, a comparação é cinza, e a ORDENAÇÃO faz o trabalho que a cor
    fazia.
 
+   A exceção única é `--sas-presenca`: o check verde de "você entrou" na aba
+   Aulas do aluno SAS (docs/47 §12). Não é papel de nota nem de comparação, e
+   não sai de lá — ver o comentário dele em `paleta.css`.
+
    ⚠️ Este arquivo é o ÚNICO lugar onde o tema é decidido. São três blocos e
    a ordem entre eles importa; está explicada em cada um.
 
@@ -67,6 +71,14 @@
   --sas-realce: var(--dia-realce);
   --sas-grade: var(--dia-grade);
   --sas-hachura: var(--dia-hachura);
+  /* As cinco matérias e a presença da aba Aulas do aluno SAS — só lá
+     (paleta.css explica por que não são as `--serie-*`). */
+  --sas-materia-matematica: var(--dia-materia-matematica);
+  --sas-materia-fisica: var(--dia-materia-fisica);
+  --sas-materia-quimica: var(--dia-materia-quimica);
+  --sas-materia-ingles: var(--dia-materia-ingles);
+  --sas-materia-redacao: var(--dia-materia-redacao);
+  --sas-presenca: var(--dia-presenca);
 
   /* No dia a superfície leva 2px de borda; na noite, 1px. Mesma peça, dois
      temas — quem troca é o token, não o componente. */
@@ -109,6 +121,12 @@
     --sas-realce: var(--noite-realce);
     --sas-grade: var(--noite-grade);
     --sas-hachura: var(--noite-hachura);
+    --sas-materia-matematica: var(--noite-materia-matematica);
+    --sas-materia-fisica: var(--noite-materia-fisica);
+    --sas-materia-quimica: var(--noite-materia-quimica);
+    --sas-materia-ingles: var(--noite-materia-ingles);
+    --sas-materia-redacao: var(--noite-materia-redacao);
+    --sas-presenca: var(--noite-presenca);
     --sas-borda-l: 1px;
   }
 }
@@ -142,6 +160,12 @@
   --sas-realce: var(--noite-realce);
   --sas-grade: var(--noite-grade);
   --sas-hachura: var(--noite-hachura);
+  --sas-materia-matematica: var(--noite-materia-matematica);
+  --sas-materia-fisica: var(--noite-materia-fisica);
+  --sas-materia-quimica: var(--noite-materia-quimica);
+  --sas-materia-ingles: var(--noite-materia-ingles);
+  --sas-materia-redacao: var(--noite-materia-redacao);
+  --sas-presenca: var(--noite-presenca);
   --sas-borda-l: 1px;
 }
 
@@ -172,5 +196,11 @@
   --sas-realce: var(--dia-realce);
   --sas-grade: var(--dia-grade);
   --sas-hachura: var(--dia-hachura);
+  --sas-materia-matematica: var(--dia-materia-matematica);
+  --sas-materia-fisica: var(--dia-materia-fisica);
+  --sas-materia-quimica: var(--dia-materia-quimica);
+  --sas-materia-ingles: var(--dia-materia-ingles);
+  --sas-materia-redacao: var(--dia-materia-redacao);
+  --sas-presenca: var(--dia-presenca);
   --sas-borda-l: 2px;
 }

@@ -13,8 +13,11 @@
 > coordenação SAS (e-mail e senha, e escolha de lado) no §10.
 >
 > **Em 08/12/2026:** as aulas ao vivo dos alunos SAS e quem entrou em cada uma ganharam
-> lugar no banco (§11, migration 0087), numa carga única e sem tela. No branch
-> `feat/presenca-aulas-sas`, **fora de produção**.
+> lugar no banco (§11, migration 0087, PR #141). **A 0087 está em produção desde 08/12,
+> mas a carga ainda não rodou lá**: as duas tabelas estão vazias. No mesmo dia o aluno SAS
+> ganhou a **aba Aulas** (§12), o calendário dessas aulas com a presença dele, no branch
+> `feat/aba-aulas-sas`, **fora de produção**. Em produção, sem a carga, a aba diria a todo
+> aluno SAS que ele ainda não tem aulas.
 
 ## 1 · Decisões
 
@@ -40,6 +43,11 @@
 | A coordenação do Ari de Sá continua entrando **só por senha**, inclusive o Leonardo: a escolha aparece depois da senha (§10.2) | Mantém a decisão de 04/09 (docs/35 §11.6) | Claude, 04/12 |
 | **A presença nas aulas ao vivo vai para o banco, sem tela por enquanto** (§11) | Escolhido pelo usuário | Usuário, 08/12 |
 | **É uma carga única:** aula dada depois da carga não entra sozinha (§11.5) | Escolhido pelo usuário | Usuário, 08/12 |
+| **O aluno SAS ganha uma aba Aulas**, só dele: o calendário das aulas ao vivo, com a presença (§12). O aluno do Ari de Sá não tem | Pedido explícito | Usuário, 08/12 |
+| **Aula em que o aluno entrou leva um check verde**, no celular e no desktop (§12.5) | Pedido explícito | Usuário, 08/12 |
+| O desenho é o do projeto "Aulas SAS" no Claude Design, que o usuário montou e mandou implementar; os desvios estão no §12.4 | Pedido explícito | Usuário, 08/12 |
+| **O tira-dúvidas aparece no calendário e fica fora da conta da presença** (§12.2) | Veio do desenho | Usuário, 08/12 |
+| A aba mostra **só aulas que já aconteceram**: o Canvas não tem aula futura (§12.4) | Não há fonte | Claude, 08/12 |
 | O resto do que os alunos SAS e os coordenadores deles vão ter será definido aos poucos | Ainda não foi definido | Usuário, 01/12 |
 
 "Mesma identidade visual" significa os mesmos papéis de cor `--sas-*` (`papeis.css`), a
@@ -493,6 +501,7 @@ Tudo o que o usuário disser sobre o assunto, na ordem em que foi dito.
 | 04/12/2026 | "Na aba de administração quero que tenha um card para 'Entrar como um aluno' […] claro que o coordenador sas só pode acessar contas de alunos sas, e igualmente com o ari." A Administração SAS deixa de ser vazia ([docs/49](49-entrar-como-aluno.md)). |
 | 04/12/2026 | "Para os alunos SAS, ele só tem aula online no Canvas": o usuário pediu os cursos onde as aulas são dadas e perguntou se o Canvas tem relatório de presença. Depois pediu para catalogar as aulas em aulas da Turma 1 e da Turma 2 (§11.1, §11.2). |
 | 08/12/2026 | "Quero alimentar o nosso banco com esses dados." Escolheu **só gravar**, sem tela, e **carga única** (§11). |
+| 08/12/2026 | Depois do merge e do deploy do #141, pediu ideias para uma aba **só do SAS** com o calendário das aulas, passadas e futuras, e a presença. Das ideias, escolheu a primeira, com um **check verde** na aula assistida, e pediu a versão de celular. Montou o desenho no Claude Design e mandou implementar (§12). A carga em produção **não** foi autorizada. |
 
 ## 8 · O que o código faz
 
@@ -528,9 +537,10 @@ desde 04/12) e está no §10.
 ### 8.3 · Telas
 
 - **Aluno SAS**: o MESMO casco do aluno do Ari de Sá, lendo o catálogo de capacidades
-  (§9). Menu só com Estudar, `/` leva a `/estudar`, sem coluna lateral, sem indicadores no
-  topo do celular, sem barra inferior no celular (com um destino só ela não navega), sem
-  Tio Léo, sem cantina e sem onboarding de vestibular. O link "Revisar
+  (§9). Menu com Estudar e, desde 08/12, Aulas (§12); `/` leva a `/estudar`, sem coluna
+  lateral, sem indicadores no topo do celular, sem Tio Léo, sem cantina e sem onboarding de
+  vestibular. Até 08/12 não havia barra inferior no celular (com um destino só ela não
+  navega); com Aulas ela aparece, com dois destinos de meia largura. O link "Revisar
   os N erros" some, e o treino só abre pela origem `lista`. O resumo do treino volta para a
   Estudar e não mostra "O que isto mudou", que fala da fila mockada e de XP.
 - **Coordenador SAS**: casco próprio (`cascos/AppCoordenacaoSas.tsx`) com as classes do
@@ -746,8 +756,13 @@ blocos"). Fica para uma etapa própria.
    `get_current_aluno`.
 3. Conferir se as consultas daquelas rotas filtram pelo `aluno_id` da sessão (aluno) ou
    pelo bloco (coordenação). Se lerem "todos", a função ainda não pode ser ligada.
-4. Atualizar `test_o_aluno_sas_tem_so_a_aba_estudar` e o §1 deste documento: ligar é
-   decisão de produto.
+4. Atualizar `test_o_aluno_sas_tem_estudar_e_aulas` (era `..._so_a_aba_estudar` até 08/12)
+   e o §1 deste documento: ligar é decisão de produto.
+
+O caminho inverso também existe desde 08/12: **função que é só do SAS**. A linha da
+capacidade leva só `sas` (`_SO_SAS` no Python, `SO_SAS` no TS), e o guard é o mesmo
+`exigir_capacidade(...)`. A primeira é `aluno.aulas` (§12); o aluno do Ari de Sá leva 403
+na rota e não vê o destino no menu.
 
 ## 10 · A porta da coordenação SAS: e-mail e senha, e escolha de lado (04/12/2026)
 
@@ -907,7 +922,8 @@ para 422; a conta do Leonardo achava a conta SAS ligada.
 O aluno SAS só tem aula online, em salas BigBlueButton dentro dos cursos do Canvas. Em
 04/12 o usuário perguntou onde essas aulas acontecem e se o Canvas tem relatório de
 presença; em 08/12 pediu para pôr esses dados no banco, **só gravando** (sem tela) e numa
-**carga única** (§1). No branch `feat/presenca-aulas-sas`, **fora de produção**.
+**carga única** (§1). PR #141, **em produção desde 08/12** (a 0087 aplicada); **a carga em
+produção ainda não rodou** (§11.5). A tela que lê estas tabelas veio depois, no §12.
 
 ### 11.1 · De onde vem a presença
 
@@ -1014,3 +1030,117 @@ ssh <vps> 'cd /opt/sas/infra/vps && docker compose exec -T api python -m scripts
     na Turma 2**;
   - a `.down.sql` apaga as duas tabelas, e a 0087 volta limpa.
 - **Não verificado:** a carga em produção.
+
+## 12 · A aba Aulas do aluno SAS (08/12/2026)
+
+Depois do §11, o usuário pediu uma aba **só do SAS** com o calendário das aulas ao vivo e
+a presença do aluno nelas, com um check verde na aula assistida, no celular e no desktop
+(§1, §7). O desenho veio pronto do Claude Design (projeto "Aulas SAS": `Aulas
+Desktop.dc.html` a 1440×900 e `Aulas Celular.dc.html` a 390×844; o `aulas-data.js` de lá é
+dado inventado). No branch `feat/aba-aulas-sas`, **fora de produção**.
+
+### 12.1 · O que a tela mostra
+
+- **"Sua presença"**: "X de Y aulas", uma barra por matéria (Matemática, Física, Química,
+  Inglês, Redação, e "Outras" para aula sem matéria) e, à parte, "Tira-dúvidas: você
+  entrou em X de Y". No celular é recolhível; no desktop fica aberta, ao lado do total.
+- **O calendário do mês**, com anterior, próximo, "Hoje" e a nota "Só aulas que já
+  aconteceram". No **desktop** cada dia é uma célula com uma ficha por aula (hora, matéria,
+  tipo curto e o check). No **celular** cada aula é um ponto (até três por dia), e o dia
+  escolhido abre a lista dele abaixo da grade; o check só aparece na lista e na folha.
+- **A folha da aula** (`Folha`: de baixo no celular, painel à direita no desktop): matéria,
+  título do Canvas, dia, horário, tipo, "Você entrou" ou "Você não entrou", e "Assistir
+  gravação" (YouTube, em nova aba) ou "Esta aula não tem gravação publicada."
+- **Mês vazio** diz por quê: "Nenhuma aula em {mês}", com atalho para o mês da última (ou
+  da primeira) aula. Sem aula nenhuma: "Você ainda não tem aulas aqui".
+- **Teclado**: a grade segue o padrão de grade de datas da APG (`<table role="grid">`):
+  setas, Home/End, PageUp/PageDown trocam de dia e de mês, uma célula só fica no Tab, Enter
+  na ficha abre a folha, Esc fecha e o foco volta para a ficha.
+
+### 12.2 · A conta da presença
+
+- **"Entrou", sobre "foi chamado".** A aula do aluno é a que tem linha de presença dele
+  (§11.4). Sem linha, ele não estava no curso quando a sala foi criada: a aula não aparece
+  e não conta como falta. O laboratório de redação de outro aluno nunca aparece, e o
+  título dele leva o nome de quem foi atendido.
+- **O tira-dúvidas fica fora da conta** (veio do desenho): é opcional, e contá-lo puniria
+  quem não precisou de ajuda. Ele aparece no calendário e tem contagem própria.
+- **Só aula encerrada conta.** Aula sem hora de fim não entra na conta.
+- **Quem conta é o servidor** (`resumir_presenca`), e o front só desenha. Uma regra só,
+  para a tela e para o que vier depois (Tio Léo, coordenação).
+- **"Não entrou" é neutro, nunca cor de alerta**: círculo vazado na cor da matéria. A aba é
+  um registro do aluno, e não uma cobrança.
+
+### 12.3 · De onde vem
+
+- **`GET /me/aulas`** (`routes/aulas_ao_vivo.py`, regra em `app/aulas_ao_vivo.py`), guard
+  `exigir_capacidade("aluno.aulas")`. A capacidade é **só do SAS** (§9.5): o aluno do Ari
+  de Sá leva 403 e não vê o destino. A visualização da coordenação SAS ([docs/49](49-entrar-como-aluno.md))
+  é sessão `aluno_sas` e vê a aba; a leitura é GET e passa pela trava.
+- **Volume:** lê as linhas de presença **do aluno** (~200 por aluno nos dados do §11.6, e
+  não as 57 mil) e as `aula_ao_vivo_sas` inteiras (273), filtrando em memória, em vez de
+  um `in_` com 200 ids na URL. O alerta do §11.4 era sobre ler as linhas de todos, e isto
+  não lê; uma view só faria falta numa tela da coordenação.
+- **Gravação:** `aula_gravacao` com status `publicado` ou `publicado_sem_confirmacao` e
+  `youtube_video_id`, casada por curso e conferência, a principal **ou** uma das juntadas
+  (o professor pode ter gravado na sala que a carga não escolheu como principal). Link
+  `https://youtu.be/{id}`.
+- **Fuso da escola** (America/Fortaleza) para o dia e a hora, como na carga (§11.3).
+- Front: `telas/Aluno/Aulas.tsx`, regra em `dominio/aulasAoVivo.ts` (testada sem DOM),
+  `hooks/aulasAoVivo.ts`, `styles/aluno-aulas.css`. Destino `/aulas` no `CascoAluno`,
+  depois de Estudar. Fonte `aulasAoVivo` no `registro.ts` (docs/30 regerado).
+
+### 12.4 · Onde a tela se afasta do desenho
+
+| No desenho | Na tela | Por quê |
+|---|---|---|
+| Barra de presença com um segmento por aula | Barra contínua | Com dezenas de aulas por matéria, um segmento por aula vira risco de 1 px |
+| Camada de aulas futuras | "Só aulas que já aconteceram"; dia futuro diz que o calendário mostra o que já aconteceu | O Canvas cria a sala quando a aula começa (§11.1): não há aula futura para mostrar |
+| Tokens novos de texto suave, tecla neutra e tecla de ação | Os que já existem (`--alu-texto-2`, `alu-tecla`, `alu-tecla--fantasma`, `--alu-acao` nos links) | O mesmo papel já tinha nome; dois nomes para uma cor só envelhecem separados |
+| Destino ativo como pílula preenchida | O sublinhado do casco | É o casco de todas as abas; mudar só aqui faria a Estudar parecer de outro app |
+| Painel de detalhe desenhado para esta tela | A `Folha` do casco: de baixo no celular, painel não modal no desktop | É a peça que o aluno já conhece, com Esc e volta de foco prontos |
+
+### 12.5 · Cor
+
+- **Uma cor por matéria**, `--sas-materia-{matematica,fisica,quimica,ingles,redacao}`, com
+  hex próprio no dia e na noite (`paleta.css`), nos quatro blocos de `papeis.css`,
+  congelada no bloco de impressão de `documento.css` e com alias `--alu-materia-*`. A cor
+  diz **qual matéria**, e não como o aluno vai.
+- **`--sas-presenca` é o único verde da interface, e só no check.** É exceção pedida à
+  regra de [docs/37](37-plano-refatoracao-visual-coordenacao.md) (não existe verde na
+  interface). Não vale para nada além do "você entrou".
+
+### 12.6 · O que foi verificado
+
+- `pytest` 3731 passaram (34 pulados), `ruff` limpo; `vitest` 1168, `tsc` limpo, Biome sem
+  achado nos arquivos novos.
+- `tests/test_aulas_ao_vivo.py` (9, dados inventados): só aula para a qual o aluno foi
+  chamado, aluno sem aula, tira-dúvidas fora da conta, ordem das matérias, gravação por
+  sala juntada, gravação não publicada não vira link, gravação de outro curso não casa, aula
+  em andamento fora da conta, e a camada HTTP. Em `test_capacidades.py` e
+  `test_alunos_sas.py`: a capacidade é só do SAS, e a rota usa o guard dela.
+  `dominio/aulasAoVivo.test.ts` (20): fuso, grade do mês, teclas, nomes, mensagens do mês.
+- **Stack descartável, 08/12**, com dado **inventado** (100 aulas, um aluno com 49 de 84 e
+  outro sem nenhuma): API com 401 sem token e 403 para o aluno do Ari de Sá; no browser,
+  desktop 1440×900 e celular 390×844, nos dois temas: presença aberta e fechada, ficha e
+  folha de quem entrou e de quem não entrou (link `_blank` com `noopener noreferrer`),
+  teclado de ponta a ponta (setas atravessando o mês, PageUp, Tab até a ficha, Esc com volta
+  do foco), o aluno sem aula, sem rolagem horizontal no celular, a barra inferior com dois
+  destinos, e nenhum erro no console.
+- Achado e consertado: o título da mensagem do mês herdava a entrelinha do corpo.
+- **Não verificado:** a tela com os dados reais (a carga não rodou em produção, e a stack
+  do §11.6 foi desmontada); os estados de carregando e de erro no browser (só no código); o
+  Safari de verdade; a visualização da coordenação abrindo a aba (só pela leitura do
+  código).
+
+### 12.7 · O que falta
+
+1. **A carga em produção** (§11.5), que precisa de autorização. Sem ela, todo aluno SAS vê
+   "Você ainda não tem aulas aqui": a carga tem de rodar antes do deploy da aba, ou junto.
+2. **A aba fica parada na data da carga.** Aula nova só entra rodando a carga de novo (ela
+   não duplica). Se a aba for para ficar, a carga vira rotina no cron, e isso é decisão do
+   usuário (§1 diz "carga única").
+3. **Aula futura não tem fonte.** Só com um cronograma de fora do Canvas (a coordenação
+   SAS) ou com os professores criando evento no calendário do curso.
+4. **Gravação só existe nos cursos que o pipeline vigia**; as aulas do 1º semestre vão
+   aparecer sem gravação.

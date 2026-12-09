@@ -149,6 +149,14 @@
     --sas-texto-2: var(--doc-texto-2);
     --sas-realce: rgba(46, 107, 230, 0.06);
     --sas-grade: transparent; /* a grade de fundo não vai para o papel */
+    /* A aba Aulas não tem impressão; o congelamento é a regra da pilha
+       (tokensCss.test.ts), no tom do dia, que é o que o papel tem. */
+    --sas-materia-matematica: #285cc2;
+    --sas-materia-fisica: #7c3eb3;
+    --sas-materia-quimica: #a24e10;
+    --sas-materia-ingles: #ab2368;
+    --sas-materia-redacao: #046f87;
+    --sas-presenca: #007f3d;
     --sas-borda-l: 1px;
   }
 }
