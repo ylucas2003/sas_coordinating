@@ -20,6 +20,7 @@ import { EstudarListas } from './EstudarListas';
 import { CantinaDoAluno } from './Cantina';
 import { RetiradaDoAluno } from './CantinaRetirada';
 import { Aulas } from './Aulas';
+import { Notas } from './Notas';
 import { Hoje } from './Hoje';
 import { Jornada } from './Jornada';
 import { LigaTela } from './Liga';
@@ -62,6 +63,7 @@ import { sairDaVisualizacao } from './SairDaVisualizacao';
 // Aulas é a única aba que vai no sentido contrário: existe SÓ para o SAS, que
 // tem aula ao vivo no Canvas (docs/47 §12). Fica depois de Estudar, e não na
 // frente, para a tela de entrada do aluno SAS continuar sendo a de antes.
+// Notas (docs/47 §13) também é só do SAS, e vem depois de Aulas.
 
 const DESTINOS: Array<{
   para: string;
@@ -73,6 +75,7 @@ const DESTINOS: Array<{
   { para: '/', rotulo: 'Hoje', icone: 'casa', fim: true, capacidade: 'aluno.hoje' },
   { para: '/estudar', rotulo: 'Estudar', icone: 'livro', fim: false, capacidade: 'aluno.estudar' },
   { para: '/aulas', rotulo: 'Aulas', icone: 'aula', fim: false, capacidade: 'aluno.aulas' },
+  { para: '/notas', rotulo: 'Notas', icone: 'folha', fim: false, capacidade: 'aluno.notas' },
   { para: '/provas', rotulo: 'Provas', icone: 'prancheta', fim: false, capacidade: 'aluno.provas' },
   { para: '/jornada', rotulo: 'Jornada', icone: 'bandeira', fim: false, capacidade: 'aluno.jornada' },
 ];
@@ -232,6 +235,7 @@ export function CascoAluno() {
               </>
             )}
             {sessao.tem('aluno.aulas') && <Route path="/aulas" element={<Aulas />} />}
+            {sessao.tem('aluno.notas') && <Route path="/notas" element={<Notas />} />}
             {sessao.tem('aluno.jornada') && (
               <>
                 <Route path="/jornada" element={<Jornada />} />

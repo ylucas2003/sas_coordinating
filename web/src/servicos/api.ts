@@ -29,6 +29,7 @@ import type {
   BlocoDeEstudo, HorarioDeEstudos, NovoBloco, RemendoDeBloco,
 } from '../tipos/horarioEstudos';
 import type { MinhasAulas } from '../tipos/aulasAoVivo';
+import type { MinhasNotas } from '../tipos/notasSas';
 
 const enc = encodeURIComponent;
 
@@ -162,6 +163,8 @@ export const definirVestibularesMe = (vestibulares: string[]) =>
 // ─── Aulas ao vivo do aluno SAS (docs/47 §12) ────────────────────────────
 
 export const minhasAulasMe = () => get<MinhasAulas>('/me/aulas');
+// A aba Notas do aluno SAS (docs/47 §13): os simulados da plataforma de provas.
+export const minhasNotasMe = () => get<MinhasNotas>('/me/notas');
 
 
 // ─── Horário de estudos (docs/42) ────────────────────────────────────────

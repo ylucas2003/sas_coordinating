@@ -55,6 +55,7 @@ from .routes import (
     me,
     missao,
     notas,
+    notas_sas,
     oauth_mcp,
     push,
     push_eventos,
@@ -210,6 +211,8 @@ def create_app() -> FastAPI:
     app.include_router(horario_estudos.router)
     # A aba Aulas do aluno SAS (docs/47 §12): só leitura, pela capacidade `aluno.aulas`.
     app.include_router(aulas_ao_vivo.router)
+    # A aba Notas do aluno SAS (docs/47 §13): só leitura, pela capacidade `aluno.notas`.
+    app.include_router(notas_sas.router)
     app.include_router(alertas.router)
     app.include_router(alunos.router)
     app.include_router(simulados.router)

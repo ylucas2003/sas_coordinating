@@ -137,6 +137,8 @@
     --sas-dado: #2e6be6;
     --sas-dado-claro: #7fb6ff;
     --sas-dado-texto-forte: #ffffff;
+    /* A aba Notas não tem impressão; congelado no tom do dia, pela regra da pilha. */
+    --sas-dado-meio: #d3e1fa;
     --sas-referencia: var(--doc-texto-3);
     --sas-referencia-fraca: rgba(138, 147, 168, 0.2);
     --sas-sequencia: #ff6b4a;

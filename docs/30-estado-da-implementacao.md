@@ -16,13 +16,14 @@
      `npm test` falha se esta seção divergir do registro. Para mudar,
      mude o registro e rode `npm run inventario` dentro de web/. -->
 
-## 1 · LIGADO — 32 fontes
+## 1 · LIGADO — 33 fontes
 
 O endpoint existe e a tela consome de verdade. Nada aqui é mock.
 
 - **`cantina`** — Só existe para quem tem `direito_refeicao_aluno` — o card em Hoje se apaga sozinho para os outros ~800 alunos. Traz TODOS os dias publicados de hoje em diante, com teto de 30 dias (docs/38 §8.0.6). É a única fonte da área do aluno que revalida sozinha: `refetchOnWindowFocus` ligado contra o default do app, mais polling de 60 s que se autodesliga — o dado muda porque OUTRA pessoa publicou (docs/38 §9).
 - **`horarioEstudos`** — AUTODECLARADO e PRIVADO: não alimenta XP, sequência nem liga (tempo de estudo não é verificável, docs/26 §1), e nenhuma rota da coordenação o lê (docs/42 §0). Um bloco por vez, e não "troca a semana inteira": o backend não tem transação, e apagar-e-reinserir perderia a semana se o insert falhasse no meio. Criar vários dias de uma vez é UM insert. Sem bloco nenhum a linha da Hoje some; falha de consulta nunca vira "semana vazia".
 - **`aulasAoVivo`** — SÓ do aluno SAS (capacidade `aluno.aulas`). Vem da carga única do Canvas (migration 0087, docs/47 §11): sem a carga a aba mostra "Você ainda não tem aulas aqui", e o que acontecer depois dela não aparece até uma nova carga. Não existe aula futura — o Canvas só cria a sala quando a aula começa. A conta da presença vem pronta do servidor e deixa o tira-dúvidas fora; o dia do calendário é o de America/Fortaleza, não o do aparelho.
+- **`notasSas`** — SÓ do aluno SAS (capacidade `aluno.notas`). Vem da carga única das planilhas da plataforma de provas (migration 0088, docs/47 §13): sem a carga a aba mostra "Suas notas vão aparecer aqui". A nota é a da plataforma (difere de acertos ÷ questões em até 0,1 no 4º e no 5º simulados), e a faixa — Intervir, Acompanhar, Desafiar — sai dela, no front.
 - **`simulados`** — Filtra `presente = true` POR DEFAULT e descarta a falta; `?incluirFaltas=true` traz a ausência junto, e é o que alimenta `presencaNosSimulados`. O default não mudou de propósito: Hoje, Provas e Jornada calculam média e delta sobre esta lista, e ligar a falta para todo mundo mudaria número em tela sem ninguém ter pedido.
 - **`simulado`** — ⚠️ A comparação tem PISO DE ANONIMATO, em produção desde 26/10 pelo PR #114 (`aluno_dados.PISO_DE_ANONIMATO`, docs/27 §9): com menos de 10 notas na prova, `posicao`, `percentil`, `geral`, `top15` e `bottom15` vêm `null`; os dois grupos de 15% só saem com o grupo de pelo menos 3 pessoas, o que pede 20 notas. Com duas pessoas na prova, "a média da turma" é a nota do colega. A ficha diz por que a barra falta, em vez de sumir com ela. O cartão `prova` do Tio Léo lê esta rota pelo id e mostra só nome e data.
 - **`trajetoria`** — Rota pronta e sem tela até agora — docs/29 §A.5.
@@ -51,6 +52,7 @@ O endpoint existe e a tela consome de verdade. Nada aqui é mock.
 | `cantina` | Cardápios publicados que servem o aluno, o pedido dele e o prazo de cada dia | `GET/PUT/DELETE /me/cantina` | Hoje, Cantina |
 | `horarioEstudos` | A semana de estudo que o aluno montou sozinho: blocos de dia, hora, duração e rótulo | `GET/POST/PATCH/DELETE /me/horario-estudos` | Estudar, Horário de estudos, Hoje |
 | `aulasAoVivo` | As aulas ao vivo do Canvas para as quais o aluno SAS foi chamado, se ele entrou, e a gravação publicada | `GET /me/aulas` | Aulas |
+| `notasSas` | Os simulados do aluno SAS: nota, acertos por matéria, falta e meses sem simulado | `GET /me/notas` | Notas |
 | `simulados` | Simulados do aluno com nota, delta contra o próprio padrão e média da turma | `GET /me/simulados` | Hoje, Provas, Jornada |
 | `simulado` | Ficha de um simulado: posição, percentil e comparação com grupos | `GET /me/simulado/{id}` | Hoje, Provas, Ficha do simulado, Tio Léo (artefato) |
 | `questoesDoSimulado` | Resultado questão a questão: certas, erradas e em branco | `GET /me/simulado/{id}/questoes` | Ficha do simulado |

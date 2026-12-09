@@ -39,6 +39,12 @@
   --dia-dado: #2e6be6;
   --dia-dado-claro: #7fb6ff;
   --dia-dado-texto-forte: #ffffff;
+  /* O DADO em meia intensidade: a faixa do meio (Acompanhar) da aba Notas do
+     aluno SAS (docs/47 §13). "A intensidade carrega a distância" (brief R4):
+     cheio é Desafiar, meio-tom é Acompanhar, vazado é Intervir. O par veio do
+     desenho "Notas v2" (Claude Design, 09/12). O texto do tema passa em AA
+     sobre ele: 11,9 : 1 no dia, 8,6 : 1 na noite (medido em 09/12). */
+  --dia-dado-meio: #d3e1fa;
   --dia-referencia: #8a93a8;
   --dia-referencia-fraca: rgba(138, 147, 168, 0.2);
   --dia-sequencia: #ff6b4a;
@@ -79,6 +85,7 @@
   --noite-dado: #2f6bff;
   --noite-dado-claro: #7fb6ff;
   --noite-dado-texto-forte: #ffffff;
+  --noite-dado-meio: #1e3c8a;
   --noite-referencia: #6e85b8;
   --noite-referencia-fraca: rgba(110, 133, 184, 0.18);
   --noite-sequencia: #ff6b4a;

@@ -24,6 +24,9 @@ const CAMINHOS = {
   // que é vídeo. Não é o `calendario`: o calendário é o que a aba MOSTRA, e o
   // aluno procura pela coisa que ele vai fazer lá.
   aula: 'M4.5 4.5h15a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2z M10 9l5 3-5 3z',
+  // A aba Notas do aluno SAS (docs/47 §13): a folha de resultado, do desenho "Notas v2".
+  folha:
+    'M6.5 3h8l4 4v12.5a1.5 1.5 0 0 1-1.5 1.5H6.5A1.5 1.5 0 0 1 5 19.5v-15A1.5 1.5 0 0 1 6.5 3z M14.5 3v4h4 M8.5 11h7 M8.5 14.5h7 M8.5 18h4',
   busca: 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z M21 21l-4.3-4.3',
   // Lupa com o "+" dentro: é "ver maior", e não "procurar" — o mesmo desenho
   // sem o mais já significa outra coisa dois ícones acima.

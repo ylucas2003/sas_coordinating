@@ -940,6 +940,18 @@ reescrever o histórico de um repositório já empurrado é decisão do dono.
 > aulas"). Sem aula futura (o Canvas não tem) e parada na data da carga
 > enquanto ela for única (47 §12.7).
 
+### 🔨 Aba Notas do aluno SAS *(09/12)* — [47 §13](47-alunos-sas.md)
+
+> **No branch `feat/notas-sas`, fora de produção.** Migration **0088** (três
+> tabelas: simulado, resultado, resultado por matéria) e
+> `scripts/carregar_notas_sas.py`: reduz as planilhas a ids e números na
+> máquina local, e grava no servidor só com `--aplicar`. `GET /me/notas`, com a
+> capacidade `aluno.notas`, só do SAS. A tela mostra os cinco simulados ITA de
+> 2026: a nota da plataforma, a faixa (Desafiar, Acompanhar, Intervir), os
+> destaques e o ano em gráfico ou tabela. Desenho "Notas v2" do Claude Design;
+> os desvios estão em 47 §13.4. **Antes do deploy, migration e carga**, e as
+> duas pedem autorização.
+
 ---
 
 ## 3.9 · A área do aluno · front escrito, backend pendente *(30/08)*
