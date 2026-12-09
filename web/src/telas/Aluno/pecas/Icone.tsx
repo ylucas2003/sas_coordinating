@@ -20,6 +20,10 @@ const CAMINHOS = {
   prancheta:
     'M9 4h6v3H9z M8 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1h-2 M9 12h6 M9 16h4',
   bandeira: 'M5 21V4 M5 4h11l-2 4 2 4H5',
+  // A aba Aulas do aluno SAS (docs/47 §12): a tela com o "play" — aula ao vivo,
+  // que é vídeo. Não é o `calendario`: o calendário é o que a aba MOSTRA, e o
+  // aluno procura pela coisa que ele vai fazer lá.
+  aula: 'M4.5 4.5h15a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2z M10 9l5 3-5 3z',
   busca: 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z M21 21l-4.3-4.3',
   // Lupa com o "+" dentro: é "ver maior", e não "procurar" — o mesmo desenho
   // sem o mais já significa outra coisa dois ícones acima.

@@ -25,6 +25,7 @@ export type Capacidade =
   | 'aluno.tio_leo'
   | 'aluno.mock'
   | 'aluno.cantina'
+  | 'aluno.aulas'
   | 'coordenacao.alunos'
   | 'coordenacao.banco'
   | 'coordenacao.painel'
@@ -35,6 +36,7 @@ export type Capacidade =
 
 const AMBAS: readonly Populacao[] = ['ari_de_sa', 'sas'];
 const SO_ARI_DE_SA: readonly Populacao[] = ['ari_de_sa'];
+const SO_SAS: readonly Populacao[] = ['sas'];
 
 export const CAPACIDADES: Readonly<Record<Capacidade, readonly Populacao[]>> = {
   // ── Área do aluno (docs/47 §5) ─────────────────────────────────────────
@@ -45,6 +47,8 @@ export const CAPACIDADES: Readonly<Record<Capacidade, readonly Populacao[]>> = {
   'aluno.tio_leo': SO_ARI_DE_SA,
   'aluno.mock': SO_ARI_DE_SA,
   'aluno.cantina': SO_ARI_DE_SA,
+  // A aba Aulas: as aulas ao vivo do Canvas e a presença nelas (docs/47 §12).
+  'aluno.aulas': SO_SAS,
   // ── Coordenação (docs/47 §5.4) ─────────────────────────────────────────
   'coordenacao.alunos': AMBAS,
   'coordenacao.banco': AMBAS,

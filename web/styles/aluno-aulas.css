@@ -1,0 +1,977 @@
+/* ─── A aba Aulas do aluno SAS (docs/47 §12) ─────────────────────────────
+   O desenho é o "Aulas SAS" do Claude Design, de 08/12. As decisões dele estão
+   no topo de `telas/Aluno/Aulas.tsx`; aqui fica o que é de CSS:
+
+   - O mesmo DOM serve aos dois tamanhos, e o corte é o do casco, 900px. Abaixo
+     dele o calendário marca com ponto e a lista do dia fala; acima, o chip da
+     aula mora na célula e a lista some.
+   - A cor da matéria entra por UMA variável, `--cor`, que o `data-materia` de
+     cada peça escolhe. Chip, ponto, barra e rótulo leem só ela.
+   - O verde é `--alu-presenca`, e só o check o usa. A falta é contorno neutro.
+   ─────────────────────────────────────────────────────────────────────── */
+
+.alu-aulas {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.alu-aulas [data-materia='matematica'] { --cor: var(--alu-materia-matematica); }
+.alu-aulas [data-materia='fisica'] { --cor: var(--alu-materia-fisica); }
+.alu-aulas [data-materia='quimica'] { --cor: var(--alu-materia-quimica); }
+.alu-aulas [data-materia='ingles'] { --cor: var(--alu-materia-ingles); }
+.alu-aulas [data-materia='redacao'] { --cor: var(--alu-materia-redacao); }
+/* Matéria que o desenho não previu: neutro, e não uma sexta cor inventada. */
+.alu-aulas [data-materia='outra'] { --cor: var(--alu-texto-2); }
+
+/* ── Cabeçalho e legenda ──────────────────────────────────────────────── */
+
+.alu-aulas__cabeca {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+/* A legenda só no desktop, como no desenho: no celular a lista do dia já
+   escreve "Você entrou" ao lado de cada aula. */
+.alu-aulas__legenda {
+  display: none;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  gap: 20px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--alu-texto-2);
+}
+
+.alu-aulas__legenda li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.alu-aulas__amostra {
+  display: flex;
+  align-items: center;
+  width: 34px;
+  height: 20px;
+  padding-left: 3px;
+  box-sizing: border-box;
+  border-radius: var(--alu-raio-pilula);
+  border: 1.5px solid var(--alu-texto-2);
+}
+
+.alu-aulas__amostra--entrou {
+  background: var(--alu-texto-2);
+}
+
+/* ── O check, o vazado e o ponto ──────────────────────────────────────── */
+
+.alu-aulas__check {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--alu-presenca);
+  color: var(--alu-fundo);
+}
+
+/* O de 14px mora em cima da cor da matéria: o anel da cor do fundo é o que o
+   separa do chip cheio. */
+.alu-aulas__check--14 {
+  width: 14px;
+  height: 14px;
+  box-shadow: 0 0 0 1.5px var(--alu-fundo);
+}
+
+.alu-aulas__check--20 {
+  width: 20px;
+  height: 20px;
+}
+
+.alu-aulas__check--32 {
+  width: 32px;
+  height: 32px;
+}
+
+.alu-aulas__vazado {
+  flex: none;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 2px solid var(--alu-texto-2);
+}
+
+.alu-aulas__vazado--20 {
+  width: 20px;
+  height: 20px;
+}
+
+.alu-aulas__vazado--32 {
+  width: 32px;
+  height: 32px;
+}
+
+.alu-aulas__ponto {
+  flex: none;
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--cor);
+}
+
+.alu-aulas__ponto--grande {
+  width: 12px;
+  height: 12px;
+}
+
+/* ── Sua presença ─────────────────────────────────────────────────────── */
+
+.alu-aulas__presenca {
+  background: var(--alu-superficie);
+  border: var(--alu-borda-largura) solid var(--alu-borda);
+  border-radius: var(--alu-raio);
+}
+
+.alu-aulas__presenca-resumo {
+  display: none;
+}
+
+.alu-aulas__presenca-botao {
+  width: 100%;
+  min-height: 76px;
+  padding: 14px 12px 14px 18px;
+  border: 0;
+  border-radius: var(--alu-raio);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+}
+
+.alu-aulas__presenca-botao-texto {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.alu-aulas__presenca-linha {
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 800;
+  color: var(--alu-magnitude);
+  font-variant-numeric: tabular-nums;
+}
+
+.alu-aulas__chevron {
+  width: var(--alu-toque);
+  height: var(--alu-toque);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--alu-texto-2);
+  transition: transform 200ms ease;
+}
+
+.alu-aulas__chevron.is-aberto {
+  transform: rotate(180deg);
+}
+
+.alu-aulas__presenca-detalhe {
+  padding: 0 18px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.alu-aulas__presenca-detalhe:not(.is-aberta) {
+  display: none;
+}
+
+.alu-aulas__presenca-explica,
+.alu-aulas__presenca-td {
+  margin: 0;
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--alu-texto-2);
+}
+
+.alu-aulas__presenca-td {
+  border-top: 1px solid var(--alu-borda);
+  padding-top: 12px;
+}
+
+.alu-aulas__materias {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.alu-aulas__materia {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  row-gap: 8px;
+  align-items: center;
+  font-size: 15px;
+}
+
+.alu-aulas__materia-nome {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.alu-aulas__materia-conta {
+  font-weight: 700;
+  color: var(--alu-texto-2);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Contínua, e não um segmento por aula como no desenho: com ~100 aulas de
+   Matemática no ano, o segmento sumiria abaixo de um pixel. */
+.alu-aulas__barra {
+  grid-column: 1 / -1;
+  display: block;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--alu-borda);
+  overflow: hidden;
+}
+
+.alu-aulas__barra > span {
+  display: block;
+  height: 100%;
+  inline-size: var(--parte);
+  background: var(--cor);
+}
+
+.alu-aulas__presenca--vazia {
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.alu-aulas__presenca-vazia-titulo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.alu-aulas__presenca-titulo {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--alu-magnitude);
+}
+
+.alu-aulas__presenca--esqueleto {
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.alu-aulas__osso {
+  display: block;
+  height: 12px;
+  border-radius: var(--alu-raio-pilula);
+  background: var(--alu-borda);
+}
+
+.alu-aulas__osso--numero {
+  width: 140px;
+  height: 28px;
+  border-radius: var(--alu-raio-pequeno);
+}
+
+/* ── O calendário ─────────────────────────────────────────────────────── */
+
+.alu-aulas__calendario {
+  background: var(--alu-fundo);
+  border: var(--alu-borda-largura) solid var(--alu-borda);
+  border-radius: var(--alu-raio);
+  overflow: hidden;
+}
+
+.alu-aulas__cal-topo {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 60px;
+  padding: 0 8px;
+  background: var(--alu-superficie);
+  border-bottom: 1px solid var(--alu-borda);
+}
+
+.alu-aulas__mes {
+  margin: 0;
+  flex: 1;
+  text-align: center;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--alu-magnitude);
+}
+
+.alu-aulas__seta {
+  flex: none;
+  width: var(--alu-toque);
+  height: var(--alu-toque);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--alu-raio-pequeno);
+  background: transparent;
+  color: var(--alu-texto);
+  cursor: pointer;
+}
+
+.alu-aulas__nota-futuro {
+  display: none;
+}
+
+/* A tecla tem margem embaixo para a sombra; numa barra de 60px ela só
+   desalinharia o botão das setas. */
+.alu-aulas__hoje {
+  flex: none;
+  margin-bottom: 0;
+  padding: 0 14px;
+}
+
+.alu-aulas__grade-caixa {
+  position: relative;
+}
+
+/* Tabela de layout fixo: as sete colunas iguais vêm de `table-layout`, e a
+   arrumação de dentro de cada dia mora em `.alu-aulas__celula-dentro` — mexer
+   no `display` do <td> tiraria dele o papel de célula em alguns leitores. */
+.alu-aulas__grade {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  border-spacing: 0;
+  margin-bottom: 6px;
+}
+
+.alu-aulas__grade.is-apagada {
+  opacity: 0.45;
+}
+
+.alu-aulas__dia-semana {
+  height: 28px;
+  padding: 0;
+  text-align: center;
+  vertical-align: middle;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--alu-texto-2);
+}
+
+.alu-aulas__so-largo {
+  display: none;
+}
+
+.alu-aulas__celula {
+  padding: 0;
+  vertical-align: top;
+  border-radius: var(--alu-raio-pequeno);
+  cursor: pointer;
+}
+
+.alu-aulas__celula-dentro {
+  height: 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+
+.alu-aulas__celula.is-fora {
+  cursor: default;
+}
+
+.alu-aulas__celula:focus-visible {
+  outline-offset: -3px;
+}
+
+.alu-aulas__numero {
+  width: 32px;
+  height: 32px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--alu-texto);
+  font-variant-numeric: tabular-nums;
+}
+
+/* No celular hoje é contorno e o dia escolhido é cheio — o escolhido é o que
+   a lista abaixo está mostrando, e é ele que precisa saltar. */
+.alu-aulas__celula.is-hoje .alu-aulas__numero {
+  border: 1.5px solid var(--alu-dado);
+  color: var(--alu-dado);
+  font-weight: 800;
+}
+
+.alu-aulas__celula[aria-selected='true'] .alu-aulas__numero {
+  border-color: transparent;
+  background: var(--alu-dado);
+  color: var(--sas-dado-texto-forte);
+  font-weight: 800;
+}
+
+.alu-aulas__chips {
+  display: none;
+}
+
+.alu-aulas__marcas {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 10px;
+}
+
+.alu-aulas__marca {
+  width: 10px;
+  height: 10px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 2px solid var(--cor);
+}
+
+.alu-aulas__marca[data-entrou='true'] {
+  border: 0;
+  background: var(--cor);
+}
+
+/* O chip da aula — só aparece no desktop (bloco no fim do arquivo). */
+.alu-aulas__chip {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--alu-toque);
+  padding: 4px 8px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--cor);
+  border-radius: var(--alu-raio-pequeno);
+  background: var(--alu-fundo);
+  color: var(--cor);
+  font: inherit;
+  font-size: 11.5px;
+  line-height: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.alu-aulas__chip:hover {
+  background: color-mix(in srgb, var(--cor) 12%, var(--alu-fundo));
+}
+
+.alu-aulas__chip[data-entrou='true'] {
+  background: var(--cor);
+  color: var(--alu-fundo);
+}
+
+.alu-aulas__chip[data-entrou='true']:hover {
+  background: color-mix(in srgb, var(--cor) 84%, var(--alu-magnitude));
+}
+
+.alu-aulas__chip-linha {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.alu-aulas__chip-hora {
+  flex: none;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.alu-aulas__chip-nome,
+.alu-aulas__chip-tipo {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 600;
+}
+
+.alu-aulas__chip-tipo {
+  font-weight: 500;
+}
+
+/* A caixa que diz por que o mês está vazio. No celular fica abaixo da grade;
+   no desktop, por cima dela. */
+.alu-aulas__mensagem {
+  margin: 4px 12px 12px;
+  padding: 20px;
+  background: var(--alu-fundo);
+  border: 1px solid var(--alu-borda);
+  border-radius: var(--alu-raio);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.alu-aulas__mensagem-titulo {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.25;
+  text-wrap: balance;
+  color: var(--alu-magnitude);
+}
+
+/* ── A lista do dia (celular) ─────────────────────────────────────────── */
+
+.alu-aulas__dia {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.alu-aulas__dia-titulo {
+  margin: 4px 4px 2px;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--alu-magnitude);
+}
+
+.alu-aulas__dia-vazio {
+  margin: 0;
+  padding: 18px;
+  border: 1px dashed var(--alu-borda);
+  border-radius: var(--alu-raio);
+  background: var(--alu-fundo);
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--alu-texto-2);
+}
+
+.alu-aulas__cartao {
+  display: flex;
+  flex-direction: column;
+  background: var(--alu-fundo);
+  border: var(--alu-borda-largura) solid var(--alu-borda);
+  border-radius: var(--alu-raio);
+  overflow: hidden;
+}
+
+.alu-aulas__cartao-botao {
+  width: 100%;
+  min-height: 76px;
+  padding: 14px 16px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 12px;
+  align-items: start;
+  cursor: pointer;
+}
+
+.alu-aulas__cartao-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.alu-aulas__olho-materia {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--cor);
+}
+
+.alu-aulas__cartao-linha {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.alu-aulas__situacao {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-top: 2px;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Link é AÇÃO (papeis.css): navy no dia, ouro na noite. */
+.alu-aulas__link-gravacao {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--alu-toque);
+  margin: -6px 16px 8px;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--alu-acao);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.alu-aulas__sem-gravacao {
+  margin: -6px 16px 14px;
+  font-size: 13px;
+  color: var(--alu-texto-2);
+}
+
+/* ── O detalhe (dentro da Folha) ──────────────────────────────────────── */
+
+.alu-aulas__detalhe {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.alu-aulas__detalhe-titulo {
+  margin: 0;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 800;
+  color: var(--alu-magnitude);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+.alu-aulas__fatos {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  row-gap: 10px;
+  font-size: 15px;
+}
+
+.alu-aulas__fatos dt {
+  color: var(--alu-texto-2);
+}
+
+.alu-aulas__fatos dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.alu-aulas__situacao-caixa {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  background: var(--alu-superficie);
+  border: var(--alu-borda-largura) solid var(--alu-borda);
+  border-radius: var(--alu-raio);
+}
+
+.alu-aulas__situacao-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.alu-aulas__situacao-texto strong {
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.alu-aulas__situacao-texto span {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--alu-texto-2);
+}
+
+.alu-aulas__gravacao {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.alu-aulas__gravacao-nota {
+  font-size: 13px;
+  color: var(--alu-texto-2);
+}
+
+.alu-aulas__sem-gravacao-caixa {
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px dashed var(--alu-borda);
+  border-radius: var(--alu-raio-pequeno);
+  font-size: 14px;
+  color: var(--alu-texto-2);
+}
+
+/* ── Desktop ──────────────────────────────────────────────────────────────
+   Depois de tudo o que ele sobrescreve, de propósito: `@media` não acrescenta
+   especificidade (web/CLAUDE.md). */
+
+@media (min-width: 900px) {
+  /* O calendário precisa de mais que os 640px de leitura: em 640, cada dia
+     teria 91px, pouco para hora e matéria num alvo de 44px. Ele ocupa a coluna
+     do centro e a da lateral — que o aluno SAS não tem —, pelo mesmo `:has()`
+     que solta o Banco (aluno-casco.css). */
+  .alu-corpo:has(.alu-aulas) {
+    grid-template-columns: var(--alu-rail) minmax(0, 1fr);
+    max-width: calc(var(--alu-rail) + 992px + 28px + 48px);
+  }
+
+  .alu-centro:has(.alu-aulas) {
+    max-width: none;
+  }
+
+  .alu-aulas__legenda {
+    display: flex;
+  }
+
+  .alu-aulas__presenca {
+    display: grid;
+    grid-template-columns: 236px minmax(0, 1fr);
+    column-gap: 28px;
+    align-items: center;
+    min-height: 92px;
+    padding: 16px 24px;
+  }
+
+  .alu-aulas__presenca-resumo {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .alu-aulas__presenca-numero {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-top: 2px;
+    white-space: nowrap;
+  }
+
+  .alu-aulas__presenca-numero .alu-magnitude {
+    font-size: 34px;
+    line-height: 40px;
+  }
+
+  .alu-aulas__presenca-de {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--alu-texto-2);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .alu-aulas__presenca-nota {
+    font-size: 13px;
+    color: var(--alu-texto-2);
+  }
+
+  .alu-aulas__presenca-nota--menor {
+    font-size: 12px;
+    margin-top: 2px;
+  }
+
+  .alu-aulas__presenca-botao,
+  .alu-aulas__presenca-explica,
+  .alu-aulas__presenca-td {
+    display: none;
+  }
+
+  /* Sempre aberta no desktop: o botão que a abre é do celular. */
+  .alu-aulas__presenca-detalhe,
+  .alu-aulas__presenca-detalhe:not(.is-aberta) {
+    display: block;
+    padding: 0;
+  }
+
+  .alu-aulas__materias {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+
+  .alu-aulas__materia {
+    font-size: 13px;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 2px;
+  }
+
+  .alu-aulas__materia-nome {
+    gap: 6px;
+  }
+
+  .alu-aulas__materia-conta {
+    padding-left: 16px;
+  }
+
+  .alu-aulas__barra {
+    margin-top: 6px;
+  }
+
+  .alu-aulas__presenca--vazia {
+    flex-direction: row;
+    align-items: center;
+    gap: 28px;
+    padding: 16px 24px;
+  }
+
+  .alu-aulas__presenca-vazia-titulo {
+    flex: none;
+    width: 236px;
+  }
+
+  .alu-aulas__cal-topo {
+    gap: 8px;
+    min-height: 64px;
+    padding: 0 12px;
+  }
+
+  .alu-aulas__mes {
+    flex: none;
+    width: 230px;
+    font-size: 22px;
+    letter-spacing: -0.01em;
+  }
+
+  .alu-aulas__seta {
+    border: 1px solid var(--alu-borda);
+    background: var(--alu-fundo);
+  }
+
+  .alu-aulas__nota-futuro {
+    display: block;
+    margin-left: auto;
+    padding-right: 8px;
+    font-size: 13px;
+    color: var(--alu-texto-2);
+  }
+
+  .alu-aulas__hoje {
+    padding: 0 22px;
+  }
+
+  .alu-aulas__grade {
+    margin-bottom: 0;
+  }
+
+  .alu-aulas__dia-semana {
+    height: 32px;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    border-bottom: 1px solid var(--alu-borda);
+  }
+
+  .alu-aulas__so-largo {
+    display: inline;
+  }
+
+  .alu-aulas__so-estreito {
+    display: none;
+  }
+
+  .alu-aulas__celula {
+    border-radius: 0;
+    border-right: 1px solid var(--alu-borda);
+    border-bottom: 1px solid var(--alu-borda);
+    cursor: default;
+  }
+
+  .alu-aulas__celula:last-child {
+    border-right: 0;
+  }
+
+  .alu-aulas__grade tbody tr:last-child .alu-aulas__celula {
+    border-bottom: 0;
+  }
+
+  .alu-aulas__celula-dentro {
+    height: auto;
+    min-height: 104px;
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr);
+    column-gap: 4px;
+    align-items: start;
+    align-content: start;
+    justify-content: stretch;
+    padding: 6px;
+  }
+
+  .alu-aulas__celula.is-fora {
+    background: var(--alu-superficie);
+  }
+
+  .alu-aulas__numero {
+    width: 24px;
+    height: 24px;
+    font-size: 13px;
+  }
+
+  /* No desktop o dia escolhido é só o foco do teclado; quem ganha o círculo
+     cheio é HOJE. A ordem importa: mesma especificidade, vence a de baixo. */
+  .alu-aulas__celula[aria-selected='true'] .alu-aulas__numero {
+    background: none;
+    color: var(--alu-texto);
+    font-weight: 700;
+  }
+
+  .alu-aulas__celula.is-hoje .alu-aulas__numero {
+    border: 0;
+    background: var(--alu-dado);
+    color: var(--sas-dado-texto-forte);
+    font-size: 12px;
+    font-weight: 800;
+  }
+
+  .alu-aulas__chips {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .alu-aulas__marcas {
+    display: none;
+  }
+
+  .alu-aulas__mensagem {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 420px;
+    margin: 0;
+    padding: 28px;
+    box-sizing: border-box;
+  }
+
+  .alu-aulas__dia {
+    display: none;
+  }
+}

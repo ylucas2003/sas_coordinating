@@ -10,16 +10,19 @@ import { CAPACIDADES, populacaoDoTipo, temCapacidade } from './capacidades';
 import type { Capacidade } from './capacidades';
 
 describe('temCapacidade', () => {
-  it('o aluno SAS tem só a aba Estudar', () => {
+  // Estudar é de 01/12; Aulas, de 08/12 (docs/47 §1). Mudar a lista é decisão de
+  // produto, e este teste obriga a decisão a passar pelo doc.
+  it('o aluno SAS tem as abas Estudar e Aulas', () => {
     const doAlunoSas = (Object.keys(CAPACIDADES) as Capacidade[]).filter((c) =>
       temCapacidade('aluno_sas', c),
     );
-    expect(doAlunoSas).toEqual(['aluno.estudar']);
+    expect(doAlunoSas.sort()).toEqual(['aluno.aulas', 'aluno.estudar']);
   });
 
-  it('o aluno do Ari de Sá tem todas as capacidades do aluno', () => {
+  it('o aluno do Ari de Sá tem todas as capacidades do aluno, menos a aba Aulas', () => {
+    // A aula ao vivo no Canvas é do SAS; o aluno do Ari de Sá tem aula presencial.
     for (const c of Object.keys(CAPACIDADES) as Capacidade[]) {
-      expect(temCapacidade('aluno', c)).toBe(c.startsWith('aluno.'));
+      expect(temCapacidade('aluno', c)).toBe(c.startsWith('aluno.') && c !== 'aluno.aulas');
     }
   });
 

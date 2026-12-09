@@ -97,6 +97,21 @@ export const FONTES: Fonte[] = [
       + 'Sem bloco nenhum a linha da Hoje some; falha de consulta nunca vira "semana vazia".',
   },
 
+  {
+    chave: 'aulasAoVivo',
+    estado: 'real',
+    descricao: 'As aulas ao vivo do Canvas para as quais o aluno SAS foi chamado, se ele entrou, e a gravação publicada',
+    doc: 'docs/47-alunos-sas.md',
+    rotaFutura: 'GET /me/aulas',
+    telas: ['Aulas'],
+    observacao:
+      'SÓ do aluno SAS (capacidade `aluno.aulas`). Vem da carga única do Canvas (migration 0087, '
+      + 'docs/47 §11): sem a carga a aba mostra "Você ainda não tem aulas aqui", e o que acontecer '
+      + 'depois dela não aparece até uma nova carga. Não existe aula futura — o Canvas só cria a sala '
+      + 'quando a aula começa. A conta da presença vem pronta do servidor e deixa o tira-dúvidas '
+      + 'fora; o dia do calendário é o de America/Fortaleza, não o do aparelho.',
+  },
+
   // ─── REAL · provas ─────────────────────────────────────────────────────
   {
     chave: 'simulados',

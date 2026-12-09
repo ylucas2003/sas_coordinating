@@ -37,6 +37,7 @@ from .populacao import POPULACAO_ARI_DE_SA, POPULACAO_SAS
 
 _AMBAS = frozenset({POPULACAO_ARI_DE_SA, POPULACAO_SAS})
 _SO_ARI_DE_SA = frozenset({POPULACAO_ARI_DE_SA})
+_SO_SAS = frozenset({POPULACAO_SAS})
 
 #: De que população e de que lado é cada tipo de sessão. A cantina não está aqui
 #: de propósito: ela não é de população nenhuma e não tem capacidade nenhuma.
@@ -67,6 +68,10 @@ CAPACIDADES: dict[str, frozenset[str]] = {
     # Mostrar o que é `mock` ou `sem-rota` no inventário, com a tarja (docs/47 §4).
     "aluno.mock": _SO_ARI_DE_SA,
     "aluno.cantina": _SO_ARI_DE_SA,
+    # A aba Aulas: o calendário das aulas ao vivo e a presença nelas (docs/47
+    # §12). Só o SAS: é ele quem tem aula ao vivo no Canvas — o aluno do Ari de
+    # Sá tem aula presencial, e a presença dele não passa pelo SAS.
+    "aluno.aulas": _SO_SAS,
     # ── Coordenação (docs/47 §5.4) ───────────────────────────────────────
     "coordenacao.alunos": _AMBAS,
     "coordenacao.banco": _AMBAS,

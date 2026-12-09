@@ -207,7 +207,11 @@
   bottom: 0;
   z-index: 30;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  /* Uma coluna por destino, quantos forem: quatro para o Ari de Sá, dois para o
+     aluno SAS (Estudar e Aulas). `repeat(4, 1fr)` deixava os dois do SAS
+     espremidos na metade esquerda. */
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   background: color-mix(in srgb, var(--alu-fundo) 94%, transparent);
   backdrop-filter: blur(12px);
   border-top: 1px solid var(--alu-borda);

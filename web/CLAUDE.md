@@ -27,7 +27,9 @@ catálogo de capacidades (`dominio/capacidades.ts`, espelho de
 `api/app/capacidades.py`): pergunte `sessao.tem('aluno.provas')`, nunca "é aluno
 do Ari?". Mock e `sem-rota` passam por `fonteVisivel(chave)` (`dados/aluno`), que
 lê o mesmo `registro.ts` da tarja — para o aluno SAS, nada que não seja real
-aparece (docs/47 §4).
+aparece (docs/47 §4). O catálogo também tem função **só do SAS**: a aba Aulas
+(`/aulas`, `aluno.aulas`, docs/47 §12), que o aluno do Ari não vê. Por isso a
+barra inferior não tem número fixo de colunas: são tantas quantos os destinos.
 
 A coordenação também pode estar no casco do aluno: a **visualização** (docs/49) é
 uma sessão de aluno de verdade, com a da coordenação guardada ao lado em

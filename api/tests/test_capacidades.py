@@ -44,11 +44,18 @@ def test_front_e_back_tem_o_mesmo_catalogo():
     assert _catalogo_do_front() == CAPACIDADES
 
 
-def test_o_aluno_sas_tem_so_a_aba_estudar():
-    """O que o usuário decidiu em 01/12 (docs/47 §1). Mudar isto é decisão de
-    produto, e o teste obriga a decisão a passar pelo doc."""
+def test_o_aluno_sas_tem_estudar_e_aulas():
+    """Estudar desde 01/12 e Aulas desde 08/12 (docs/47 §1). Mudar isto é decisão
+    de produto, e o teste obriga a decisão a passar pelo doc."""
     do_aluno_sas = sorted(c for c in CAPACIDADES if tem_capacidade({"tipo": "aluno_sas"}, c))
-    assert do_aluno_sas == ["aluno.estudar"]
+    assert do_aluno_sas == ["aluno.aulas", "aluno.estudar"]
+
+
+def test_a_aba_aulas_e_so_do_sas():
+    """O aluno do Ari de Sá não tem aula ao vivo no Canvas: a aba não existe para
+    ele, e a rota o recusa (docs/47 §12)."""
+    assert not tem_capacidade({"tipo": "aluno"}, "aluno.aulas")
+    assert not tem_capacidade({"tipo": "coordenador_sas"}, "aluno.aulas")
 
 
 def test_a_coordenacao_sas_nao_tem_capacidade_que_le_todos_os_alunos():
