@@ -954,7 +954,7 @@ reescrever o histórico de um repositório já empurrado é decisão do dono.
 
 ### 🔨 Coordenação SAS: frequência e simulados *(10/12)* — [47 §14](47-alunos-sas.md)
 
-> **Branch `feat/coordenacao-sas-frequencia`, fora de produção.** Os blocos Turma 1 e 2
+> **PR #144, em produção desde 10/12, antes do merge.** Os blocos Turma 1 e 2
 > deixam de ser vazios: Painel, Alunos, **Aulas** (aba nova), Provas, a página de cada
 > simulado e a ficha do aluno. A frequência nas aulas ao vivo tem três faixas (abaixo de
 > 50%, de 50% a 69%, 70% ou mais), com nome de faixa: **Desafiar, Acompanhar e Intervir
@@ -963,9 +963,10 @@ reescrever o histórico de um repositório já empurrado é decisão do dono.
 > Migration **0089** (uma view que agrega a presença por aluno),
 > `GET /coordenacao-sas/frequencia` e `/simulados`, e as capacidades
 > `coordenacao.aulas` e `coordenacao.notas`, só do SAS. Desenho "Coordenação SAS" do
-> Claude Design; os desvios estão em 47 §14.5. **O deploy precisa de `--migrar`**; a
-> presença e as notas já estão no banco de produção. Fica aberto 2027 (o banco não tem
-> ano, 47 §14.8).
+> Claude Design; os desvios estão em 47 §14.5. O deploy foi com `--migrar`, e a tela
+> lê a presença e as notas que já estavam no banco de produção (47 §14.7). Falta o merge:
+> um deploy feito do `main` antes dele tiraria as telas do ar. Fica aberto 2027 (o banco
+> não tem ano, 47 §14.8).
 
 ---
 

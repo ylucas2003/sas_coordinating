@@ -22,8 +22,8 @@
 >
 > **Em 10/12/2026:** a coordenação SAS ganhou frequência e simulados (§14):
 > Painel, Alunos, Aulas (aba nova), Provas e a ficha do aluno, a partir do desenho
-> "Coordenação SAS" do Claude Design. Migration **0089** (uma view), branch
-> `feat/coordenacao-sas-frequencia`, **fora de produção**. No mesmo dia o usuário decidiu
+> "Coordenação SAS" do Claude Design. Migration **0089** (uma view), PR #144,
+> **em produção desde 10/12** (antes do merge, §14.7). No mesmo dia o usuário decidiu
 > que **Desafiar, Acompanhar e Intervir são só para notas** (§14.6): a frequência tem
 > faixas com nome de faixa, e a recomendação de cada aluno é a faixa da nota do **último
 > simulado** que ele fez.
@@ -1296,8 +1296,8 @@ com o texto, para passar AA.
 Os blocos Turma 1 e Turma 2 deixam de ser vazios (§5.4). Painel, Alunos, **Aulas** (aba
 nova) e Provas leem a presença nas aulas ao vivo (§11) e os simulados (§13), e cada aluno
 ganha uma ficha. O desenho é o "Coordenação SAS" do Claude Design. Duas capacidades novas,
-**só do SAS** (§9): `coordenacao.aulas` e `coordenacao.notas`. Branch
-`feat/coordenacao-sas-frequencia`, **fora de produção**.
+**só do SAS** (§9): `coordenacao.aulas` e `coordenacao.notas`. PR #144 (branch
+`feat/coordenacao-sas-frequencia`), **em produção desde 10/12**, antes do merge (§14.7).
 
 ### 14.1 · O pedido e as decisões
 
@@ -1482,12 +1482,21 @@ Como ficou:
   - os dados reais (a stack é descartável e os nomes são inventados);
   - Safari de verdade;
   - leitor de tela.
+- **Deploy, 10/12** (PR #144, commit `6037ece`, `--migrar`, de um clone limpo, **antes do
+  merge**; o `main` não tinha andado desde a saída do branch):
+  - o dry-run do rsync, por checksum, tinha exatamente os 34 arquivos do PR, e nada a
+    apagar no servidor;
+  - produção estava em dia até a 0088. A 0089 foi a única pendente, e foi aplicada;
+  - os portões passaram e o smoke ficou verde;
+  - `/coordenacao-sas/frequencia` e `/simulados`, sem token, passaram de 404 para 401;
+  - a view responde pelo PostgREST (200), com 283 alunos;
+  - a rota nova está no pedaço `AppCoordenacaoSas` do bundle;
+  - a tela não foi aberta com login: não há conta de teste de coordenador SAS.
 
 ### 14.8 · O que falta
 
-1. **Deploy com `--migrar`** (0089). O `deploy.sh` reinicia o PostgREST sempre, então a
-   view aparece sem passo à mão. A presença e as notas já estão em produção (§11.5,
-   §13.6), e as telas abrem com o dado real.
+1. **Merge do PR #144.** Produção roda `6037ece`, que o `main` ainda não tem. Um deploy
+   feito do `main` antes do merge tiraria as telas do ar (a view ficaria).
 2. **2027.** A decisão é servir 2026 e 2027, mas `aluno.turma_sas` não tem ano, a carga
    desativa quem sai da lista, e as cargas de presença e de notas são únicas. Antes de
    2027 é preciso ter o ano no banco e cargas que rodem de novo.
