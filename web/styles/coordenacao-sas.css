@@ -1,23 +1,32 @@
-/* Coordenação SAS (docs/47 §5.4).
+/* Coordenação SAS (docs/47 §5.4 e §14).
  *
- * Quase nada aqui: o casco, o rail, a topbar e a tabela da lista usam as classes
- * da coordenação do Ari de Sá (`casco.css`, `alunos.css`), porque a identidade
- * visual é uma só (docs/47 §1). Só mora aqui o que o Ari de Sá não tem — a aba
- * vazia, que lá não existe.
+ * O casco, o rail, a topbar e a faixa de filtros são as classes da coordenação
+ * do Ari de Sá (`casco.css`, `filtros.css`), porque a identidade visual é uma
+ * só (docs/47 §1). Mora aqui o que o SAS tem e o Ari de Sá não: a frequência
+ * nas aulas ao vivo — a barra com a régua do mínimo, a grade de presença — e os
+ * simulados da turma, no desenho "Coordenação SAS" (Claude Design, 10/12/2026).
+ *
+ * As cores do desenho viraram papéis (`papeis.css`), um por um:
+ *   azul do dado → --sas-dado, o claro → --sas-dado-claro; a régua de ouro →
+ *   --sas-valor (texto em --sas-valor-texto); o cinza da comparação →
+ *   --sas-referencia; o vermelho da distância → --sas-alerta-texto; o numeral
+ *   → --sas-magnitude; o link → --sas-acao (que à noite é ouro).
+ * Nenhuma cor nova, e nenhuma decisão de tema aqui: o tema é de `papeis.css`.
  *
  * Prefixo `csas-`, pela regra do projeto de CSS global por prefixo de tela. */
 
-/* ── A aba vazia ──────────────────────────────────────────────────────────
-   Mesma caixa do estado vazio do Banco (`.banco-vazio`): superfície, borda e
-   texto de referência. Sem ícone e sem "em breve" — a aba diz que está vazia e
-   não promete o que ninguém decidiu fazer (docs/47 §4.3). */
+/* ── Comuns ───────────────────────────────────────────────────────────── */
 
 .csas-vazio {
   padding: 48px 24px;
   text-align: center;
   background: var(--sas-superficie);
   border: var(--sas-borda-l) solid var(--sas-borda);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
 }
 
 .csas-vazio__frase {
@@ -27,28 +36,1368 @@
   color: var(--sas-texto-2);
 }
 
-/* ── A lista de alunos ────────────────────────────────────────────────────
-   A tabela é a `.alunos-tabela`, com uma coluna só. A caixa não precisa da
-   altura mínima da lista do Ari de Sá, que existe para a cabeça grudada de
-   14 colunas rolar. */
+.csas-oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 
-.csas-alunos .alunos-caixa {
+.csas-texto-2 {
+  color: var(--sas-texto-2);
+}
+
+.csas-forte {
+  font-weight: 700;
+  color: var(--sas-texto);
+}
+
+.csas-referencia {
+  color: var(--sas-referencia);
+}
+
+.csas-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.csas-sem-quebra {
+  white-space: nowrap;
+}
+
+/* O vermelho fica SÓ aqui, na etiqueta da distância (R5). */
+.csas-distancia {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--sas-alerta-texto);
+  white-space: nowrap;
+}
+
+.csas-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--sas-acao);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.csas-link:hover {
+  text-decoration: underline;
+}
+
+.csas-olho {
+  margin: 0;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--sas-texto-2);
+}
+
+.csas-magnitude {
+  font-size: 44px;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1;
+  color: var(--sas-magnitude);
+  font-variant-numeric: tabular-nums;
+}
+
+.csas-rolavel {
+  position: relative;
+  overflow-x: auto;
+}
+
+.csas-secao {
+  padding: 22px 24px;
+  background: var(--sas-superficie);
+  border: var(--sas-borda-l) solid var(--sas-borda);
+  border-radius: var(--radius-lg);
+  min-width: 0;
+}
+
+.csas-secao__cabeca {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.csas-secao__titulo {
+  margin: 0 0 14px;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--sas-magnitude);
+}
+
+.csas-secao__cabeca .csas-secao__titulo {
+  margin: 0;
+}
+
+.csas-secao__nota {
+  font-size: 13px;
+  color: var(--sas-texto-2);
+}
+
+.csas-secao__vazio {
+  margin: 14px 0 6px;
+  font-size: 15px;
+  color: var(--sas-texto-2);
+}
+
+.csas-secao__pe {
+  display: flex;
+  justify-content: flex-end;
+  border-top: var(--sas-borda-l) solid var(--sas-borda);
+}
+
+.csas-secao__rodape {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--sas-texto-2);
+}
+
+.csas-resumo {
+  margin: 0;
+  font-size: 15px;
+  color: var(--sas-texto);
+  font-variant-numeric: tabular-nums;
+}
+
+.csas-acima-da-tabela {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  flex-wrap: wrap;
+  font-size: 14px;
+  margin-bottom: -8px;
+}
+
+.csas-ordem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.csas-ordem select {
+  min-height: 44px;
+  padding: 0 4px;
+  border: none;
+  background: transparent;
+  font: inherit;
+  font-weight: 700;
+  color: var(--sas-texto);
+  cursor: pointer;
+}
+
+/* ── A barra de frequência e a régua do mínimo ────────────────────────────
+   Preenchida acima do mínimo, vazada abaixo, a régua de ouro sempre desenhada
+   (R1, R2). A intensidade carrega a distância (R3): de 50% a 69% é o azul
+   claro, 70% ou mais o cheio, e o contorno abaixo do mínimo engrossa quanto
+   mais abaixo. As faixas de frequência não têm nome de recomendação: Desafiar,
+   Acompanhar e Intervir são só da nota (docs/47 §14.6). */
+
+.csas-barra {
+  position: relative;
+  display: block;
   flex: none;
-  min-height: 0;
+  width: 140px;
+  height: 12px;
+  border-radius: var(--radius-pill);
+  background: var(--sas-superficie-2);
 }
 
-.csas-alunos .alunos-tabela__th-aluno,
-.csas-alunos .alunos-tabela__td-aluno {
-  width: auto;
+.csas-barra--larga {
+  width: 100%;
 }
 
-/* O cabeçalho do Ari de Sá é centrado e alto porque nomeia colunas de nota com
-   rótulo em duas linhas; `.alunos-tabela thead th` vence a classe da coluna do
-   aluno por especificidade, e lá quem alinha à esquerda é o botão de ordenar,
-   que esta lista não tem. Com uma coluna só, o rótulo alinha com o nome. */
-.csas-alunos .alunos-tabela thead th {
+.csas-barra__valor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: var(--csas-largura);
+  border-radius: var(--radius-pill);
+  box-sizing: border-box;
+}
+
+.csas-barra__valor--abaixo {
+  /* 12px de piso: 4% vazado seria um risco, e não uma barra. */
+  width: max(12px, var(--csas-largura));
+  border: var(--csas-traco, 2px) solid var(--sas-dado);
+}
+
+.csas-barra__valor--entre {
+  background: var(--sas-dado-claro);
+}
+
+.csas-barra__valor--acima {
+  background: var(--sas-dado);
+}
+
+.csas-barra__regua {
+  position: absolute;
+  left: calc(50% - 1px);
+  top: -5px;
+  width: 2px;
+  height: 22px;
+  background: var(--sas-valor);
+}
+
+.csas-minimo {
+  position: relative;
+  display: block;
+  width: 140px;
+  height: 16px;
+}
+
+.csas-minimo__texto {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--sas-valor-texto);
+  white-space: nowrap;
+}
+
+/* ── A pílula da faixa da nota ────────────────────────────────────────────
+   Desafiar, Acompanhar e Intervir, SÓ ao lado de uma nota de simulado, com a
+   régua da aba Notas do aluno (docs/47 §14.6): cheio é Desafiar, meio-tom é
+   Acompanhar, vazado é Intervir, como o medidor de lá (`paleta.css`).
+   Acompanhar é o azul MEIO, e não o claro do desenho: no tema escuro o texto
+   sobre o azul claro teria de ser escuro, e no claro, escuro também — mas não
+   há papel de texto que seja escuro nos dois temas, e decidir tema aqui é
+   proibido (`papeis.css`). */
+
+.csas-pilula {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+
+.csas-pilula--nota-intervir {
+  border: 2px solid var(--sas-dado);
+  color: var(--sas-texto);
+}
+
+.csas-pilula--nota-acompanhar {
+  background: var(--sas-dado-meio);
+  border: 2px solid var(--sas-dado-meio);
+  color: var(--sas-texto);
+}
+
+.csas-pilula--nota-desafiar {
+  background: var(--sas-dado);
+  border: 2px solid var(--sas-dado);
+  color: var(--sas-dado-texto-forte);
+}
+
+.csas-pilula--grande {
+  height: 48px;
+  padding: 0 24px;
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.csas-pilula--grande.csas-pilula--nota-intervir {
+  border-width: 3px;
+}
+
+.csas-pilula--sem {
+  padding: 0;
+  font-weight: 500;
+  color: var(--sas-texto-2);
+}
+
+/* ── A célula da presença ─────────────────────────────────────────────────
+   Uma semana (ou dia, ou mês) de um aluno. Cheia de 50% para cima, do azul
+   claro ao cheio conforme a fração; vazada abaixo, com o traço engrossando;
+   hachurada quando a turma não teve aula; tracejada e vazia quando o aluno não
+   foi chamado — que não é falta. */
+
+.csas-celula {
+  display: block;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  box-sizing: border-box;
+}
+
+.csas-celula--mes {
+  width: 72px;
+}
+
+.csas-celula--cheia {
+  background: color-mix(in oklch, var(--sas-dado) var(--csas-mistura, 100%), var(--sas-dado-claro));
+}
+
+.csas-celula--vazada {
+  border: var(--csas-traco, 2px) solid var(--sas-dado);
+}
+
+.csas-celula--sem-aula {
+  background: var(--sas-hachura);
+}
+
+.csas-celula--nao-chamado {
+  border: 1.5px dashed var(--sas-borda);
+}
+
+/* ── O Painel ─────────────────────────────────────────────────────────── */
+
+.csas-cartoes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.csas-cartao {
+  display: flex;
+  flex-direction: column;
+  min-height: 236px;
+  padding: 22px;
+  background: var(--sas-superficie);
+  border: var(--sas-borda-l) solid var(--sas-borda);
+  border-radius: var(--radius-lg);
+  color: var(--sas-texto);
+  text-decoration: none;
+  transition: border-color 150ms;
+}
+
+a.csas-cartao:hover {
+  border-color: var(--sas-dado-claro);
+}
+
+.csas-cartao__olho {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--sas-texto-2);
+}
+
+.csas-cartao__pergunta {
+  margin-top: 8px;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--sas-magnitude);
+  text-decoration: none;
+}
+
+.csas-cartao__pergunta--link:hover {
+  text-decoration: underline;
+}
+
+.csas-cartao__magnitude {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.csas-cartao__numero {
+  font-size: 44px;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1;
+  color: var(--sas-magnitude);
+  font-variant-numeric: tabular-nums;
+}
+
+.csas-cartao__legenda {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--sas-magnitude);
+}
+
+/* O número do segundo cartão: forte, mas sem o tamanho de magnitude — só um
+   cartão por tela tem o numeral grande (`componentes/ui/Campo.tsx`). */
+.csas-cartao__destaque {
+  margin-top: 16px;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--sas-texto);
+  font-variant-numeric: tabular-nums;
+}
+
+.csas-cartao__sub {
+  margin-top: 10px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--sas-texto-2);
+}
+
+.csas-cartao--sem-destino .csas-cartao__sub {
+  margin-top: auto;
+  padding-top: 14px;
+}
+
+.csas-cartao__ir {
+  margin-top: auto;
+  padding-top: 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--sas-acao);
+}
+
+.csas-faixas {
+  display: flex;
+  gap: 4px;
+  margin-top: 22px;
+}
+
+.csas-faixas__faixa {
+  flex: 1 1 0;
+  /* Piso para "Acompanhar" caber inteiro: a largura é a parte da turma, mas uma
+     faixa de 12 alunos em 130 cortava o nome em "De…". O número já está escrito
+     dentro dela, então o piso não esconde a proporção. */
+  min-width: 84px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-decoration: none;
+}
+
+.csas-faixas__faixa:hover {
+  opacity: 0.82;
+}
+
+.csas-faixas__barra {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  border-radius: var(--radius-md);
+  font-size: 17px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  box-sizing: border-box;
+}
+
+.csas-faixas__barra--nota-intervir {
+  border: 2.5px solid var(--sas-dado);
+  color: var(--sas-magnitude);
+}
+
+.csas-faixas__barra--nota-acompanhar {
+  background: var(--sas-dado-meio);
+  color: var(--sas-texto);
+}
+
+.csas-faixas__barra--nota-desafiar {
+  background: var(--sas-dado);
+  color: var(--sas-dado-texto-forte);
+}
+
+.csas-faixas__nome {
+  font-size: 12px;
+  color: var(--sas-texto-2);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.csas-abaixo {
+  width: 100%;
+  margin-top: 10px;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.csas-abaixo thead th {
   height: 40px;
-  vertical-align: middle;
+  padding: 0 7px;
+  vertical-align: bottom;
   text-align: left;
-  padding-left: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--sas-texto-2);
+  white-space: nowrap;
+}
+
+.csas-abaixo tbody th,
+.csas-abaixo tbody td {
+  height: 52px;
+  padding: 0 7px;
+  border-top: var(--sas-borda-l) solid var(--sas-borda);
+  font-size: 14px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.csas-abaixo .csas-barra,
+.csas-abaixo .csas-minimo {
+  width: 170px;
+}
+
+.csas-abaixo__nome {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--sas-magnitude);
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.csas-abaixo__pct {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--sas-magnitude);
+}
+
+/* ── As tabelas ───────────────────────────────────────────────────────── */
+
+.csas-caixa {
+  /* `relative` prende o `.csas-oculto` (absoluto) dentro da caixa que rola: sem
+     ele o texto de leitor de tela escapa do recorte, alarga o documento e o
+     Chrome do celular afasta o zoom da página inteira (visto em 390px no Painel
+     e em Provas). Vale também para `.csas-rolavel`. */
+  position: relative;
+  overflow-x: auto;
+  background: var(--sas-superficie);
+  border: var(--sas-borda-l) solid var(--sas-borda);
+  border-radius: var(--radius-lg);
+}
+
+.csas-caixa--sem-borda {
+  margin-top: 12px;
+  border: none;
+  border-radius: 0;
+}
+
+.csas-caixa__vazio {
+  margin: 0;
+  padding: 28px;
+  text-align: center;
+  font-size: 15px;
+  color: var(--sas-texto-2);
+  border-top: var(--sas-borda-l) solid var(--sas-borda);
+}
+
+.csas-tabela {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.csas-tabela thead th {
+  height: 56px;
+  padding: 0 12px;
+  background: var(--sas-superficie-2);
+  text-align: left;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--sas-texto-2);
+  white-space: nowrap;
+}
+
+.csas-tabela thead th.csas-num {
+  text-align: right;
+}
+
+.csas-tabela tbody th,
+.csas-tabela tbody td {
+  height: 52px;
+  padding: 0 12px;
+  border-top: var(--sas-borda-l) solid var(--sas-borda);
+  background: var(--csas-fundo-da-linha, var(--sas-superficie));
+  font-size: 14px;
+  text-align: left;
+  color: var(--sas-texto);
+}
+
+.csas-tabela tbody td.csas-num {
+  text-align: right;
+}
+
+.csas-tabela th:first-child,
+.csas-tabela td:first-child {
+  padding-left: 16px;
+}
+
+.csas-tabela th:last-child,
+.csas-tabela td:last-child {
+  padding-right: 16px;
+}
+
+.csas-tabela__fixa {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+}
+
+.csas-tabela thead .csas-tabela__fixa {
+  z-index: 2;
+  min-width: 230px;
+}
+
+.csas-tabela__linha {
+  cursor: pointer;
+}
+
+.csas-tabela__linha:hover {
+  --csas-fundo-da-linha: var(--sas-superficie-2);
+}
+
+.csas-tabela__nome {
+  white-space: nowrap;
+}
+
+.csas-tabela__nome a {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--sas-magnitude);
+  text-decoration: none;
+}
+
+.csas-tabela__nome a:hover {
+  text-decoration: underline;
+}
+
+.csas-tabela__cabeca-freq {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.csas-tabela__media {
+  font-weight: 600;
+}
+
+.csas-tabela--simulados thead th {
+  height: 48px;
+}
+
+.csas-tabela--compacta thead th {
+  height: 40px;
+}
+
+.csas-tabela--compacta tbody th,
+.csas-tabela--compacta tbody td {
+  height: 40px;
+  background: transparent;
+}
+
+.csas-seta {
+  color: var(--sas-acao);
+  font-size: 20px;
+  text-align: right;
+}
+
+.csas-freq {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+
+.csas-freq__pct {
+  min-width: 40px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--sas-magnitude);
+}
+
+/* ── A grade da aba Aulas ─────────────────────────────────────────────────
+   O nome gruda à esquerda e a frequência no período à direita: a grade rola
+   no meio, e as duas colunas que dizem quem é e quanto deu ficam à vista. */
+
+.csas-legenda {
+  display: flex;
+  align-items: center;
+  gap: 8px 14px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--sas-texto);
+}
+
+.csas-legenda__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.csas-legenda .csas-celula {
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+}
+
+.csas-grade {
+  min-width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.csas-grade thead th {
+  background: var(--sas-superficie-2);
+}
+
+.csas-grade tbody th,
+.csas-grade tbody td {
+  border-top: var(--sas-borda-l) solid var(--sas-borda);
+}
+
+.csas-grade__aluno {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  min-width: 220px;
+  height: 44px;
+  padding: 0 16px;
+  background: var(--sas-superficie);
+  text-align: left;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.csas-grade thead .csas-grade__aluno {
+  z-index: 3;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--sas-texto-2);
+}
+
+.csas-grade__aluno a {
+  color: var(--sas-magnitude);
+  text-decoration: none;
+}
+
+.csas-grade__aluno a:hover {
+  text-decoration: underline;
+}
+
+.csas-grade__mes {
+  height: 30px;
+  padding: 8px 6px 0;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sas-texto);
+  border-left: var(--sas-borda-l) solid var(--sas-borda);
+  white-space: nowrap;
+}
+
+.csas-grade__coluna {
+  min-width: 32px;
+  padding: 2px 3px 8px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--sas-texto-2);
+  white-space: nowrap;
+  line-height: 1.3;
+}
+
+.csas-grade__coluna--mes {
+  min-width: 78px;
+}
+
+.csas-grade__rotulo {
+  display: block;
+  font-weight: 600;
+  color: var(--sas-texto);
+}
+
+.csas-grade__detalhe {
+  display: block;
+}
+
+.csas-grade tbody td {
+  padding: 0 3px;
+  vertical-align: middle;
+}
+
+.csas-grade .is-primeira-do-mes {
+  border-left: var(--sas-borda-l) solid var(--sas-borda);
+}
+
+.csas-grade__total {
+  position: sticky;
+  right: 0;
+  z-index: 1;
+  min-width: 236px;
+  padding: 0 16px;
+  background: var(--sas-superficie);
+  border-left: var(--sas-borda-l) solid var(--sas-borda);
+  text-align: left;
+}
+
+.csas-grade thead .csas-grade__total {
+  z-index: 3;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--sas-texto-2);
+}
+
+.csas-grade tbody td.csas-grade__total {
+  padding: 0 16px;
+}
+
+.csas-grade__total-conteudo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+
+.csas-grade__aulas {
+  min-width: 84px;
+  font-size: 13px;
+}
+
+/* ── A dica ───────────────────────────────────────────────────────────── */
+
+.csas-dica {
+  position: fixed;
+  z-index: 100;
+  transform: translate(-50%, -100%);
+  padding: 10px 14px;
+  background: var(--sas-superficie);
+  border: var(--sas-borda-l) solid var(--sas-borda);
+  border-radius: var(--radius-md);
+  pointer-events: none;
+}
+
+.csas-dica--embaixo {
+  transform: translateX(-50%);
+}
+
+.csas-dica__titulo {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--sas-magnitude);
+  white-space: nowrap;
+}
+
+.csas-dica__linha {
+  margin-top: 3px;
+  font-size: 13px;
+  color: var(--sas-texto);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.csas-dica__linha.is-apagada {
+  color: var(--sas-texto-2);
+}
+
+/* ── O gráfico dos simulados ──────────────────────────────────────────── */
+
+.csas-grafico__legenda {
+  display: flex;
+  align-items: center;
+  gap: 8px 20px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  font-size: 14px;
+  color: var(--sas-texto);
+}
+
+.csas-secao > .csas-grafico:first-child .csas-grafico__legenda {
+  margin-top: 0;
+}
+
+.csas-grafico__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.csas-grafico__traco {
+  width: 22px;
+  border-radius: 2px;
+}
+
+.csas-grafico__traco--serie {
+  height: 3px;
+  background: var(--sas-dado);
+}
+
+.csas-grafico__traco--referencia {
+  height: 2px;
+  background: var(--sas-referencia);
+}
+
+.csas-grafico__falta {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px dashed var(--sas-texto-2);
+  box-sizing: border-box;
+}
+
+.csas-grafico__rolagem {
+  position: relative;
+  overflow-x: auto;
+  margin-top: 8px;
+}
+
+.csas-grafico__area {
+  position: relative;
+  min-width: 560px;
+}
+
+.csas-grafico__svg {
+  display: block;
+  overflow: visible;
+}
+
+.csas-grafico__grade {
+  stroke: var(--sas-fio);
+  stroke-width: 1;
+}
+
+.csas-grafico__linha--referencia {
+  fill: none;
+  stroke: var(--sas-referencia);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.csas-grafico__ponto--referencia {
+  fill: var(--sas-referencia);
+}
+
+.csas-grafico__linha--serie {
+  fill: none;
+  stroke: var(--sas-dado);
+  stroke-width: 3;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.csas-grafico__ponto--serie {
+  fill: var(--sas-dado);
+  stroke: var(--sas-superficie);
+  stroke-width: 2;
+}
+
+.csas-grafico__ponto--falta {
+  fill: var(--sas-superficie);
+  stroke: var(--sas-texto-2);
+  stroke-width: 2;
+  stroke-dasharray: 3 3;
+}
+
+.csas-grafico__trilho {
+  fill: var(--sas-superficie-2);
+}
+
+.csas-grafico__barra {
+  fill: var(--sas-dado);
+}
+
+.csas-grafico__alvo {
+  fill: transparent;
+}
+
+.csas-grafico__rotulos {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.csas-grafico__rotulos > span {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  line-height: 1;
+}
+
+/* O número do eixo encosta à direita na marca; os outros rótulos centram. */
+.csas-grafico__rotulos > .csas-grafico__eixo {
+  transform: translate(-100%, -50%);
+  font-size: 13px;
+  color: var(--sas-texto-2);
+}
+
+.csas-grafico__valor {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--sas-magnitude);
+}
+
+.csas-grafico__x {
+  font-size: 14px;
+  color: var(--sas-texto-2);
+}
+
+.csas-grafico__participacao {
+  font-size: 14px;
+  color: var(--sas-texto);
+}
+
+.csas-grafico__ausencia {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--sas-texto-2);
+}
+
+/* ── A ficha de um simulado ───────────────────────────────────────────── */
+
+.csas-materias {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.csas-materias__linha {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr) 170px;
+  align-items: center;
+  gap: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.csas-materias__nome {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--sas-texto);
+}
+
+.csas-materias__trilho {
+  position: relative;
+  height: 12px;
+  border-radius: var(--radius-pill);
+  background: var(--sas-superficie-2);
+}
+
+.csas-materias__barra {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: var(--radius-pill);
+  background: var(--sas-dado);
+}
+
+.csas-materias__texto {
+  font-size: 15px;
+  color: var(--sas-texto);
+}
+
+/* ── A ficha do aluno ─────────────────────────────────────────────────── */
+
+.csas-ficha__grade {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 18px;
+  align-items: start;
+}
+
+.csas-ficha__principal {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+/* A coluna da direita começa na altura da primeira seção, e não do nome. */
+.csas-ficha__lado {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding-top: 82px;
+}
+
+.csas-ficha__cabeca {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.csas-ficha__avatar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--sas-dado);
+  color: var(--sas-dado-texto-forte);
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.csas-ficha__nome {
+  min-width: 0;
+}
+
+.csas-ficha__nome .tela-subtitulo {
+  margin-top: 4px;
+}
+
+.csas-ficha__numero {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.csas-ficha__numero .csas-distancia {
+  font-size: 14px;
+}
+
+.csas-ficha__contexto {
+  margin: 8px 0 0;
+  font-size: 15px;
+  color: var(--sas-texto);
+  font-variant-numeric: tabular-nums;
+}
+
+.csas-faixa-semanal {
+  margin-top: 20px;
+}
+
+.csas-faixa-semanal__celulas,
+.csas-faixa-semanal__meses {
+  display: grid;
+  grid-template-columns: repeat(var(--csas-semanas), minmax(0, 1fr));
+  gap: 4px;
+}
+
+.csas-celula--faixa {
+  width: 100%;
+  max-width: 34px;
+  height: 30px;
+  border-radius: 6px;
+}
+
+.csas-faixa-semanal__meses {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--sas-texto-2);
+}
+
+.csas-faixa-semanal__meses > span {
+  white-space: nowrap;
+  overflow: visible;
+}
+
+.csas-ficha__materias {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr) 48px 110px;
+  gap: 10px 14px;
+  align-items: center;
+  margin-top: 24px;
+  font-variant-numeric: tabular-nums;
+}
+
+.csas-ficha__minimo .csas-minimo {
+  width: 100%;
+}
+
+.csas-ficha__materia {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--sas-texto);
+}
+
+.csas-ficha__barra {
+  position: relative;
+}
+
+.csas-ficha__media {
+  position: absolute;
+  top: -3px;
+  width: 2px;
+  height: 18px;
+  transform: translateX(-1px);
+  background: var(--sas-referencia);
+}
+
+.csas-ficha__pct {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--sas-magnitude);
+  text-align: right;
+}
+
+.csas-ficha__legenda {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.csas-ficha__media-amostra {
+  width: 2px;
+  height: 14px;
+  background: var(--sas-referencia);
+}
+
+.csas-secao--lado {
+  padding: 22px;
+}
+
+.csas-secao--lado .csas-olho {
+  margin-bottom: 12px;
+}
+
+.csas-ficha__motivo {
+  margin: 14px 0 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--sas-texto);
+  text-wrap: pretty;
+}
+
+.csas-ficha__grande {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--sas-magnitude);
+  font-variant-numeric: tabular-nums;
+}
+
+.csas-ficha__grande--menor {
+  font-size: 22px;
+}
+
+.csas-secao--lado .csas-texto-2 {
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+/* ── A faixa de filtros, sempre aberta ────────────────────────────────────
+   As classes da `BarraFiltros` (layout.css) com uma linha a mais por grupo
+   quando não cabe — nunca recolhida (ver `FaixaDeFiltros` em pecasSas.tsx). */
+
+.csas-filtros {
+  gap: 12px 24px;
+}
+
+.csas-filtros .barra-filtros__limpar {
+  margin-left: auto;
+}
+
+/* "Buscar aluno pelo nome" inteiro: os 190px da faixa cortam o fim. */
+.csas-filtros .barra-filtros__busca > .barra-filtros__busca-campo {
+  min-width: 250px;
+}
+
+/* A lista cabe em 1440 sem rolar de lado: barra de 120px e respiro menor. */
+.csas-tabela .csas-barra,
+.csas-tabela .csas-minimo {
+  width: 120px;
+}
+
+.csas-tabela thead th,
+.csas-tabela tbody th,
+.csas-tabela tbody td {
+  padding-left: 10px;
+  padding-right: 10px;
+}
+
+/* ── Celular ──────────────────────────────────────────────────────────── */
+
+@media screen and (max-width: 960px) {
+  .csas-cartoes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .csas-cartao {
+    min-height: 0;
+  }
+
+  .csas-ficha__grade {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .csas-ficha__lado {
+    padding-top: 0;
+  }
+}
+
+@media screen and (max-width: 760px) {
+  .csas-secao {
+    padding: 18px 16px;
+  }
+
+  .csas-magnitude,
+  .csas-cartao__numero {
+    font-size: 38px;
+  }
+
+  .csas-materias__linha {
+    grid-template-columns: 90px minmax(0, 1fr);
+  }
+
+  .csas-materias__texto {
+    grid-column: 2;
+    font-size: 14px;
+  }
+
+  .csas-ficha__materias {
+    grid-template-columns: 84px minmax(0, 1fr) 44px;
+  }
+
+  /* "8 de 17 aulas" desce para a linha da barra no celular. */
+  .csas-ficha__materias > .csas-texto-2 {
+    grid-column: 2 / -1;
+    margin-top: -8px;
+    font-size: 13px;
+  }
+
+  .csas-ficha__materias > span:nth-child(4) {
+    display: none;
+  }
+
+  .csas-grade__aluno {
+    min-width: 150px;
+    max-width: 150px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .csas-grade__total {
+    min-width: 0;
+  }
+
+  .csas-grade__aulas {
+    display: none;
+  }
+
+  .csas-tabela thead .csas-tabela__fixa {
+    min-width: 160px;
+  }
+
+  /* Um grupo por linha (layout.css já faz isso com a faixa); a busca vai
+     junto até a borda, senão o texto de exemplo corta no meio. */
+  .csas-filtros .barra-filtros__busca {
+    flex: 1 1 100%;
+  }
+
+  .csas-filtros .barra-filtros__busca > .barra-filtros__busca-campo {
+    width: 100%;
+    min-width: 0;
+  }
 }

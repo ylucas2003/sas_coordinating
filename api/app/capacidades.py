@@ -87,6 +87,14 @@ CAPACIDADES: dict[str, frozenset[str]] = {
     # e sem o risco do §9.3: a rota não lê "todos os alunos do bloco", ela
     # escolhe a população pela sessão (`routes/visualizacao.py`).
     "coordenacao.entrar_como_aluno": _AMBAS,
+    # A frequência nas aulas ao vivo, por aluno, semana e mês, e as faixas dela
+    # (docs/47 §14). Só o SAS, como `aluno.aulas`: é ele quem tem
+    # aula ao vivo no Canvas. Não é `coordenacao.painel` ligado para o SAS — a
+    # rota é outra e lê pela turma SAS (`routes/coordenacao_sas.py`).
+    "coordenacao.aulas": _SO_SAS,
+    # Os simulados da plataforma de provas de fora, por turma (docs/47 §14), o
+    # par de `aluno.notas`. As Provas do Ari de Sá são `coordenacao.provas`.
+    "coordenacao.notas": _SO_SAS,
 }
 
 

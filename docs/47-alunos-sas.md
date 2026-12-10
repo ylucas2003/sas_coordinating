@@ -19,6 +19,14 @@
 > ganhou a **aba Aulas** (§12), o calendário dessas aulas com a presença dele, no branch
 > `feat/aba-aulas-sas`, **fora de produção**. Em produção, sem a carga, a aba diria a todo
 > aluno SAS que ele ainda não tem aulas.
+>
+> **Em 10/12/2026:** a coordenação SAS ganhou frequência e simulados (§14):
+> Painel, Alunos, Aulas (aba nova), Provas e a ficha do aluno, a partir do desenho
+> "Coordenação SAS" do Claude Design. Migration **0089** (uma view), branch
+> `feat/coordenacao-sas-frequencia`, **fora de produção**. No mesmo dia o usuário decidiu
+> que **Desafiar, Acompanhar e Intervir são só para notas** (§14.6): a frequência tem
+> faixas com nome de faixa, e a recomendação de cada aluno é a faixa da nota do **último
+> simulado** que ele fez.
 
 ## 1 · Decisões
 
@@ -32,7 +40,7 @@
 | **O aluno SAS não tem acesso ao Tio Léo**, o agente de IA (§5.2) | Pedido explícito | Usuário, 01/12 |
 | **Hoje, Provas e Jornada não têm nada para o aluno SAS, por enquanto** (§5.3) | Pedido explícito | Usuário, 01/12 |
 | **O coordenador SAS tem a mesma divisão em blocos do coordenador Ari de Sá, com dois blocos: Turma 1 e Turma 2** (§5.4) | Pedido explícito | Usuário, 01/12 |
-| **Os dois blocos têm Painel, Alunos e Provas. Painel e Provas ficam vazios, e Alunos tem só a lista de alunos** (§5.4) | Pedido explícito | Usuário, 01/12 |
+| ~~Os dois blocos têm Painel, Alunos e Provas. Painel e Provas ficam vazios, e Alunos tem só a lista de alunos~~ (§5.4). Valeu até o desenho de 10/12 (§14) | Pedido explícito | Usuário, 01/12 |
 | **Fora dos blocos, o coordenador SAS tem Banco, igual ao do Ari de Sá, e Administração, vazia** (§5.4) | Pedido explícito | Usuário, 01/12 |
 | **A Administração SAS deixa de ser vazia: tem um card, "Entrar como um aluno"**, e a coordenação SAS só entra como aluno SAS ([docs/49](49-entrar-como-aluno.md)) | Pedido explícito | Usuário, 04/12 |
 | **Juliana Garcia é a coordenadora SAS** (§6.5) | Dito pelo usuário | Usuário, 02/12 |
@@ -49,6 +57,13 @@
 | O desenho é o do projeto "Aulas SAS" no Claude Design, que o usuário montou e mandou implementar; os desvios estão no §12.4 | Pedido explícito | Usuário, 08/12 |
 | **O tira-dúvidas aparece no calendário e fica fora da conta da presença** (§12.2) | Veio do desenho | Usuário, 08/12 |
 | A aba mostra **só aulas que já aconteceram**: o Canvas não tem aula futura (§12.4) | Não há fonte | Claude, 08/12 |
+| **A visão do coordenador SAS serve 2026 e 2027** (§14.1, §14.8) | Pedido explícito | Usuário, 09/12 |
+| **Faixas de frequência 0–50, 50–70 e 70–100, e o mínimo é 50%** (§14.1) | Pedido explícito | Usuário, 09/12 |
+| ~~A recomendação (Intervir, Acompanhar, Desafiar) é por aluno e sai só da frequência nas aulas: as três faixas são as três recomendações~~. Desfeita em 10/12 (linha abaixo) | Pedido explícito | Usuário, 09/12 |
+| **Desafiar, Acompanhar e Intervir são só para notas.** A frequência não usa essas palavras: as faixas dela se chamam "abaixo de 50%", "de 50% a 69%" e "70% ou mais" (§14.6) | Correção explícita | Usuário, 10/12 |
+| **A recomendação de cada aluno na coordenação é a faixa da nota do último simulado** (7,0 e 5,0, a régua da aba Notas). Lido como o último que ele **fez**, que é o que a capa da aba Notas dele abre (§14.6) | Escolhido pelo usuário | Usuário, 10/12 |
+| **Listas de atividades e classificação por assunto ficam fora, por enquanto; ao vivo × gravada fica para decidir** (§14.1) | Pedido explícito | Usuário, 09/12 |
+| O desenho da coordenação é o "Coordenação SAS" do Claude Design, que o usuário montou e mandou implementar; os desvios estão no §14.5 | Pedido explícito | Usuário, 10/12 |
 | O resto do que os alunos SAS e os coordenadores deles vão ter será definido aos poucos | Ainda não foi definido | Usuário, 01/12 |
 
 "Mesma identidade visual" significa os mesmos papéis de cor `--sas-*` (`papeis.css`), a
@@ -260,6 +275,9 @@ tem as mesmas três abas:
 | Painel | Painel com três cartões e a faixa de decisão | **Vazia** |
 | Alunos | Quatro cartões de recorte, filtros (recorte, busca, turma, sede) e uma tabela com médias, trajetória, zona, tendência, perfil e direitos. Cada linha abre a ficha do aluno ([Alunos.tsx](../web/src/telas/Alunos/Alunos.tsx)) | **Só a lista de alunos** |
 | Provas | As provas do bloco | **Vazia** |
+
+> **Desde 10/12 (§14)** a tabela acima é histórica do lado SAS: Painel, Alunos e Provas
+> têm frequência e simulados, e entra uma quarta aba, **Aulas**.
 
 Fora dos blocos:
 
@@ -475,6 +493,9 @@ A decisão do §5.2 é só sobre o aluno.
 
 ### 6.14 · O que entra na lista de alunos da coordenação SAS?
 
+> **Respondida pelo desenho de 10/12 (§14.2):** busca por nome, frequência, faixa de
+> frequência, última aula e simulados, e a linha abre a ficha.
+
 Além do nome e da foto: tem busca por nome? Mostra matrícula, e-mail ou data de entrada?
 Clicar num aluno abre a ficha dele? Se abrir, a ficha de hoje é quase toda desempenho, e
 sem prova ela também ficaria vazia.
@@ -508,6 +529,10 @@ Tudo o que o usuário disser sobre o assunto, na ordem em que foi dito.
 | 08/12/2026 | Depois do merge e do deploy do #141, pediu ideias para uma aba **só do SAS** com o calendário das aulas, passadas e futuras, e a presença. Das ideias, escolheu a primeira, com um **check verde** na aula assistida, e pediu a versão de celular. Montou o desenho no Claude Design e mandou implementar (§12). A carga em produção **não** foi autorizada. |
 | 09/12/2026 | A Juliana confirmou que a conta ativa que estava fora da planilha (§6.12) é de uma aluna da Turma 2, que entrou em setembro. O usuário autorizou gravá-la ("pode gravar"), §8.8. |
 | 09/12/2026 | Pediu uma aba **Notas** só do SAS, com os cinco simulados das planilhas (§6). Montou o desenho no Claude Design ("Notas v2") e mandou implementar (§13). Depois autorizou ("rode tudo") a migration e a carga em produção, que rodaram no mesmo dia, antes do merge (§13.6). |
+| 09/12/2026 | Trouxe o "Perfil do Gestor - SAS", os requisitos da coordenação (§14.1). Sobre ele: serve "para ambos" os anos (2026 e 2027); "essas são as faixas de Freq: 0-50, 50-70, 70-100"; listas de atividades, "vamos ignorar isso por enquanto"; a recomendação é por aluno; a classificação por assunto fica fora por enquanto; ao vivo × gravada "vai ser decidido ainda". Depois: "intervir por enquanto é só para frequência em aula", o mínimo é 50%, e as três faixas são as três recomendações. |
+| 10/12/2026 | Pediu prompts para ver a coordenação em gerador de imagem e, com as imagens, montou o desenho "Coordenação SAS" no Claude Design. "Baixei o mockup em downloads. Veja lá e implemente" (§14). |
+| 10/12/2026 | Mostrada a colisão das três palavras (§14.6): "Desafiar / Acompanhar / Intervir deve ser usado somente para notas! Ajuste todas as docs e código sobre isso. Desafiar / Acompanhar / Intervir é só para notas!!!!!" |
+| 10/12/2026 | Perguntado de qual nota sai a recomendação por aluno (último simulado, média dos que fez, por matéria): "último simulado" (§14.6). |
 
 ## 8 · O que o código faz
 
@@ -554,7 +579,9 @@ desde 04/12) e está no §10.
   Administração. Painel e Provas dizem que estão vazios, e a Administração tem um card só,
   Entrar como um aluno ([docs/49](49-entrar-como-aluno.md)). Alunos é uma tabela
   de uma coluna, nome e inicial, sem link. A entrada é `/turma-1/alunos`, e todo endereço
-  do Ari de Sá cai lá.
+  do Ari de Sá cai lá. **Desde 10/12 (§14)** o rail tem também Aulas em cada turma, as
+  quatro abas têm conteúdo, cada aluno tem ficha, e a entrada passa a ser
+  `/turma-1/painel`.
 
 ### 8.4 · O que a coordenação do Ari de Sá deixa de ver
 
@@ -1263,3 +1290,206 @@ com o texto, para passar AA.
    Se ela ainda não estava matriculada, deveria ficar sem linha ("desde que entrou").
 3. **Simulado novo** só entra rodando a carga de novo, com a planilha nova.
 
+
+## 14 · A coordenação SAS: frequência e simulados (10/12/2026)
+
+Os blocos Turma 1 e Turma 2 deixam de ser vazios (§5.4). Painel, Alunos, **Aulas** (aba
+nova) e Provas leem a presença nas aulas ao vivo (§11) e os simulados (§13), e cada aluno
+ganha uma ficha. O desenho é o "Coordenação SAS" do Claude Design. Duas capacidades novas,
+**só do SAS** (§9): `coordenacao.aulas` e `coordenacao.notas`. Branch
+`feat/coordenacao-sas-frequencia`, **fora de produção**.
+
+### 14.1 · O pedido e as decisões
+
+O pedido veio do documento "Perfil do Gestor - SAS" (§7, 09/12). Ele pede:
+
+- separação por turma e uma lista nominal buscável;
+- engajamento nas aulas por dia, semana, mês e intervalo, com filtro de quem não cumpriu o
+  mínimo;
+- consumo das listas de atividades;
+- participação e nota nos simulados, com a visão histórica;
+- a recomendação Intervir, Acompanhar ou Desafiar (hoje só para notas, §14.6);
+- se der, ao vivo × gravada.
+
+As decisões do usuário, de 09/12 e 10/12:
+
+| Decisão | O que entrou |
+|---|---|
+| Serve **2026 e 2027** | Só 2026 (§14.8): o banco não tem dimensão de ano |
+| **Faixas de frequência: 0–50, 50–70, 70–100.** 50 e 70 caem na faixa de cima | `frequenciaSas.ts` |
+| **O mínimo é 50%** | A linha de ouro de toda barra, e o filtro "Só quem está abaixo do mínimo" |
+| ~~A recomendação é por aluno e sai SÓ da frequência~~ (09/12), desfeita em 10/12 | — |
+| **Desafiar, Acompanhar e Intervir são só para notas** (10/12) | As faixas de frequência têm nome de faixa (`faixaDeFrequencia()`, `FAIXAS_DE_FREQUENCIA`); as três palavras só aparecem ao lado de uma nota (§14.6) |
+| **A recomendação por aluno é a faixa da nota do último simulado** (10/12) | `notasDoAluno().recomendacao`, no Painel, na lista de Alunos e na ficha (§14.6) |
+| **Listas de atividades: fora**, por enquanto | — |
+| **Classificação por assunto: fora**, por enquanto | — |
+| **Ao vivo × gravada: a decidir** | — |
+
+A conta da frequência é a da aba Aulas do aluno (§12.2): o tira-dúvidas e a aula que não
+terminou ficam fora (`entra_na_conta`, em `api/app/aulas_ao_vivo.py`, usado pelas duas). A
+faixa sai da fração exata (`entrou × 2 < total`), e não do arredondamento: 49,6% continua
+abaixo do mínimo. A porcentagem mostrada fica presa à faixa, e a tela nunca diz "50%" ao
+lado de "abaixo do mínimo".
+
+### 14.2 · As telas
+
+| Tela | Endereço | O que mostra |
+|---|---|---|
+| Painel | `/turma-N/painel` (a entrada) | Três cartões, um por pergunta: quantos estão abaixo do mínimo no último mês com aula, contra o mês anterior; quantos fizeram o último simulado, contra o anterior; e como a turma se divide na recomendação (Intervir, Acompanhar, Desafiar, pela nota do último simulado de cada um), uma faixa clicável para cada, e quantos ainda não fizeram nenhum. Embaixo, "Abaixo do mínimo agora": os sete piores do mês |
+| Alunos | `/turma-N/alunos` | A lista nominal: busca, período (ano todo ou um mês), faixa de frequência, recomendação (com "Sem simulado"), matéria e ordenação (inclusive "recomendação, Intervir primeiro"). Colunas: frequência (barra, %, k de n, distância do mínimo), última aula, simulados feitos, média, último simulado e recomendação. A linha abre a ficha. Período e matéria recortam só a frequência: a recomendação é do último simulado |
+| Aulas | `/turma-N/aulas` | A grade aluno × aula, agrupada por dia, semana ou mês, com período em datas, matéria e "Só quem está abaixo do mínimo". A célula é cheia (50% ou mais), vazada (abaixo), hachurada (sem aula) ou tracejada (não foi chamado). A dica de cada célula lista as aulas |
+| Provas | `/turma-N/provas` | Os simulados do ano: a média da turma contra a média das duas turmas, em linha, e a participação embaixo de cada um (fizeram ÷ listados). Uma tabela com os mesmos números |
+| Um simulado | `/turma-N/provas/5` | Acertos por matéria, média da turma, e quem fez, da menor nota para a maior, com a **faixa da nota** ao lado (Desafiar, Acompanhar, Intervir, na régua da aba Notas do aluno: 7,0 e 5,0). É o único lugar da coordenação SAS com essas palavras |
+| Ficha | `/turma-N/alunos/<id>` | Frequência no período (o único número grande da tela), a faixa semana a semana, as matérias contra a média da turma, os simulados (gráfico e tabela), a recomendação (de qual simulado ela vem, e a que simulados faltou depois), a faixa de frequência e o motivo, a última aula assistida e o período |
+
+O endereço é a fonte do estado: filtros, período e ordenação moram na query, e os links do
+Painel já levam o mês ("Ver em Aulas" abre o mês com o filtro do mínimo ligado). Trocar de
+turma mantém a aba e o simulado, mas não o aluno.
+
+A semana começa na segunda e é numerada a partir da primeira semana da turma no ano (S1,
+S2…). O número não muda quando o período muda.
+
+### 14.3 · O banco (0089) e as rotas
+
+- **0089** cria a view `v_presenca_aula_ao_vivo_sas_por_aluno`: uma linha por aluno SAS,
+  com a lista de aulas em que entrou e a de aulas em que foi chamado e não entrou. A
+  coordenação lê a turma inteira, cerca de 28 mil linhas de `presenca_aula_ao_vivo_sas`,
+  e o projeto não pagina (CLAUDE.md, armadilha 2). Por isso o agregado é feito no banco.
+  É uma view comum: a presença só muda quando a carga roda. O `.down.sql` apaga a view.
+- **`GET /coordenacao-sas/frequencia?turma=N`** (`coordenacao.aulas`) devolve:
+  - as aulas da turma, cada uma com `naConta`;
+  - para cada aluno ativo, uma letra por aula: `1` entrou, `0` não entrou, `-` não foi
+    chamado.
+
+  "Não foi chamado" não é falta (§11.4). O front recorta por período e matéria.
+- **`GET /coordenacao-sas/simulados?turma=N`** (`coordenacao.notas`) devolve:
+  - os simulados do ano, com a média das duas turmas;
+  - o resultado de cada aluno da turma: fez, com a nota e as matérias, ou faltou.
+
+  Quem não estava listado num simulado não aparece nele. A média das duas turmas conta
+  só aluno SAS ativo, e falta não é zero.
+- O guard das duas é a capacidade, que já exige a sessão de coordenador SAS. `/turmas`
+  continua; **`/coordenacao-sas/alunos` ficou sem uso no front** (a lista vem de
+  `/frequencia`) e pode sair.
+
+### 14.4 · A cor
+
+Segue a régua da coordenação ([brief](brief-claude-design-coordenacao.md), docs/37), sem
+verde:
+
+- acima do mínimo é preenchido, abaixo é vazado, e a intensidade carrega a distância;
+- a linha do mínimo (50%) é ouro e está em toda barra;
+- vermelho só no rótulo da distância ("−7 p.p.");
+- a comparação (média das duas turmas, média da turma na matéria) é cinza;
+- o pior vem primeiro.
+
+A pílula da faixa da nota usa a mesma pilha do medidor da aba Notas: cheio é Desafiar,
+meio-tom é Acompanhar, vazado é Intervir. As faixas de frequência não têm pílula: a barra
+e a distância bastam.
+
+No gráfico, a série é azul com traço de 3px e ponto de 7px, e a referência é cinza com
+traço de 2px e ponto de 4px. A diferença de espessura é a segunda codificação, porque o
+cinza fica abaixo de 3:1 no fundo claro. Os mesmos números estão na tabela logo abaixo.
+
+### 14.5 · Onde a tela se afasta do desenho
+
+| No desenho | Na tela | Por quê |
+|---|---|---|
+| Número grande em vários cartões | Um só por tela: o "abaixo do mínimo" no Painel e a % na ficha | Regra do padrão de campo (docs/37) |
+| Filtros que recolhem (a `BarraFiltros` do projeto) | `FaixaDeFiltros`, sempre aberta, com as classes da `BarraFiltros` | Recolhida, ela escondia a busca e o "Agrupar por" ao abrir a tela, e a busca é o requisito |
+| Calendário próprio e modo "Intervalo" | `RangeDatas` do projeto, ao lado de Dia, Semana e Mês | O período em datas já é o intervalo |
+| Agosto a novembro, o período inventado do protótipo | Os meses que têm aula (março a novembro em 2026), e "Ano todo" | O período vem do dado: mês sem aula seria um filtro vazio |
+| Participação sobre o tamanho da turma | Sobre os listados no simulado (fez + faltou) | Quem entrou depois não estava listado (§13.1) |
+| Recomendação Intervir, Acompanhar e Desafiar pela frequência, em pílula na lista, na grade, na ficha e no Painel | Recomendação pela nota do último simulado que o aluno fez, no Painel, na lista e na ficha; faixas de frequência com nome de faixa e sem pílula, e a grade de Aulas sem recomendação | Decisões do usuário em 10/12 (§14.6) |
+| Pílula Acompanhar em azul-claro | Azul meio (`--sas-dado-meio`), com o texto padrão | Sobre o azul-claro o texto teria de ser escuro nos dois temas, e não há papel de texto assim; decidir tema na tela é proibido (`papeis.css`) |
+| Painel em novembro, fixo | O último mês com aula, calculado | Fixo, o Painel envelhece; e o mês corrente daria zero em dezembro, que não tem aula |
+| Tamanhos de pílula do protótipo | Os do projeto | Mesma identidade visual (§1) |
+| Gráfico encolhido no celular | Largura mínima de 560px, rolagem de lado e abertura no último simulado | Em 320px o eixo e os rótulos se encavalavam |
+| Painel de controle do protótipo, Google Fonts | Fora | Era do protótipo; LGPD (CLAUDE.md, armadilha 7) |
+
+### 14.6 · Desafiar, Acompanhar e Intervir são só para notas
+
+A primeira versão da coordenação (10/12) usava as três palavras **pela frequência nas
+aulas**, como decidido em 09/12, e a aba Notas do aluno (§13.2) já as usava **pela nota do
+simulado** (7,0 e 5,0). Eram duas réguas com o mesmo nome: um aluno podia ver "Desafiar" na
+aba Notas dele enquanto a coordenação o marcava "Intervir". Mostrada a colisão, o usuário
+decidiu no mesmo dia: **Desafiar, Acompanhar e Intervir são só para notas** (§7).
+
+Como ficou:
+
+- **A frequência tem faixas, não recomendação.** `FaixaDeFrequencia` é `abaixo`
+  (menos de 50%), `entre` (de 50% a 69%) e `acima` (70% ou mais), com os nomes "Abaixo de
+  50%", "De 50% a 69%" e "70% ou mais", e os curtos "< 50%", "50–69%" e "≥ 70%" na faixa
+  do Painel. Os cortes e o mínimo não mudaram. O endereço usa `?freq=abaixo|entre|acima`
+  (era `?rec=`), e as classes usam os mesmos nomes (`csas-barra__valor--abaixo`,
+  `csas-abaixo`, que era `csas-intervir`).
+- **As três palavras só aparecem ao lado de uma nota**, com a régua da aba Notas, lida do
+  mesmo código (`dominio/notasSas.ts`, `FAIXAS` e `faixaDosDecimos`): Desafiar 7,0 ou mais,
+  Acompanhar de 5,0 a 6,9, Intervir abaixo de 5,0. `PilulaDaFaixaDaNota` é a única peça
+  que diz essas palavras. Aparecem em dois papéis:
+  - **a faixa da nota de um simulado**, na coluna "Faixa da nota" da página de cada
+    simulado;
+  - **a recomendação do aluno**, no Painel, na lista de Alunos e na ficha.
+- **Um teste trava a regra:** `frequenciaSas.test.ts` falha se algum nome de faixa de
+  frequência contiver uma das três palavras.
+- **A recomendação de cada aluno é a faixa da nota do último simulado** (decisão de
+  10/12). Ela está em `notasDoAluno().recomendacao` (`dominio/simuladosSas.ts`), com teste:
+  - "último" é o último que o aluno **fez**, que é o simulado que a capa da aba Notas dele
+    abre (`analisarNotas().ultimoFeito`). Assim aluno e coordenação veem a mesma palavra;
+  - quem faltou ao mais recente fica com a faixa do último que fez. A ficha diz de qual
+    simulado ela vem e a quais faltou depois ("Depois dele, faltou ao 4º e ao 5º"), e a
+    lista mostra o número do simulado ao lado da nota;
+  - quem não fez nenhum fica **sem recomendação**. O Painel conta essas pessoas à parte,
+    e a lista tem o filtro "Sem simulado";
+  - a recomendação não muda com o período nem com a matéria escolhidos na lista: esses
+    recortam a frequência.
+
+### 14.7 · O que foi verificado
+
+- **Checagens:**
+  - `pytest`: 3780 passaram (34 pulados); `ruff` limpo.
+  - `vitest`: 1212 passaram; `tsc` limpo; Biome sem achado nos arquivos novos (os 29 avisos
+    do lint são os do `main`).
+- **Testes novos, todos com dados inventados:**
+  - `test_coordenacao_sas.py`: só alunos ativos da turma, aulas só da turma, as letras de
+    presença, tira-dúvidas e aula não encerrada fora da conta, a média das duas turmas, a
+    falta que não é zero, a rota e os guards;
+  - `frequenciaSas.test.ts`, `simuladosSas.test.ts`, `turmasSas.test.ts`: faixas nas
+    bordas, recortes, colunas por dia, semana e mês, dicas e endereços; que nenhuma faixa
+    de frequência usa as palavras da nota; e a recomendação pelo último simulado feito,
+    fora de ordem, nas bordas de 5,0 e 7,0 e para quem só faltou (§14.6).
+- **0089** foi e voltou (down e up) num Postgres descartável.
+- **No browser, 10/12**, numa stack descartável (Postgres, PostgREST, API e Vite) com 284
+  alunos e cerca de 150 aulas por turma, todos inventados:
+  - as dez telas em 1440×900 e 390×844, nos dois temas, sem erro de console e sem vazar
+    de lado;
+  - as duas rotas respondem em menos de 100 ms, com cerca de 53 KB (frequência) e 139 KB
+    (simulados);
+  - a grade por dia monta 15.733 células em cerca de 750 ms;
+  - as dicas da grade e do gráfico conferidas;
+  - depois das decisões do §14.6, o texto e os atributos de nove telas varridos. Desafiar,
+    Acompanhar e Intervir aparecem no cartão Recomendação do Painel, no filtro e na coluna
+    da lista, na ficha e na página do simulado, sempre como faixa de nota. Não aparecem
+    na aba Aulas, em Provas, nem em nenhum texto de frequência.
+- **Achado e consertado:**
+  - a `BarraFiltros` recolhida escondia a busca (§14.5);
+  - a coluna Média da lista cortava em 1440;
+  - no celular, o texto de leitor de tela das tabelas (`.csas-oculto`, absoluto) escapava
+    da caixa que rola, e o Chrome afastava o zoom da página inteira. A caixa ganhou
+    `position: relative`;
+  - o gráfico espremido no celular (§14.5).
+- **Não verificado:**
+  - os dados reais (a stack é descartável e os nomes são inventados);
+  - Safari de verdade;
+  - leitor de tela.
+
+### 14.8 · O que falta
+
+1. **Deploy com `--migrar`** (0089). O `deploy.sh` reinicia o PostgREST sempre, então a
+   view aparece sem passo à mão. A presença e as notas já estão em produção (§11.5,
+   §13.6), e as telas abrem com o dado real.
+2. **2027.** A decisão é servir 2026 e 2027, mas `aluno.turma_sas` não tem ano, a carga
+   desativa quem sai da lista, e as cargas de presença e de notas são únicas. Antes de
+   2027 é preciso ter o ano no banco e cargas que rodem de novo.
+3. **`/coordenacao-sas/alunos`** pode sair (§14.3).
+4. Listas de atividades, assuntos e ao vivo × gravada continuam fora (§14.1).

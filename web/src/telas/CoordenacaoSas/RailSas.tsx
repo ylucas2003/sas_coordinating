@@ -24,8 +24,8 @@ import { useTurmasDaCoordenacaoSas } from '../../hooks/coordenacaoSas';
 import * as sessao from '../../servicos/sessao';
 
 /**
- * O rail da coordenação SAS: Turma 1 e Turma 2, cada uma com Painel, Alunos e
- * Provas, e Banco e Administração fora delas (docs/47 §5.4).
+ * O rail da coordenação SAS: Turma 1 e Turma 2, cada uma com Painel, Alunos,
+ * Aulas e Provas, e Banco e Administração fora delas (docs/47 §5.4 e §14).
  *
  * É a forma "em blocos" do rail do Ari de Sá (`componentes/layout/Rail.tsx`), com
  * as MESMAS classes e os mesmos ícones: a identidade visual é uma só (docs/47 §1),
@@ -33,9 +33,24 @@ import * as sessao from '../../servicos/sessao';
  * inferior — que a garante. O que muda é de onde vêm os blocos.
  */
 
+/**
+ * A aula ao vivo: a tela com o botão de tocar, do desenho "Coordenação SAS".
+ * O Ari de Sá não tem essa aba, e por isso o ícone mora aqui, no grid de 20×20
+ * e traço 1.6 dos outros (`componentes/layout/Rail.tsx`).
+ */
+function IconeAulas() {
+  return (
+    <svg width={20} height={20} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.6} aria-hidden>
+      <rect x="2.5" y="4" width="15" height="12" rx="2.6" />
+      <path d="M8.4 7.8v4.4l3.9-2.2z" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 const DESTINOS_DA_TURMA: Array<{ destino: DestinoDaTurma; label: string; icone: () => React.JSX.Element }> = [
   { destino: 'painel', label: 'Painel', icone: IconePainel },
   { destino: 'alunos', label: 'Alunos', icone: IconeAlunos },
+  { destino: 'aulas', label: 'Aulas', icone: IconeAulas },
   { destino: 'provas', label: 'Provas', icone: IconeProvas },
 ];
 

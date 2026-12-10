@@ -65,6 +65,22 @@ def test_a_aba_aulas_e_so_do_sas():
     assert not tem_capacidade({"tipo": "coordenador_sas"}, "aluno.aulas")
 
 
+def test_a_coordenacao_sas_tem_aulas_e_notas_da_turma():
+    """Frequência e simulados da turma desde 10/12 (docs/47 §14), só do SAS: a
+    coordenação do Ari de Sá não tem aula ao vivo nem a plataforma de provas, e
+    o aluno não lê a turma."""
+    da_coordenacao_sas = sorted(
+        c for c in CAPACIDADES if tem_capacidade({"tipo": "coordenador_sas"}, c)
+    )
+    assert da_coordenacao_sas == [
+        "coordenacao.alunos", "coordenacao.aulas", "coordenacao.banco",
+        "coordenacao.entrar_como_aluno", "coordenacao.notas",
+    ]
+    for tipo in ("coordenador", "aluno_sas", "aluno"):
+        assert not tem_capacidade({"tipo": tipo}, "coordenacao.aulas"), tipo
+        assert not tem_capacidade({"tipo": tipo}, "coordenacao.notas"), tipo
+
+
 def test_a_coordenacao_sas_nao_tem_capacidade_que_le_todos_os_alunos():
     """⚠️ Ligar não é funcionar (docs/47 §9.3). Painel, provas, administração e
     assistente leem todos os alunos do bloco por consultas que não sabem de

@@ -4,6 +4,8 @@ import { Link, useLocation } from 'react-router-dom';
 import { BotaoTema } from '../../componentes/layout/Topbar';
 import { Avatar } from '../../componentes/ui/Avatar';
 import { caminhoNaTurma, lerCaminhoDaTurma, rotuloDaTurma } from '../../dominio/turmasSas';
+import type { CaminhoDaTurma } from '../../dominio/turmasSas';
+import { useFrequenciaDaTurmaSas } from '../../hooks/coordenacaoSas';
 import * as sessao from '../../servicos/sessao';
 
 /**
@@ -15,16 +17,21 @@ import * as sessao from '../../servicos/sessao';
  * do SAS. Quando o bloco virar entidade (docs/47 §9.4), os dois se fundem.
  */
 
-const ROTULO_DO_DESTINO = { painel: 'Painel', alunos: 'Alunos', provas: 'Provas' } as const;
+const ROTULO_DO_DESTINO = { painel: 'Painel', alunos: 'Alunos', aulas: 'Aulas', provas: 'Provas' } as const;
 
-function migalhas(caminho: string): Array<{ texto: string; para?: string }> {
-  const lido = lerCaminhoDaTurma(caminho);
+function migalhas(caminho: string, lido: CaminhoDaTurma | null, nomeDoAluno: string | null): Array<{ texto: string; para?: string }> {
   if (lido) {
-    const destino = lido.destino ?? 'alunos';
-    return [
-      { texto: rotuloDaTurma(lido.turma), para: caminhoNaTurma(lido.turma, 'alunos') },
-      { texto: ROTULO_DO_DESTINO[destino] },
-    ];
+    const destino = lido.destino ?? 'painel';
+    const turma = { texto: rotuloDaTurma(lido.turma), para: caminhoNaTurma(lido.turma, 'painel') };
+    if (lido.item && destino === 'alunos') {
+      // O nome vem da mesma leitura da ficha (o react-query não lê duas vezes);
+      // enquanto não chega, a migalha diz "Aluno" em vez de mostrar o id.
+      return [turma, { texto: 'Alunos', para: caminhoNaTurma(lido.turma, 'alunos') }, { texto: nomeDoAluno ?? 'Aluno' }];
+    }
+    if (lido.item && destino === 'provas') {
+      return [turma, { texto: 'Provas', para: caminhoNaTurma(lido.turma, 'provas') }, { texto: `${lido.item}º simulado` }];
+    }
+    return [turma, { texto: ROTULO_DO_DESTINO[destino] }];
   }
   if (caminho.startsWith('/banco')) return [{ texto: 'Banco' }];
   if (caminho.startsWith('/administracao/entrar-como-aluno')) {
@@ -36,7 +43,11 @@ function migalhas(caminho: string): Array<{ texto: string; para?: string }> {
 
 export function TopbarSas() {
   const { pathname } = useLocation();
-  const trilha = migalhas(pathname);
+  const lido = lerCaminhoDaTurma(pathname);
+  const naFicha = Boolean(lido?.item && lido.destino === 'alunos');
+  const { data: frequencia } = useFrequenciaDaTurmaSas(lido?.turma ?? 1, naFicha);
+  const nomeDoAluno = naFicha ? (frequencia?.alunos.find((a) => a.id === lido?.item)?.nome ?? null) : null;
+  const trilha = migalhas(pathname, lido, nomeDoAluno);
   const nome = sessao.nome();
 
   return (

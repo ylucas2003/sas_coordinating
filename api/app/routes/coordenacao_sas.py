@@ -1,8 +1,10 @@
-"""HTTP da coordenação SAS (docs/47 §5.4).
+"""HTTP da coordenação SAS (docs/47 §5.4, §14).
 
 A coordenação SAS tem dois blocos, Turma 1 e Turma 2, e cada um tem Painel,
-Alunos e Provas. Painel e Provas estão vazios por decisão (docs/47 §1); a única
-leitura de dado de aluno é a LISTA, e ela mora aqui.
+Alunos, Aulas e Provas. Até 10/12/2026 Painel e Provas eram vazios e Alunos era
+só a lista; desde então as três, e a aba Aulas, leem a frequência nas aulas ao
+vivo e os simulados da turma (`/frequencia` e `/simulados`). A regra dessas
+duas leituras mora em `app/coordenacao_sas.py`; aqui é só fronteira.
 
 ⚠️ Toda rota daqui passa por `get_current_coordenador_sas`, e toda consulta filtra
 `populacao = 'sas'` no servidor. São duas camadas de propósito: o guard diz quem
@@ -20,6 +22,9 @@ from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
 
 from ..auth import get_current_coordenador_sas
+from ..capacidades import exigir_capacidade
+from ..coordenacao_sas import frequencia_da_turma, simulados_da_turma
+from ..schemas.coordenacao_sas import FrequenciaDaTurmaSas, SimuladosDaTurmaSas
 from ..supabase_client import get_supabase
 
 router = APIRouter(
@@ -102,3 +107,29 @@ async def listar_alunos(
         )
         for linha in linhas
     ]
+
+
+@router.get("/frequencia", response_model=FrequenciaDaTurmaSas)
+def frequencia(
+    turma: int = Query(..., ge=min(TURMAS_SAS), le=max(TURMAS_SAS)),
+    _user: dict = Depends(exigir_capacidade("coordenacao.aulas")),
+) -> FrequenciaDaTurmaSas:
+    """As aulas ao vivo da turma e a presença de cada aluno nelas (docs/47 §14).
+
+    Alimenta o Painel, a lista de Alunos, a aba Aulas e a ficha do aluno: a
+    turma inteira de uma vez, e o front recorta por período e matéria.
+
+    `def`, e não `async def`: só faz I/O síncrono no PostgREST (api/CLAUDE.md,
+    Convenções), como `/me/aulas`.
+    """
+    return FrequenciaDaTurmaSas(**frequencia_da_turma(get_supabase(), turma))
+
+
+@router.get("/simulados", response_model=SimuladosDaTurmaSas)
+def simulados(
+    turma: int = Query(..., ge=min(TURMAS_SAS), le=max(TURMAS_SAS)),
+    _user: dict = Depends(exigir_capacidade("coordenacao.notas")),
+) -> SimuladosDaTurmaSas:
+    """Os simulados do ano e o resultado de cada aluno da turma (docs/47 §14),
+    com a média das duas turmas para a comparação da aba Provas."""
+    return SimuladosDaTurmaSas(**simulados_da_turma(get_supabase(), turma))

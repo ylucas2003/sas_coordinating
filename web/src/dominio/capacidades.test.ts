@@ -28,17 +28,28 @@ describe('temCapacidade', () => {
     }
   });
 
-  // Alunos e Banco são de 01/12; entrar como aluno, de 04/12 (docs/49). Mudar a
-  // lista é decisão de produto, e este teste obriga a decisão a passar pelo doc.
-  it('o coordenador SAS tem Alunos, Banco e entrar como aluno, e mais nada', () => {
+  // Alunos e Banco são de 01/12; entrar como aluno, de 04/12 (docs/49); a
+  // frequência (Aulas) e os simulados (Notas) da turma, de 10/12 (docs/47 §14).
+  // Mudar a lista é decisão de produto, e este teste obriga a decisão a passar
+  // pelo doc.
+  it('o coordenador SAS tem Alunos, Aulas, Banco, entrar como aluno e Notas, e mais nada', () => {
     const doCoordenadorSas = (Object.keys(CAPACIDADES) as Capacidade[]).filter((c) =>
       temCapacidade('coordenador_sas', c),
     );
     expect(doCoordenadorSas.sort()).toEqual([
       'coordenacao.alunos',
+      'coordenacao.aulas',
       'coordenacao.banco',
       'coordenacao.entrar_como_aluno',
+      'coordenacao.notas',
     ]);
+  });
+
+  it('a frequência e os simulados da turma são só da coordenação SAS', () => {
+    for (const tipo of ['coordenador', 'administrador', 'aluno', 'aluno_sas'] as const) {
+      expect(temCapacidade(tipo, 'coordenacao.aulas')).toBe(false);
+      expect(temCapacidade(tipo, 'coordenacao.notas')).toBe(false);
+    }
   });
 
   it('administrador é coordenação do Ari de Sá — só o front o separa do coordenador', () => {
