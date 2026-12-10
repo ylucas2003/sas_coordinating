@@ -79,15 +79,28 @@ def _ordem_da_materia(materia: str | None) -> int:
     return ORDEM_DAS_MATERIAS.index(materia) if materia in ORDEM_DAS_MATERIAS else len(ORDEM_DAS_MATERIAS)
 
 
-def resumir_presenca(aulas: list[dict[str, Any]]) -> dict[str, Any]:
-    """A conta da faixa "Sua presença", a partir das aulas já montadas.
+def entra_na_conta(tipo: str, encerrada_em: Any) -> bool:
+    """A aula entra na conta da presença? É a regra ÚNICA: a aba Aulas do aluno
+    (`resumir_presenca`) e a frequência da coordenação SAS
+    (`app/coordenacao_sas.py`) perguntam aqui, e a coordenação vê de um aluno o
+    mesmo número que ele vê (docs/47 §12.2, §14).
 
     Só aula encerrada conta: a carga de hoje só grava sala encerrada, mas a
     regra fica aqui para o dia em que houver sincronização contínua e uma aula
     em andamento (desenho de 08/12: "a aula em andamento entra quando termina").
+    O tira-dúvidas fica fora: é opcional, e contá-lo puniria quem não precisou.
+    """
+    return bool(encerrada_em) and tipo != TIPO_FORA_DA_CONTA
+
+
+def resumir_presenca(aulas: list[dict[str, Any]]) -> dict[str, Any]:
+    """A conta da faixa "Sua presença", a partir das aulas já montadas.
+
+    O que entra na conta é `entra_na_conta`; o tira-dúvidas encerrado tem a
+    contagem dele, à parte.
     """
     encerradas = [a for a in aulas if a["encerradaEm"]]
-    na_conta = [a for a in encerradas if a["tipo"] != TIPO_FORA_DA_CONTA]
+    na_conta = [a for a in encerradas if entra_na_conta(a["tipo"], a["encerradaEm"])]
     tira_duvidas = [a for a in encerradas if a["tipo"] == TIPO_FORA_DA_CONTA]
 
     por_materia: dict[str | None, list[dict[str, Any]]] = {}

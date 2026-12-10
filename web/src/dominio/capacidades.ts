@@ -33,7 +33,9 @@ export type Capacidade =
   | 'coordenacao.provas'
   | 'coordenacao.administracao'
   | 'coordenacao.assistente'
-  | 'coordenacao.entrar_como_aluno';
+  | 'coordenacao.entrar_como_aluno'
+  | 'coordenacao.aulas'
+  | 'coordenacao.notas';
 
 const AMBAS: readonly Populacao[] = ['ari_de_sa', 'sas'];
 const SO_ARI_DE_SA: readonly Populacao[] = ['ari_de_sa'];
@@ -61,6 +63,10 @@ export const CAPACIDADES: Readonly<Record<Capacidade, readonly Populacao[]>> = {
   'coordenacao.assistente': SO_ARI_DE_SA,
   // Entrar como um aluno (docs/49): a rota escolhe a população pela sessão.
   'coordenacao.entrar_como_aluno': AMBAS,
+  // A frequência nas aulas ao vivo da turma e as faixas dela (docs/47 §14).
+  'coordenacao.aulas': SO_SAS,
+  // Os simulados da plataforma de provas do SAS, por turma (docs/47 §14).
+  'coordenacao.notas': SO_SAS,
 };
 
 type Lado = 'aluno' | 'coordenacao';

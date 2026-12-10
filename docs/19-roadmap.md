@@ -952,6 +952,21 @@ reescrever o histórico de um repositório já empurrado é decisão do dono.
 > os desvios estão em 47 §13.4. **Migration e carga já rodaram em produção
 > (09/12, antes do merge)**: o deploy vai sem `--migrar`.
 
+### 🔨 Coordenação SAS: frequência e simulados *(10/12)* — [47 §14](47-alunos-sas.md)
+
+> **Branch `feat/coordenacao-sas-frequencia`, fora de produção.** Os blocos Turma 1 e 2
+> deixam de ser vazios: Painel, Alunos, **Aulas** (aba nova), Provas, a página de cada
+> simulado e a ficha do aluno. A frequência nas aulas ao vivo tem três faixas (abaixo de
+> 50%, de 50% a 69%, 70% ou mais), com nome de faixa: **Desafiar, Acompanhar e Intervir
+> são só para notas** (decisão de 10/12, 47 §14.6). A recomendação de cada aluno é a
+> faixa da nota do **último simulado que ele fez**, no Painel, na lista e na ficha.
+> Migration **0089** (uma view que agrega a presença por aluno),
+> `GET /coordenacao-sas/frequencia` e `/simulados`, e as capacidades
+> `coordenacao.aulas` e `coordenacao.notas`, só do SAS. Desenho "Coordenação SAS" do
+> Claude Design; os desvios estão em 47 §14.5. **O deploy precisa de `--migrar`**; a
+> presença e as notas já estão no banco de produção. Fica aberto 2027 (o banco não tem
+> ano, 47 §14.8).
+
 ---
 
 ## 3.9 · A área do aluno · front escrito, backend pendente *(30/08)*

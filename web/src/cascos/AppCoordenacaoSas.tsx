@@ -17,13 +17,13 @@ import '../../styles/coordenacao-sas.css';
 
 import { Esqueleto } from '../componentes/ui/Esqueleto';
 import { caminhoNaTurma, ENTRADA_SAS, TURMAS_SAS } from '../dominio/turmasSas';
+import { AlunosDaTurmaSas } from '../telas/CoordenacaoSas/AlunosSas';
+import { AulasDaTurmaSas } from '../telas/CoordenacaoSas/AulasSas';
+import { FichaDoAlunoSas } from '../telas/CoordenacaoSas/FichaSas';
+import { PainelDaTurmaSas } from '../telas/CoordenacaoSas/PainelSas';
+import { ProvasDaTurmaSas, SimuladoDaTurmaSas } from '../telas/CoordenacaoSas/ProvasSas';
 import { RailSas } from '../telas/CoordenacaoSas/RailSas';
-import {
-  AdministracaoSas,
-  AlunosDaTurmaSas,
-  PainelDaTurmaSas,
-  ProvasDaTurmaSas,
-} from '../telas/CoordenacaoSas/TelasDaTurmaSas';
+import { AdministracaoSas } from '../telas/CoordenacaoSas/TelasDaTurmaSas';
 import { TopbarSas } from '../telas/CoordenacaoSas/TopbarSas';
 import { EntrarComoAluno } from '../telas/EntrarComoAluno/EntrarComoAluno';
 
@@ -43,18 +43,29 @@ export default function AppCoordenacaoSas() {
         <TopbarSas />
         <main className="casco__main">
           <Routes>
-            {/* A entrada é a lista, a única aba com dado hoje — e não o Painel,
-                que estaria vazio no primeiro clique do dia. */}
+            {/* A entrada é o Painel da Turma 1: desde a frequência e os simulados
+                (docs/47 §14) ele diz quem merece atenção antes do primeiro clique. */}
             <Route path="/" element={<Navigate to={ENTRADA_SAS} replace />} />
             {TURMAS_SAS.map((turma) => [
               <Route
                 key={`${turma}-raiz`}
                 path={`/turma-${turma}`}
-                element={<Navigate to={caminhoNaTurma(turma, 'alunos')} replace />}
+                element={<Navigate to={caminhoNaTurma(turma, 'painel')} replace />}
               />,
               <Route key={`${turma}-painel`} path={caminhoNaTurma(turma, 'painel')} element={<PainelDaTurmaSas />} />,
               <Route key={`${turma}-alunos`} path={caminhoNaTurma(turma, 'alunos')} element={<AlunosDaTurmaSas />} />,
+              <Route
+                key={`${turma}-ficha`}
+                path={`${caminhoNaTurma(turma, 'alunos')}/:aluno`}
+                element={<FichaDoAlunoSas />}
+              />,
+              <Route key={`${turma}-aulas`} path={caminhoNaTurma(turma, 'aulas')} element={<AulasDaTurmaSas />} />,
               <Route key={`${turma}-provas`} path={caminhoNaTurma(turma, 'provas')} element={<ProvasDaTurmaSas />} />,
+              <Route
+                key={`${turma}-simulado`}
+                path={`${caminhoNaTurma(turma, 'provas')}/:numero`}
+                element={<SimuladoDaTurmaSas />}
+              />,
             ])}
             <Route
               path="/banco/*"
