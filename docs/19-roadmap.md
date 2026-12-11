@@ -918,31 +918,30 @@ reescrever o histórico de um repositório já empurrado é decisão do dono.
 > toda entrada na **auditoria**. A Administração SAS deixa de ser vazia
 > ([47 §1](47-alunos-sas.md)).
 
-### 🔨 Presença nas aulas ao vivo dos alunos SAS *(08/12)* — [47 §11](47-alunos-sas.md)
+### ✅ Presença nas aulas ao vivo dos alunos SAS *(08/12; carga em produção desde 09/12)* — [47 §11](47-alunos-sas.md)
 
-> **PR #141, em produção desde 08/12, com as tabelas vazias.** Migration 0087
+> **PR #141, em produção desde 08/12, e a carga gravou em 09/12** (273 aulas, 56.718
+> linhas, 283 alunos). Migration 0087
 > (`aula_ao_vivo_sas`, `presenca_aula_ao_vivo_sas`) e uma **carga única**,
 > `scripts/carregar_presenca_aulas_sas.py`, que lê as salas BigBlueButton dos
 > dez cursos SAS no Canvas e grava quem entrou em cada aula. Numa stack
 > descartável com o Canvas de verdade deu 273 aulas e 56.718 linhas de
-> presença. **Falta rodar a carga em produção** (47 §11.5), que pede
-> autorização.
+> presença. É carga única: aula nova só entra rodando de novo (47 §11.5).
 
-### 🔨 Aba Aulas do aluno SAS *(08/12)* — [47 §12](47-alunos-sas.md)
+### ✅ Aba Aulas do aluno SAS *(08/12; em produção desde 09/12)* — [47 §12](47-alunos-sas.md)
 
-> **No branch `feat/aba-aulas-sas`, fora de produção.** Sem migration: lê as
+> **PR #142, em produção desde 09/12.** Sem migration: lê as
 > tabelas da 0087 por `GET /me/aulas`, com a capacidade `aluno.aulas`, a
 > primeira que é **só do SAS**. O calendário das aulas ao vivo com a presença
 > do aluno (check verde em quem entrou, o único verde da interface), a conta
 > por matéria com o tira-dúvidas à parte, e a gravação no YouTube. Desenho do
 > Claude Design, desktop e celular, dois temas; os desvios estão em 47 §12.4.
-> **Antes do deploy, a carga** (sem ela, todo aluno SAS vê "você ainda não tem
-> aulas"). Sem aula futura (o Canvas não tem) e parada na data da carga
+> Sem aula futura (o Canvas não tem) e parada na data da carga
 > enquanto ela for única (47 §12.7).
 
-### 🔨 Aba Notas do aluno SAS *(09/12)* — [47 §13](47-alunos-sas.md)
+### ✅ Aba Notas do aluno SAS *(09/12, em produção)* — [47 §13](47-alunos-sas.md)
 
-> **PR #143, tela fora de produção; dados no banco de produção.** Migration **0088** (três
+> **PR #143, em produção desde 09/12, com os dados.** Migration **0088** (três
 > tabelas: simulado, resultado, resultado por matéria) e
 > `scripts/carregar_notas_sas.py`: reduz as planilhas a ids e números na
 > máquina local, e grava no servidor só com `--aplicar`. `GET /me/notas`, com a
@@ -952,9 +951,9 @@ reescrever o histórico de um repositório já empurrado é decisão do dono.
 > os desvios estão em 47 §13.4. **Migration e carga já rodaram em produção
 > (09/12, antes do merge)**: o deploy vai sem `--migrar`.
 
-### 🔨 Coordenação SAS: frequência e simulados *(10/12)* — [47 §14](47-alunos-sas.md)
+### ✅ Coordenação SAS: frequência e simulados *(10/12, em produção)* — [47 §14](47-alunos-sas.md)
 
-> **Branch `feat/coordenacao-sas-frequencia`, fora de produção.** Os blocos Turma 1 e 2
+> **PR #144, em produção desde 10/12** (0089 aplicada) **e mergeado em 11/12.** Os blocos Turma 1 e 2
 > deixam de ser vazios: Painel, Alunos, **Aulas** (aba nova), Provas, a página de cada
 > simulado e a ficha do aluno. A frequência nas aulas ao vivo tem três faixas (abaixo de
 > 50%, de 50% a 69%, 70% ou mais), com nome de faixa: **Desafiar, Acompanhar e Intervir
@@ -963,9 +962,19 @@ reescrever o histórico de um repositório já empurrado é decisão do dono.
 > Migration **0089** (uma view que agrega a presença por aluno),
 > `GET /coordenacao-sas/frequencia` e `/simulados`, e as capacidades
 > `coordenacao.aulas` e `coordenacao.notas`, só do SAS. Desenho "Coordenação SAS" do
-> Claude Design; os desvios estão em 47 §14.5. **O deploy precisa de `--migrar`**; a
-> presença e as notas já estão no banco de produção. Fica aberto 2027 (o banco não tem
+> Claude Design; os desvios estão em 47 §14.5. Fica aberto 2027 (o banco não tem
 > ano, 47 §14.8).
+
+### 📋 Observador SAS · o ponto focal da escola parceira *(11/12, só desenho)* — [47 §15](47-alunos-sas.md)
+
+> **Desenhado, sem código.** Um terceiro perfil do SAS: a pessoa de cada escola parceira
+> que acompanha os alunos que a escola pôs no programa. Escolas e observadores vêm da
+> planilha "Relação Escola X Alunos" (94 escolas, 94 e-mails, os 284 alunos casam pelo
+> nome). O observador vê **só os alunos das linhas dele**, uma escola por vez, com Painel,
+> Alunos, Aulas e Provas, e nada mais. A senha inicial é entregue por alguém, e o nome ele
+> preenche no primeiro acesso. A coordenação SAS ganha o filtro por escola. Pede um tipo
+> de sessão novo (`observador_sas`) e um lado novo no catálogo de capacidades (47 §15.7).
+> Aberto: três pares de e-mails que podem ser a mesma pessoa, com a Juliana (47 §15.8).
 
 ---
 
