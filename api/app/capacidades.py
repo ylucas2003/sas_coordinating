@@ -101,6 +101,10 @@ CAPACIDADES: dict[str, frozenset[str]] = {
     # e sem o risco do §9.3: a rota não lê "todos os alunos do bloco", ela
     # escolhe a população pela sessão (`routes/visualizacao.py`).
     "coordenacao.entrar_como_aluno": _AMBAS,
+    # Entrar como um observador SAS, só para leitura (docs/47 §15.11): o mesmo
+    # gesto de cima, para conferir o que o ponto focal de uma escola vê. Só a
+    # coordenação SAS, porque o observador só existe no SAS.
+    "coordenacao.entrar_como_observador": _SO_SAS,
     # A frequência nas aulas ao vivo, por aluno, semana e mês, e as faixas dela
     # (docs/47 §14). Só o SAS, como `aluno.aulas`: é ele quem tem
     # aula ao vivo no Canvas. Não é `coordenacao.painel` ligado para o SAS — a

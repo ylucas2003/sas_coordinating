@@ -1,5 +1,9 @@
 """Entrar como um aluno: a sessão de VISUALIZAÇÃO e a trava de só leitura (docs/49).
 
+Vale também para a coordenação SAS entrando como um observador (docs/47 §15.11):
+o token é o do observador, com a mesma reivindicação, e esta trava não precisa
+saber de quem é — é pelo método.
+
 A coordenação abre a plataforma como um aluno a enxerga, para conferir o que ele
 vê. O token é o de aluno de sempre — mesmo `tipo`, mesmo `aluno_id` —, para que
 cada tela e cada rota respondam exatamente o que responderiam a ele. A diferença
@@ -59,6 +63,13 @@ MENSAGEM_SO_LEITURA = (
     "Para fazer alguma coisa, saia da visualização."
 )
 
+#: A mesma trava na coordenação SAS vendo como um observador (docs/47 §15.11):
+#: o token é o do observador, e a frase diz de quem é a tela.
+MENSAGEM_SO_LEITURA_DO_OBSERVADOR = (
+    "Você está vendo a plataforma como o observador, só para leitura. "
+    "Para fazer alguma coisa, saia da visualização."
+)
+
 
 def eh_visualizacao(payload: dict[str, Any]) -> bool:
     return bool(payload.get(REIVINDICACAO))
@@ -73,6 +84,8 @@ def recusa_da_visualizacao(metodo: str, payload: dict[str, Any] | None) -> str |
         return None
     if metodo.upper() in METODOS_DE_LEITURA:
         return None
+    if payload.get("tipo") == "observador_sas":
+        return MENSAGEM_SO_LEITURA_DO_OBSERVADOR
     return MENSAGEM_SO_LEITURA
 
 

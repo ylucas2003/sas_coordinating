@@ -122,8 +122,7 @@ def abrir_sessao(cliente, lado_: dict[str, Any], *, ip: str | None, via: str,
                 detalhe=extra)
         # `nome` vazio é o primeiro acesso: o casco do observador pergunta o nome
         # antes de qualquer tela (docs/47 §15.5).
-        token = criar_token({"sub": conta["id"], "tipo": "observador_sas", "nome": nome,
-                             **_geracao(cliente, "observador_sas", conta)})
+        token = criar_token(_reivindicacoes_do_observador(cliente, conta))
         return _resposta(token, "observador_sas", None, None, nome, tem_foto)
 
     raise ValueError(f"lado desconhecido: {tipo}")
@@ -163,6 +162,25 @@ def _reivindicacoes_do_aluno(tipo: str, conta: dict[str, Any]) -> dict[str, Any]
     }
 
 
+def _reivindicacoes_do_observador(cliente, conta: dict[str, Any]) -> dict[str, Any]:
+    """O conteúdo do token do observador SAS, para o login e para a coordenação
+    que entra como ele (docs/47 §15.11). Um lugar só, pela razão de
+    `_reivindicacoes_do_aluno`.
+
+    Leva a geração da conta DELE: `sessoes_validas.conferir` confere o
+    observador também na visualização, e a troca de senha dele a encerra.
+    """
+    return {"sub": conta["id"], "tipo": "observador_sas", "nome": conta.get("nome") or "",
+            **_geracao(cliente, "observador_sas", conta)}
+
+
+def _quem_ve(cliente, por: dict[str, Any]) -> dict[str, Any]:
+    """A reivindicação `visualizacao`: quem olha, com a geração da conta dele
+    (docs/48 §3), que `sessoes_validas.conferir` confere a cada requisição."""
+    return {"tipo": por["tipo"], "id": por["id"], "nome": por.get("nome") or "",
+            **_geracao(cliente, por["tipo"], {"id": por["id"]})}
+
+
 def abrir_visualizacao(cliente, aluno: dict[str, Any], *, por: dict[str, Any],
                        ip: str | None) -> dict[str, Any]:
     """A sessão de ALUNO aberta pela coordenação, só para leitura (docs/49).
@@ -189,14 +207,38 @@ def abrir_visualizacao(cliente, aluno: dict[str, Any], *, por: dict[str, Any],
         # pela regra do login do aluno: o id já cruza com `aluno`.
         detalhe={"nome": por.get("nome") or "", "aluno_tipo": tipo},
     )
-    reivindicacoes = {
-        **_reivindicacoes_do_aluno(tipo, aluno),
-        REIVINDICACAO: {"tipo": por["tipo"], "id": por["id"], "nome": por.get("nome") or "",
-                        **_geracao(cliente, por["tipo"], {"id": por["id"]})},
-    }
+    reivindicacoes = {**_reivindicacoes_do_aluno(tipo, aluno), REIVINDICACAO: _quem_ve(cliente, por)}
     token = criar_token(reivindicacoes, expires_delta=VALIDADE_DA_VISUALIZACAO)
     resposta = _resposta(token, tipo, None, aluno["id"], reivindicacoes["nome"],
                          reivindicacoes["temFoto"])
+    resposta["visualizacao"] = True
+    return resposta
+
+
+def abrir_visualizacao_do_observador(cliente, observador: dict[str, Any], *, por: dict[str, Any],
+                                     ip: str | None) -> dict[str, Any]:
+    """A sessão do OBSERVADOR SAS aberta pela coordenação SAS, só para leitura
+    (docs/47 §15.11). O mesmo desenho de `abrir_visualizacao`:
+
+    * o token é o do observador de sempre, com a reivindicação `visualizacao`,
+      e cada rota responde o que responderia a ele; a trava de só leitura
+      (`app/visualizacao.py`) vale pelo método;
+    * uma hora;
+    * ⚠️ não é login dele: nada de `login_ok` com o observador como ator, nem
+      `ultimo_login_em`. O "já entrou" da lista lê justamente esse campo, e
+      uma olhada da coordenação faria a conta parecer usada. O evento é
+      `visualizacao_observador`, e o ator é QUEM OLHA.
+    """
+    auditar(
+        cliente, "visualizacao_observador", ator_tipo=por["tipo"], ator_id=por["id"],
+        recurso=f"observador_sas/{observador['id']}", ip=ip,
+        detalhe={"nome": por.get("nome") or ""},
+    )
+    reivindicacoes = {**_reivindicacoes_do_observador(cliente, observador),
+                      REIVINDICACAO: _quem_ve(cliente, por)}
+    token = criar_token(reivindicacoes, expires_delta=VALIDADE_DA_VISUALIZACAO)
+    resposta = _resposta(token, "observador_sas", None, None, reivindicacoes["nome"],
+                         observador.get("foto_perfil_storage") is not None)
     resposta["visualizacao"] = True
     return resposta
 
