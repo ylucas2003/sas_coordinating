@@ -35,6 +35,7 @@ export type Capacidade =
   | 'coordenacao.administracao'
   | 'coordenacao.assistente'
   | 'coordenacao.entrar_como_aluno'
+  | 'coordenacao.entrar_como_observador'
   | 'coordenacao.aulas'
   | 'coordenacao.notas'
   | 'observador.aulas'
@@ -71,6 +72,9 @@ export const CAPACIDADES: Readonly<Record<Capacidade, readonly Populacao[]>> = {
   'coordenacao.assistente': SO_ARI_DE_SA,
   // Entrar como um aluno (docs/49): a rota escolhe a população pela sessão.
   'coordenacao.entrar_como_aluno': AMBAS,
+  // Entrar como um observador SAS, só para leitura (docs/47 §15.11). Só a
+  // coordenação SAS: o observador só existe no SAS.
+  'coordenacao.entrar_como_observador': SO_SAS,
   // A frequência nas aulas ao vivo da turma e as faixas dela (docs/47 §14).
   'coordenacao.aulas': SO_SAS,
   // Os simulados da plataforma de provas do SAS, por turma (docs/47 §14).

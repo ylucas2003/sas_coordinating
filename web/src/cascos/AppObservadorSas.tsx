@@ -35,8 +35,10 @@ import { TopbarObservador } from '../telas/ObservadorSas/TopbarObservador';
 
 export default function AppObservadorSas() {
   // Sem nome é o primeiro acesso: a conta nasce da planilha, só com o e-mail.
+  // Na visualização (docs/47 §15.11) a pergunta não aparece: a coordenação não
+  // pode gravar o nome dele, e quase todo observador ainda não entrou.
   const [nome, setNome] = useState(sessao.nome());
-  if (!nome) return <PrimeiroAcessoDoObservador onPronto={setNome} />;
+  if (!nome && !sessao.emVisualizacao()) return <PrimeiroAcessoDoObservador onPronto={setNome} />;
   return <CascoDoObservador />;
 }
 
@@ -73,7 +75,9 @@ function CascoDoObservador() {
           </main>
         </div>
       </RecorteDaEscolaSas>
-      <LembreteFotoPerfil />
+      {/* A foto é dele: a coordenação vendo como ele não a troca (o servidor
+          recusa a escrita de qualquer jeito). */}
+      {!sessao.emVisualizacao() && <LembreteFotoPerfil />}
     </div>
   );
 }
@@ -90,7 +94,12 @@ function IrParaOPainel() {
  */
 function SemEscola({ falhou, tentarDeNovo }: { falhou: boolean; tentarDeNovo: () => void }) {
   const navegar = useNavigate();
+  const visualizacao = sessao.emVisualizacao();
   function sair() {
+    if (visualizacao) {
+      sessao.voltarDaVisualizacao();
+      return;
+    }
     sessao.encerrar();
     navegar('/login', { replace: true });
   }
@@ -108,7 +117,7 @@ function SemEscola({ falhou, tentarDeNovo }: { falhou: boolean; tentarDeNovo: ()
           </button>
         )}
         <button type="button" className="btn btn--ghost" onClick={sair}>
-          Sair
+          {visualizacao ? 'Sair da visualização' : 'Sair'}
         </button>
       </div>
     </div>

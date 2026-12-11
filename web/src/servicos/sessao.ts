@@ -160,6 +160,24 @@ export function sairDaVisualizacao(): string | null {
   return visualizacao.devolverCoordenacao(sessionStorage);
 }
 
+/**
+ * O botão "Sair da visualização", nos dois cascos que podem estar em
+ * visualização (o do aluno, docs/49, e o do observador, docs/47 §15.11):
+ * devolve a sessão da coordenação e RECARREGA na tela de onde se entrou — o
+ * casco da coordenação é outro pedaço do bundle, e o cache de quem se olhava
+ * não pode sobrar. Sem sessão guardada para devolver (a guarda foi
+ * adulterada), o caminho seguro é o login, nunca ficar na tela sem saída.
+ */
+export function voltarDaVisualizacao(): void {
+  const volta = sairDaVisualizacao();
+  if (volta) {
+    window.location.replace(volta);
+    return;
+  }
+  encerrar();
+  window.location.replace('/login');
+}
+
 // ─── Foto de perfil ─────────────────────────────────────────────────────
 // O lembrete de foto (componentes/perfil/LembreteFotoPerfil) só olha isto:
 // nasce de `iniciar()` no login e é a mesma resposta pra quem acabou de criar

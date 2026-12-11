@@ -37,6 +37,9 @@ function migalhas(caminho: string, lido: CaminhoDaTurma | null, nomeDoAluno: str
   if (caminho.startsWith('/administracao/entrar-como-aluno')) {
     return [{ texto: 'Administração', para: '/administracao' }, { texto: 'Entrar como um aluno' }];
   }
+  if (caminho.startsWith('/administracao/entrar-como-observador')) {
+    return [{ texto: 'Administração', para: '/administracao' }, { texto: 'Entrar como um observador' }];
+  }
   if (caminho.startsWith('/administracao')) return [{ texto: 'Administração' }];
   return [];
 }

@@ -210,6 +210,11 @@ fictícios (três contas de coordenação, quatro alunos do Ari de Sá, um deles
 
 ## 8 · O que ficou, e não é desta entrega
 
+- **O mesmo gesto para o observador SAS** veio em 11/12/2026 ([docs/47 §15.11](47-alunos-sas.md)):
+  a coordenação SAS entra como o ponto focal de uma escola, com a mesma trava, a mesma
+  hora e a mesma auditoria. A volta (`servicos/sessao.ts::voltarDaVisualizacao`) passou a
+  ser uma só para os dois cascos.
+
 - **A faixa de filtros nasceu fechada uma vez**, numa carga fria da URL direto
   (sem passar pelo card), com dois grupos que cabem numa linha. Recarregando, e
   chegando pelo card, abriu. É a medição do `BarraFiltros`, que congela quando a

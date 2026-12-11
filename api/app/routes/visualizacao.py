@@ -7,7 +7,11 @@ aluno SAS. Ela mora aqui, no servidor, e vale nas duas rotas — a lista é
 conforto; quem decide é o `POST`, que relê tudo.
 
 As duas coordenações, e os dois papéis do Ari de Sá, usam: é ferramenta de
-conferência, não de administração. O que a impede de virar outra coisa é a
+conferência, não de administração.
+
+Desde 11/12/2026, a coordenação SAS também entra como um OBSERVADOR (docs/47
+§15.11), pelas duas rotas de `/visualizacao/observadores`, com as mesmas três
+travas. Só ela: o observador só existe no SAS. O que a impede de virar outra coisa é a
 trava de só leitura (`app/visualizacao.py`), o Tio Léo fechado
 (`chat/ferramentas.py`) e a auditoria de cada entrada.
 """
@@ -27,7 +31,7 @@ from ..capacidades import tem_capacidade
 from ..config import get_settings
 from ..ingest.upsert import SERIE_DO_CURSO_DE_SIMULADOS
 from ..populacao import POPULACAO_SAS, sem_alunos_sas
-from ..sessoes import abrir_visualizacao
+from ..sessoes import abrir_visualizacao, abrir_visualizacao_do_observador
 from ..supabase_client import get_supabase
 from ..visualizacao import eh_visualizacao
 from .alunos import _mapa_aluno_para_turma_ativa
@@ -39,6 +43,9 @@ router = APIRouter(prefix="/visualizacao", tags=["visualizacao"])
 
 #: A linha do catálogo (docs/47 §9.1) que diz quem entra como aluno.
 CAPACIDADE = "coordenacao.entrar_como_aluno"
+
+#: E a que diz quem entra como observador SAS (docs/47 §15.11).
+CAPACIDADE_DO_OBSERVADOR = "coordenacao.entrar_como_observador"
 
 #: A tabela da conta de cada coordenação, para reler se ela segue ativa.
 _TABELA_DA_COORDENACAO = {
@@ -69,6 +76,21 @@ class AlunoParaVisualizar(BaseModel):
     jaEntrou: bool
 
 
+class ObservadorParaVisualizar(BaseModel):
+    id: str
+    #: Vazio até o primeiro acesso: a conta nasce da planilha só com o e-mail
+    #: (docs/47 §15.5), e a lista mostra o e-mail no lugar.
+    nome: str | None
+    email: str
+    #: As escolas dos alunos ativos dele, em ordem alfabética.
+    escolas: list[str]
+    #: Quantos alunos ativos ele acompanha.
+    alunos: int
+    #: Já entrou alguma vez. Lê `ultimo_login_em`, que só o login DELE grava —
+    #: a visualização não toca no campo.
+    jaEntrou: bool
+
+
 async def get_coordenacao_que_visualiza(user: dict = Depends(get_current_user)) -> dict:
     """Quem o catálogo de capacidades deixa entrar — hoje, as duas coordenações.
 
@@ -82,6 +104,17 @@ async def get_coordenacao_que_visualiza(user: dict = Depends(get_current_user)) 
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Só a coordenação entra como um aluno.",
+        )
+    return user
+
+
+async def get_coordenacao_que_ve_observador(user: dict = Depends(get_current_user)) -> dict:
+    """Quem entra como observador: a linha do catálogo, e a mesma regra a mais
+    da porta do aluno — quem já está vendo como alguém não abre outra."""
+    if not tem_capacidade(user, CAPACIDADE_DO_OBSERVADOR) or eh_visualizacao(user) or not user.get("sub"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Só a coordenação SAS entra como um observador.",
         )
     return user
 
@@ -146,7 +179,109 @@ async def entrar_como_aluno(
     return abrir_visualizacao(cliente, aluno, por=por, ip=ip)
 
 
+@router.get("/observadores", response_model=list[ObservadorParaVisualizar])
+async def observadores_para_visualizar(
+    _coordenacao: dict = Depends(get_coordenacao_que_ve_observador),
+) -> list[ObservadorParaVisualizar]:
+    """Os observadores ativos, com as escolas e quantos alunos cada um acompanha.
+
+    Quatro leituras inteiras e pequenas (~90 contas, ~280 vínculos, ~280
+    alunos SAS, ~90 escolas), sem paginar, como o resto do projeto.
+    """
+    return _observadores(get_supabase())
+
+
+@router.post("/observadores/{observador_id}")
+async def entrar_como_observador(
+    observador_id: UUID,
+    request: Request,
+    coordenacao: dict = Depends(get_coordenacao_que_ve_observador),
+) -> dict[str, Any]:
+    """Abre a sessão do observador (1 h, só leitura) e registra na auditoria.
+
+    Relê as duas pontas, como a porta do aluno: a conta da coordenação
+    desativada depois do login não entra, e o observador desligado responde o
+    mesmo 404 de quem não existe.
+    """
+    cliente = get_supabase()
+    conta = _conta_ativa(cliente, _TABELA_DA_COORDENACAO[coordenacao["tipo"]], coordenacao["sub"])
+    if not conta:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Esta conta da coordenação foi desativada.",
+        )
+    observador = _observador(cliente, str(observador_id))
+    if not observador or not observador.get("ativo"):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Observador não encontrado.")
+
+    ip = request.client.host if request.client else None
+    por = {"tipo": coordenacao["tipo"], "id": coordenacao["sub"], "nome": conta.get("nome") or ""}
+    return abrir_visualizacao_do_observador(cliente, observador, por=por, ip=ip)
+
+
 # ─── Leituras ───────────────────────────────────────────────────────────────
+
+
+def _observador(cliente, observador_id: str) -> dict[str, Any] | None:
+    linhas = (
+        cliente.table("usuario_observador_sas")
+        .select("id, nome, email, ativo, foto_perfil_storage")
+        .eq("id", observador_id)
+        .limit(1)
+        .execute()
+        .data
+    ) or []
+    return linhas[0] if linhas else None
+
+
+def _observadores(cliente) -> list[ObservadorParaVisualizar]:
+    """Cada observador ativo com as escolas e os alunos ATIVOS dele.
+
+    Conta sem aluno ativo aparece com zero: é o que ela vê ao entrar ("ainda
+    não há aluno ligado à sua conta"), e a coordenação pode querer conferir.
+    """
+    contas = (
+        cliente.table("usuario_observador_sas")
+        .select("id, nome, email, ultimo_login_em")
+        .eq("ativo", True)
+        .execute()
+        .data
+    ) or []
+    vinculos = cliente.table("observador_sas_aluno").select("observador_id, aluno_id").execute().data or []
+    escola_do_aluno = {
+        a["id"]: a.get("escola_sas_id")
+        for a in (
+            cliente.table("aluno")
+            .select("id, escola_sas_id")
+            .eq("populacao", POPULACAO_SAS)
+            .eq("ativo", True)
+            .execute()
+            .data
+            or []
+        )
+    }
+    nome_da_escola = {
+        e["id"]: e["nome"] for e in (cliente.table("escola_sas").select("id, nome").execute().data or [])
+    }
+    alunos_de: dict[str, list[str]] = {}
+    for v in vinculos:
+        if v["aluno_id"] in escola_do_aluno:
+            alunos_de.setdefault(str(v["observador_id"]), []).append(v["aluno_id"])
+
+    lista = []
+    for c in contas:
+        alunos = alunos_de.get(str(c["id"]), [])
+        escolas = sorted(
+            {nome_da_escola[e] for e in (escola_do_aluno[a] for a in alunos) if e in nome_da_escola},
+            key=str.casefold,
+        )
+        lista.append(ObservadorParaVisualizar(
+            id=str(c["id"]), nome=c.get("nome") or None, email=c["email"], escolas=escolas,
+            alunos=len(alunos), jaEntrou=c.get("ultimo_login_em") is not None,
+        ))
+    # Pelo que a tela mostra primeiro: o nome, ou o e-mail de quem ainda não deu nome.
+    return sorted(lista, key=lambda o: (o.nome or o.email).casefold())
+
 
 
 def _conta_ativa(cliente, tabela: str, conta_id: str) -> dict[str, Any] | None:

@@ -9,3 +9,11 @@ export function useAlunosParaVisualizar() {
     queryFn: api.alunosParaVisualizar,
   });
 }
+
+/** Os observadores SAS que a coordenação SAS pode ver (docs/47 §15.11). */
+export function useObservadoresParaVisualizar() {
+  return useQuery({
+    queryKey: ['visualizacao', 'observadores'] as const,
+    queryFn: api.observadoresParaVisualizar,
+  });
+}

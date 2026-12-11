@@ -118,7 +118,11 @@ pelo token, de propósito.
   (levantamento em docs/49 §3.2). E a geração de sessão (docs/48 §3) confere a
   COORDENAÇÃO por trás dela: a reivindicação leva o `ger` de quem olha, e
   `sessoes_validas.conferir` encerra a visualização quando essa conta troca a
-  senha ou é desativada.
+  senha ou é desativada. Desde 11/12 a coordenação SAS entra também como um
+  OBSERVADOR (`/visualizacao/observadores`, docs/47 §15.11): o token é o do
+  observador, montado pela mesma função do login dele, e `conferir` confere as
+  duas contas. A varredura de `tests/test_observador_sas.py` tem uma irmã com
+  esse token, que só pode alcançar as leituras do observador.
 - **Cantina**: e-mail + senha em `usuario_cantina` (0047), pela MESMA
   `/auth/login` com `tipo: "cantina"`. É o terceiro tipo de SESSÃO, não um
   papel de coordenação — um papel novo em `usuario_coordenacao` passaria por

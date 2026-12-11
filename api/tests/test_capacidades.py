@@ -83,11 +83,19 @@ def test_a_coordenacao_sas_tem_aulas_e_notas_da_turma():
     )
     assert da_coordenacao_sas == [
         "coordenacao.alunos", "coordenacao.aulas", "coordenacao.banco",
-        "coordenacao.entrar_como_aluno", "coordenacao.notas",
+        "coordenacao.entrar_como_aluno", "coordenacao.entrar_como_observador", "coordenacao.notas",
     ]
     for tipo in ("coordenador", "aluno_sas", "aluno"):
         assert not tem_capacidade({"tipo": tipo}, "coordenacao.aulas"), tipo
         assert not tem_capacidade({"tipo": tipo}, "coordenacao.notas"), tipo
+
+
+def test_so_a_coordenacao_sas_entra_como_observador():
+    """O observador só existe no SAS (docs/47 §15.11): a coordenação do Ari de
+    Sá entra como aluno, mas não como observador."""
+    for tipo in ("coordenador", "aluno", "aluno_sas", "observador_sas"):
+        assert not tem_capacidade({"tipo": tipo}, "coordenacao.entrar_como_observador"), tipo
+    assert tem_capacidade({"tipo": "coordenador_sas"}, "coordenacao.entrar_como_observador")
 
 
 def test_a_coordenacao_sas_nao_tem_capacidade_que_le_todos_os_alunos():

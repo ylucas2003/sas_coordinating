@@ -57,6 +57,12 @@ servidor recusa toda escrita com 403 e uma frase que já diz o que fazer: a tela
 que mostra o `detail` do erro (como o horário de estudos) não precisa saber da
 visualização; a que engole o erro deixa a coordenação sem saber por que não gravou.
 
+Desde 11/12, a coordenação SAS também pode estar no casco do **observador**
+(docs/47 §15.11), pelo mesmo mecanismo. Ali `sessao.emVisualizacao()` tira o
+primeiro acesso e o lembrete de foto, e troca a conta do rail pelo "Sair da
+visualização". A volta é uma só para os dois cascos:
+`sessao.voltarDaVisualizacao()`.
+
 ⚠️ Aquele `switch` era um ternário `aluno ? … : coordenação`, e o `else` só era
 seguro enquanto existiam dois tipos. Hoje o default volta ao login: um
 `sas_tipo` que esta versão não conhece não pode cair no casco mais poderoso

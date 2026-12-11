@@ -480,3 +480,158 @@ def test_observador_nao_e_quem_visualiza(api, banco):
         sessoes_validas.REIVINDICACAO_DA_VISUALIZACAO: {"tipo": "observador_sas", "sub": "o-olga"},
     })
     assert api.get("/me/aulas", headers=_bearer(forjado)).status_code == 401
+
+
+# ─── A coordenação SAS vendo como o observador (docs/47 §15.11) ────────────
+
+#: O id da Olga com forma de uuid: a porta tem `{observador_id}` tipado, como a
+#: do aluno, e o resto do arquivo usa ids curtos.
+OLGA_UUID = "0a0a0a0a-0000-4000-8000-00000000000a"
+
+
+def _olga_com_uuid(banco: FakeCliente) -> None:
+    contas = banco.db["usuario_observador_sas"]
+    contas[OLGA_UUID] = {**contas.pop("o-olga"), "id": OLGA_UUID}
+    for vinculo in banco.db["observador_sas_aluno"].values():
+        if vinculo["observador_id"] == "o-olga":
+            vinculo["observador_id"] = OLGA_UUID
+
+
+def _coordenacao_sas() -> dict:
+    return _bearer(_token("c-sas", "coordenador_sas", "Ju"))
+
+
+def _ver_como_olga(api: TestClient, banco: FakeCliente) -> dict:
+    _olga_com_uuid(banco)
+    resposta = api.post(f"/visualizacao/observadores/{OLGA_UUID}", headers=_coordenacao_sas())
+    assert resposta.status_code == 200, resposta.text
+    return resposta.json()
+
+
+def test_a_coordenacao_sas_lista_os_observadores_ativos_com_escolas_e_alunos(api):
+    resposta = api.get("/visualizacao/observadores", headers=_coordenacao_sas())
+    assert resposta.status_code == 200, resposta.text
+    lista = resposta.json()
+    # O desligado não aparece; a ordem é a do que a tela mostra ("Beto" antes de
+    # "olga@…", que ainda não deu nome).
+    assert [o["email"] for o in lista] == ["beto@escola-tres.com", "olga@escola-um.com"]
+    olga = lista[1]
+    # Só os alunos ATIVOS e SAS dela: s1 e s2 (Escola Um) e s4 (Escola Dois). O
+    # s5 saiu do programa, e o x1 é do Ari de Sá.
+    assert olga == {"id": "o-olga", "nome": None, "email": "olga@escola-um.com",
+                    "escolas": ["Escola Dois", "Escola Um"], "alunos": 3, "jaEntrou": False}
+    assert lista[0]["escolas"] == ["Escola Três", "Escola Um"]
+
+
+@pytest.mark.parametrize(("sub", "tipo"), [
+    ("c-ari", "coordenador"), ("o-olga", "observador_sas"), ("s1", "aluno_sas"),
+])
+def test_so_a_coordenacao_sas_entra_como_observador(api, banco, sub, tipo):
+    banco.db["usuario_coordenacao"]["c-ari"] = {"id": "c-ari", "nome": "Leo", "ativo": True,
+                                                "geracao_da_sessao": None}
+    cabecalho = _bearer(_token(sub, tipo, "Alguém"))
+    assert api.get("/visualizacao/observadores", headers=cabecalho).status_code == 403
+    assert api.post(f"/visualizacao/observadores/{OLGA_UUID}", headers=cabecalho).status_code == 403
+
+
+def test_entrar_como_observador_abre_a_sessao_dele_so_para_leitura(api, banco):
+    from datetime import UTC, datetime
+
+    from app.visualizacao import MENSAGEM_SO_LEITURA_DO_OBSERVADOR
+
+    corpo = _ver_como_olga(api, banco)
+    assert corpo["tipo"] == "observador_sas"
+    assert corpo["visualizacao"] is True
+    # Sem nome ainda, e a visualização não inventa um: o casco mostra o e-mail.
+    assert corpo["nome"] == ""
+    claims = jwt.get_unverified_claims(corpo["access_token"])
+    assert claims["sub"] == OLGA_UUID
+    quem_ve = claims[sessoes_validas.REIVINDICACAO_DA_VISUALIZACAO]
+    assert (quem_ve["tipo"], quem_ve["id"], quem_ve["nome"]) == ("coordenador_sas", "c-sas", "Ju")
+    assert 3500 < claims["exp"] - datetime.now(UTC).timestamp() <= 3600
+
+    visao = _bearer(corpo["access_token"])
+    escolas = api.get("/observador-sas/escolas", headers=visao)
+    assert escolas.status_code == 200, escolas.text
+    assert {e["nome"] for e in escolas.json()} == {"Escola Um", "Escola Dois"}
+    for metodo, url, envio in (
+        ("PUT", "/observador-sas/perfil", {"nome": "Olga Teste"}),
+        ("POST", "/conta/senha", {"senha_atual": SENHA_DA_OLGA, "senha_nova": NOVA}),
+        ("DELETE", "/me/foto", None),
+    ):
+        resposta = api.request(metodo, url, headers=visao, json=envio)
+        assert resposta.status_code == 403, (url, resposta.text)
+        assert resposta.json()["detail"] == MENSAGEM_SO_LEITURA_DO_OBSERVADOR
+    assert banco.db["usuario_observador_sas"][OLGA_UUID]["nome"] is None
+
+
+def test_a_auditoria_registra_quem_olha_e_nao_um_login_do_observador(api, banco):
+    _ver_como_olga(api, banco)
+    [evento] = _eventos(banco, "visualizacao_observador")
+    assert (evento["ator_tipo"], evento["ator_id"]) == ("coordenador_sas", "c-sas")
+    assert evento["recurso"] == f"observador_sas/{OLGA_UUID}"
+    assert evento["detalhe"] == {"nome": "Ju"}
+    # Não é login dela: o "já entrou" da lista e a coluna de último login leem isto.
+    assert not [e for e in _eventos(banco, "login_ok") if e["ator_id"] == OLGA_UUID]
+    assert banco.db["usuario_observador_sas"][OLGA_UUID]["ultimo_login_em"] is None
+
+
+def test_observador_desligado_ou_que_nao_existe_responde_o_mesmo_404(api, banco):
+    _olga_com_uuid(banco)
+    banco.db["usuario_observador_sas"][OLGA_UUID]["ativo"] = False
+    for alvo in (OLGA_UUID, _UUID_FALSO):
+        resposta = api.post(f"/visualizacao/observadores/{alvo}", headers=_coordenacao_sas())
+        assert resposta.status_code == 404, resposta.text
+    assert not _eventos(banco, "visualizacao_observador")
+
+
+def test_conta_da_coordenacao_desativada_nao_entra_como_observador(api, banco):
+    _olga_com_uuid(banco)
+    banco.db["usuario_coordenacao_sas"]["c-sas"]["ativo"] = False
+    resposta = api.post(f"/visualizacao/observadores/{OLGA_UUID}", headers=_coordenacao_sas())
+    assert resposta.status_code in (401, 403), resposta.text
+    assert not _eventos(banco, "visualizacao_observador")
+
+
+def test_quem_ve_como_o_observador_nao_abre_outra_visualizacao(api, banco):
+    visao = _bearer(_ver_como_olga(api, banco)["access_token"])
+    assert api.get("/visualizacao/observadores", headers=visao).status_code == 403
+    assert api.post(f"/visualizacao/observadores/{OLGA_UUID}", headers=visao).status_code == 403
+    assert api.get("/visualizacao/alunos", headers=visao).status_code == 403
+
+
+def test_trocar_a_senha_de_quem_olha_encerra_a_visualizacao(api, banco):
+    visao = _bearer(_ver_como_olga(api, banco)["access_token"])
+    assert api.get("/observador-sas/escolas", headers=visao).status_code == 200
+    banco.db["usuario_coordenacao_sas"]["c-sas"]["geracao_da_sessao"] = "outra-geracao"
+    sessoes_validas.esquecer_tudo()
+    assert api.get("/observador-sas/escolas", headers=visao).status_code == 401
+
+
+def test_trocar_a_senha_do_observador_tambem_encerra_a_visualizacao(api, banco):
+    """O token é o dele, com a geração DELE: o mesmo que derruba a sessão dele
+    derruba quem está olhando por ela."""
+    visao = _bearer(_ver_como_olga(api, banco)["access_token"])
+    banco.db["usuario_observador_sas"][OLGA_UUID]["geracao_da_sessao"] = "outra-geracao"
+    sessoes_validas.esquecer_tudo()
+    assert api.get("/observador-sas/escolas", headers=visao).status_code == 401
+
+
+def test_varredura_vendo_como_o_observador_so_le(banco, remetente):
+    """Toda rota da API com a visualização: ela alcança exatamente as LEITURAS
+    do alcance do observador. Escrita leva o 403 da trava antes da rota, e por
+    isso nem as que recusam depois do corpo aparecem aqui."""
+    from app.main import create_app
+
+    app = create_app()
+    api = TestClient(app, raise_server_exceptions=False)
+    visao = _bearer(_ver_como_olga(api, banco)["access_token"])
+    alcancadas = set()
+    for metodo, caminho in _rotas(app):
+        if _chamar(api, metodo, caminho, visao) in RECUSAS:
+            continue
+        sessoes_validas.esquecer_tudo()
+        if _chamar(api, metodo, caminho, {}) not in RECUSAS:
+            continue
+        alcancadas.add((metodo, caminho))
+    assert alcancadas == {rota for rota in ALCANCE_DO_OBSERVADOR if rota[0] == "GET"}

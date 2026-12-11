@@ -990,6 +990,10 @@ reescrever o histórico de um repositório já empurrado é decisão do dono.
 > Um teste varre **todas as rotas** com o token do observador. Ele achou `/missao/hoje`
 > aberta para o observador, e ela foi fechada (47 §15.7).
 >
+> **Ver como observador** (47 §15.11), pedido em 11/12: a coordenação SAS entra como um
+> observador, como entra como um aluno (docs/49): só leitura, uma hora, auditado, sem contar
+> como acesso dele. **Código pronto, fora de produção.** Sem migration.
+>
 > Aberto (47 §15.8):
 >
 > - três pares de e-mails que podem ser a mesma pessoa, com a Juliana: essas três escolas
