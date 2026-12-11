@@ -94,6 +94,7 @@
 | **O primeiro acesso do observador pede o nome, e a foto é opcional**; a troca de senha não é obrigatória (§15.5) | Escolhido pelo usuário | Usuário, 11/12 |
 | **A turma aparece para o observador como coluna e filtro**, porque os alunos de uma escola estão nas duas turmas (§15.4, §15.7) | Escolhido pelo usuário | Usuário, 11/12 |
 | **Toda entrada do observador vai para a auditoria** (§15.5) | Escolhido pelo usuário | Usuário, 11/12 |
+| **A coordenação SAS entra como um observador, como entra como um aluno**: só leitura, uma hora, auditado, sem contar como acesso dele (§15.11) | Pedido explícito | Usuário, 11/12 |
 | O resto do que os alunos SAS e os coordenadores deles vão ter será definido aos poucos | Ainda não foi definido | Usuário, 01/12 |
 
 "Mesma identidade visual" significa os mesmos papéis de cor `--sas-*` (`papeis.css`), a
@@ -587,6 +588,7 @@ Tudo o que o usuário disser sobre o assunto, na ordem em que foi dito.
 | 11/12/2026 | Com uma captura da aba Aulas ("44 de 161"): "essa barra superior deve conter os dados somente daquele respectivo mês e deve ser percentual e não absoluto" (§12.2). |
 | 11/12/2026 | Com uma captura da aba Estudar: "para os alunos do SAS, retire da aba Estudar esses cards de banco de questões e meu progresso" (§5.1). |
 | 11/12/2026 | Com o desenho no main (PR #145): "merjei. implemente". Perguntado sobre o que o §15.8 deixava em aberto: o primeiro acesso pede "nome e foto (opcional)", sem trocar a senha; a turma aparece "como coluna e filtro"; a entrada vai para a auditoria (§15.5, §15.7). |
+| 11/12/2026 | Com o observador em produção: "assim como tem para o aluno, o coordenador deve conseguir ver como observador também" (§15.11). |
 
 ## 8 · O que o código faz
 
@@ -1929,3 +1931,69 @@ gravaria na auditoria uma entrada que não foi da pessoa, e marcaria o último l
 **Para rodar de novo** (a resposta da Juliana, um aluno novo ou um observador novo), a
 sequência é a mesma. Observador que já existe mantém a senha, e só as contas novas saem no
 arquivo.
+
+### 15.11 · A coordenação SAS vendo como o observador (11/12)
+
+**O pedido** (11/12/2026): "assim como tem para o aluno, o coordenador deve conseguir ver
+como observador também". É o "Entrar como um aluno" do [docs/49](49-entrar-como-aluno.md),
+com o observador do outro lado. **Implementado em 11/12, fora de produção.**
+
+| Decisão | Origem |
+|---|---|
+| Um card "Entrar como um observador" na Administração da coordenação SAS, ao lado do do aluno, que abre a lista com busca | Pedido explícito, lido pelo molde do docs/49 |
+| **Só a coordenação SAS**, porque o observador só existe no SAS | Consequência do pedido |
+| **Só leitura, uma hora, e cada entrada na auditoria**, como a do aluno | Padrão do docs/49, a confirmar |
+| **Não conta como acesso dele**: nada de `login_ok` do observador nem `ultimo_login_em`, porque o "já entrou" da lista e a primeira entrada de verdade (§15.8) leem isso | Padrão do docs/49, a confirmar |
+| A coordenação entra mesmo em quem ainda não deu nome, que hoje são todos: o primeiro acesso não aparece, e a conta aparece pelo e-mail | Escolhido pelo Claude, a confirmar |
+
+**Como funciona.** O desenho é o do docs/49 §2, rota por rota:
+
+1. **A lista**, `GET /visualizacao/observadores`, traz os observadores ativos com
+   nome (ou nada, até o primeiro acesso), e-mail, as escolas dos alunos ativos de cada um,
+   quantos alunos são e se ele já entrou. A busca da tela casa nome, e-mail ou escola.
+2. **A porta**, `POST /visualizacao/observadores/{id}`, relê a conta da coordenação (403
+   se foi desativada) e o observador (desligado e inexistente dão o mesmo 404). Grava
+   `visualizacao_observador` na auditoria, com a coordenação como autora e
+   `observador_sas/<id>` como recurso.
+3. **O token** é o do observador, montado pela mesma função do login dele
+   (`sessoes._reivindicacoes_do_observador`), com a reivindicação `visualizacao` de quem
+   olha. Cada rota responde o que responderia a ele, e `sessoes_validas.conferir` confere
+   as duas contas: a troca de senha ou a desativação de qualquer uma das duas encerra a
+   visualização.
+4. **A trava de só leitura** é a do docs/49 §3.1, pelo método, e a frase diz "como o
+   observador".
+5. **No front**, a sessão da coordenação fica guardada como no docs/49. O casco do
+   observador, quando está em visualização:
+   - não pergunta o nome nem oferece a foto;
+   - troca a conta do rodapé do rail por "Vendo como … · só leitura / Sair da
+     visualização";
+   - no celular, mostra esse botão flutuando logo acima da barra inferior;
+   - diz o mesmo na topbar.
+
+   Sair, ou a hora vencer, volta para a lista.
+
+**A varredura** do §15.7 ganhou uma irmã: com o token da visualização, toda rota da API
+alcança exatamente as **leituras** do `ALCANCE_DO_OBSERVADOR`. Toda escrita leva o 403 da
+trava antes de a rota rodar.
+
+**Verificado em 11/12.**
+
+- 11 testes novos em `tests/test_observador_sas.py`, mais a capacidade nos dois
+  catálogos.
+- Front: 4 testes da busca da lista.
+- Suíte inteira da API: 3840 passando. Front: 1231.
+- Pelo browser, numa stack descartável com dados inventados:
+  - Ju achou o card e a lista;
+  - a busca por escola funcionou;
+  - entrar como uma observadora sem nome abriu o Painel dela, sem primeiro acesso nem
+    lembrete de foto, com "Vendo como <e-mail> · só leitura";
+  - a tela só chamou `/observador-sas/*`;
+  - uma escrita direta com o token deu 403;
+  - no celular, o botão ficou acima da barra, sem transbordo;
+  - sair voltou à lista;
+  - um observador com nome apareceu pelo nome;
+  - o "Entrar como um aluno" seguiu funcionando.
+- No banco, as duas entradas ficaram na auditoria com a Ju como autora. Nenhum
+  `login_ok` de observador foi gravado, e o nome e o último login da observadora
+  continuaram vazios.
+
