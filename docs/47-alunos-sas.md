@@ -32,8 +32,11 @@
 > cada escola parceira, que acompanha os alunos que a escola pôs no programa. As escolas e
 > os observadores vêm da planilha "Relação Escola X Alunos": 94 escolas e 94 e-mails de
 > observador, e os 284 alunos casam pelo nome. O observador vê só os alunos das linhas
-> dele, uma escola por vez, com Painel, Alunos, Aulas e Provas. **Só desenho: nada foi
-> implementado.**
+> dele, uma escola por vez, com Painel, Alunos, Aulas e Provas. O desenho foi para o main
+> pelo PR #145, e **a implementação veio no mesmo dia** (§15.7): migration **0090**, um
+> tipo de sessão novo, quatro rotas, a carga e as telas da coordenação servindo as duas
+> pontas. A coordenação ganhou a coluna e o filtro de escola. **Fora de produção:** nem a
+> 0090 nem a carga rodaram lá (§15.10).
 
 ## 1 · Decisões
 
@@ -86,6 +89,9 @@
 | **O observador troca a própria senha e usa o "esqueci minha senha"**, como a coordenação ([docs/48](48-plano-senha-e-recuperacao.md)) (§15.5) | Escolhido pelo usuário | Usuário, 11/12 |
 | **O nome do observador ele mesmo preenche, no primeiro acesso** (§15.5) | Pedido explícito | Usuário, 11/12 |
 | **A coordenação SAS ganha um filtro por escola** nas telas que já tem (§15.6) | Escolhido pelo usuário | Usuário, 11/12 |
+| **O primeiro acesso do observador pede o nome, e a foto é opcional**; a troca de senha não é obrigatória (§15.5) | Escolhido pelo usuário | Usuário, 11/12 |
+| **A turma aparece para o observador como coluna e filtro**, porque os alunos de uma escola estão nas duas turmas (§15.4, §15.7) | Escolhido pelo usuário | Usuário, 11/12 |
+| **Toda entrada do observador vai para a auditoria** (§15.5) | Escolhido pelo usuário | Usuário, 11/12 |
 | O resto do que os alunos SAS e os coordenadores deles vão ter será definido aos poucos | Ainda não foi definido | Usuário, 01/12 |
 
 "Mesma identidade visual" significa os mesmos papéis de cor `--sas-*` (`papeis.css`), a
@@ -578,6 +584,7 @@ Tudo o que o usuário disser sobre o assunto, na ordem em que foi dito.
 | 11/12/2026 | Os três pares de e-mails parecidos (§15.3): "vou perguntar à Juliana". O observador troca a senha e usa o "esqueci minha senha"; vê a média de todos os alunos SAS, só o número; quem cuida de várias escolas vê **uma por vez**. O nome: "no onboarding, o observador preenche isso". Além das quatro telas, nada (§15.4, §15.5). |
 | 11/12/2026 | Com uma captura da aba Aulas ("44 de 161"): "essa barra superior deve conter os dados somente daquele respectivo mês e deve ser percentual e não absoluto" (§12.2). |
 | 11/12/2026 | Com uma captura da aba Estudar: "para os alunos do SAS, retire da aba Estudar esses cards de banco de questões e meu progresso" (§5.1). |
+| 11/12/2026 | Com o desenho no main (PR #145): "merjei. implemente". Perguntado sobre o que o §15.8 deixava em aberto: o primeiro acesso pede "nome e foto (opcional)", sem trocar a senha; a turma aparece "como coluna e filtro"; a entrada vai para a auditoria (§15.5, §15.7). |
 
 ## 8 · O que o código faz
 
@@ -1553,8 +1560,8 @@ Como ficou:
 
 Os alunos SAS vêm de escolas parceiras, e cada escola tem uma pessoa que acompanha os
 alunos que pôs no programa: o **observador**. É o terceiro perfil do SAS, ao lado do aluno
-e da coordenação, e o Ari de Sá não tem. **Por enquanto é só desenho:** não existe tabela,
-rota nem tela.
+e da coordenação, e o Ari de Sá não tem. **Implementado em 11/12, fora de produção**: o
+código está no §15.7, o que foi verificado no §15.9 e o que falta para ir ao ar no §15.10.
 
 ### 15.1 · O pedido
 
@@ -1636,6 +1643,9 @@ observador. As outras 88 contas seguem.
 - **Uma escola por vez** (usuário, 11/12). Quem tem alunos em mais de uma escola escolhe a
   escola num seletor, como a coordenação escolhe a turma. Quem tem uma escola só não vê
   seletor, só o nome dela.
+- **A turma aparece como coluna e filtro** (usuário, 11/12) em Alunos e Aulas, onde a
+  coordenação tem a escola. Os alunos de uma escola estão nas duas turmas (§15.2), e a
+  ficha mostra a turma no subtítulo.
 - **A referência é a média de todos os alunos SAS, só o número** (usuário, 11/12). Onde a
   coordenação vê "a turma contra as duas turmas", o observador vê os alunos dele contra o
   programa inteiro. Nunca aparece nome de aluno ou de escola de fora.
@@ -1653,14 +1663,23 @@ observador. As outras 88 contas seguem.
   observadores. Um e-mail que já é de coordenação não vira observador: a carga recusa, como
   os scripts das coordenações recusam o e-mail do outro lado (§10.5).
 - **A senha inicial é gerada e entregue por alguém** (usuário, 11/12). A carga sorteia uma
-  senha por observador e grava escola, e-mail e senha num arquivo em `exportacoes/`, fora
-  do git, para o usuário ou a Juliana entregar. A senha não vai para log nem para documento.
+  senha por observador e grava e-mail, senha e escolas num CSV com permissão 600, no
+  diretório de `SAS_SAIDA_SENHA` (sem ela, o temporário do contêiner), para o usuário ou a
+  Juliana entregar. A senha não vai para o stdout, para log nem para documento. O arquivo
+  é provado gravável **antes** de o banco ser tocado, como no `criar_coordenador.py`: uma
+  senha sorteada que não chegasse ao arquivo ficaria perdida como hash.
 - **Ele troca a própria senha e usa o "esqueci minha senha"** (usuário, 11/12): as fases 1
   e 2 do [docs/48](48-plano-senha-e-recuperacao.md) valem também para o observador, com a
   geração de sessão do docs/48 §3.
-- **No primeiro acesso, ele preenche o nome** (usuário, 11/12: "no onboarding, o observador
-  preenche isso"). A planilha não tem nome, e até o primeiro acesso a conta aparece pelo
-  e-mail.
+- **No primeiro acesso, ele preenche o nome, e a foto é opcional** (usuário, 11/12: "no
+  onboarding, o observador preenche isso"; depois, "nome e foto (opcional)"). A tela é a
+  mesma porta do login, com "Como você quer ser chamado?". Depois do nome vem o lembrete
+  de foto que a coordenação já tem, que se dispensa com "Agora não". A planilha não tem
+  nome, e até o primeiro acesso a conta aparece pelo e-mail.
+- **Não há troca de senha obrigatória** no primeiro acesso (usuário, 11/12). O "Trocar
+  senha" fica no rail, como o da coordenação.
+- **Toda entrada do observador vai para a auditoria** (usuário, 11/12): `login_ok` e
+  `login_falhou`, como a coordenação, e `nome_definido` quando ele preenche o nome.
 
 ### 15.6 · A coordenação ganha a escola
 
@@ -1668,53 +1687,208 @@ A coordenação SAS ganha um filtro por escola nas telas Alunos e Aulas, e a esc
 coluna na lista (usuário, 11/12). Ela continua vendo as duas turmas inteiras, de todas as
 escolas. A escola entra pela mesma carga dos observadores.
 
-### 15.7 · Como entra no código (proposta)
+Com quatro escolas ou menos, o filtro é de pílulas, como os outros. Com mais, e cada turma
+tem dezenas, vira uma lista de seleção. A célula corta o nome longo com reticências, e o
+nome inteiro fica no `title`. **Custo conhecido:** com a coluna nova, a lista de Alunos
+passa da largura de uma tela de 1440 px, e a Recomendação só aparece rolando a tabela para
+o lado. A coluna do nome fica parada. No observador, a coluna é a Turma, que é curta, e
+sobram uns 60 px.
 
-- **Banco**, uma migration com `.down.sql`, e `docker compose restart postgrest` depois
-  (CLAUDE.md, armadilha 1):
-  - `escola_sas (id, nome)`;
-  - `aluno.escola_sas_id`;
-  - `usuario_observador_sas`: e-mail único, nome (vazio até o primeiro acesso), senha,
-    geração de sessão, ativo e último login, no molde de `usuario_coordenacao_sas`;
-  - `observador_sas_aluno (observador_id, aluno_id)`, as linhas da planilha.
-- **Sessão:** um tipo novo, `observador_sas`, em `TIPOS_DE_SESSAO`. O docs/38 §1.1 ensina
-  que o tipo novo é a parte perigosa: todo lugar que divide o mundo em "aluno" e "o resto"
-  precisa ser conferido. Os lugares que hoje conhecem `coordenador_sas` são o ponto de
-  partida: `auth.py`, `sessoes.py`, `sessoes_validas.py`, `senha_da_conta.py`,
-  `auditoria.py`, `routes/auth.py`, `conta.py`, `foto_perfil.py`, `visualizacao.py`,
-  `banco.py` e `coordenacao_sas.py`, e no front `App.tsx`, `servicos/sessao.ts`,
-  `tipos/dominio.ts` e `dominio/escolhaDeLado.ts`.
-- **Capacidades:** um lado novo, `observador`, com `observador.painel`,
-  `observador.alunos`, `observador.aulas` e `observador.provas`. Não pode ser o lado
-  `coordenacao` com a população SAS, porque o `LADO_DO_TIPO` abriria para ele toda
-  capacidade `coordenacao.*` do SAS, Banco e "Entrar como um aluno" inclusive. Com um lado
-  próprio, tudo nasce fechado (§9.2).
-- **Rotas** em `/observador-sas/`: as escolas dele, a frequência e os simulados de uma
-  escola. **O conjunto de alunos sai do token**, pelo `observador_sas_aluno`, e nunca de um
-  parâmetro. A escola só estreita dentro desse conjunto. A regra é a de
-  `app/coordenacao_sas.py` (`frequencia_da_turma`, `simulados_da_turma`), generalizada
-  para receber um conjunto de alunos em vez de uma turma. A média do programa sai de todos
-  os alunos SAS ativos e volta só como número.
-- **Telas:** as do §14, com o recorte como parâmetro (uma turma ou uma escola). O seletor
-  de escola faz o papel do bloco, um passo na direção do §9.4.
-- **Carga:** `api/scripts/carregar_observadores_sas.py`, no molde de
-  `carregar_alunos_sas.py`. Ensaio por padrão e `--aplicar` para gravar, com a tabela de
-  correções do §15.2 e os pares pendentes de fora. Recusa e-mail de coordenação, desativa
-  quem sai da planilha e sorteia as senhas das contas novas.
+### 15.7 · Como está no código
+
+**Banco: migration 0090** (`0090_observador_sas.sql`, com `.down.sql`). Depois dela,
+`docker compose restart postgrest` (CLAUDE.md, armadilha 1).
+
+- `escola_sas (id, nome)`, com o nome único sem caixa.
+- `aluno.escola_sas_id`, e um CHECK que só deixa aluno SAS ter escola.
+- `usuario_observador_sas`: e-mail único sem caixa, nome vazio até o primeiro acesso, senha,
+  ativo, foto, geração de sessão e último login, no molde de `usuario_coordenacao_sas`.
+- `observador_sas_aluno (observador_id, aluno_id)`: as linhas da planilha, apagadas em
+  cascata com o observador ou o aluno.
+- `pedido_nova_senha` ganha `usuario_observador_sas_id`, e o CHECK passa a exigir
+  exatamente uma das três contas.
+
+**Sessão.** O tipo novo é `observador_sas`, em `TIPOS_DE_SESSAO`, e o docs/38 §1.1 manda
+conferir todo lugar que divide o mundo em "aluno" e "o resto". Entraram `sessoes.py`
+(abertura com auditoria e último login, e `reemitir_token`, que troca o nome sem esticar o
+prazo), `sessoes_validas.py` (a geração e o ativo), `senha_da_conta.py`,
+`esqueci_senha.py`, `conta.py`, `foto_perfil.py` e `auditoria.py`. No login, um e-mail que
+não é de coordenação nenhuma é procurado entre os observadores.
+
+**A varredura** é a defesa que a lista acima não dá. Um teste chama **todas as rotas da
+API** com um token de observador e exige 401 ou 403, menos as públicas e as do alcance
+declarado dele (`ALCANCE_DO_OBSERVADOR` em `tests/test_observador_sas.py`):
+
+- as cinco rotas `/observador-sas/*`;
+- `/me/foto` (ver, trocar, tirar);
+- `/conta/senha` (ver, trocar);
+- `/push/configuracao`, que só diz se o push está ligado.
+
+Rota nova que o observador alcance sem estar nessa lista quebra o teste. Ela já achou uma:
+**`/missao/hoje` respondia ao observador**, porque só pedia "alguém logado". Hoje a missão e
+o Banco inteiro passam pelo `recusar_observador_sas` (`auth.py`), com 403. O chat e o push
+recusam dentro da rota, depois de validar o corpo: estão no `RECUSA_DEPOIS_DO_CORPO`, e
+um teste à parte prova o 403 com um corpo válido.
+
+**Capacidades.** O lado é próprio, `observador`, e não `coordenacao` com a população SAS.
+Pelo `LADO_DO_TIPO`, o lado da coordenação abriria para ele toda capacidade
+`coordenacao.*` do SAS, Banco e "Entrar como um aluno" inclusive. São duas capacidades,
+`observador.aulas` e `observador.notas`, o par de `coordenacao.aulas` e
+`coordenacao.notas`. As quatro telas que o §15.7 da proposta listava saem dessas duas: o
+Painel, os Alunos, as Aulas e a ficha leem a frequência, e as Provas leem os simulados.
+
+**Rotas** (`routes/observador_sas.py`):
+
+| Rota | O que devolve |
+|---|---|
+| `GET /observador-sas/escolas` | As escolas dele, com quantos alunos dele em cada uma |
+| `GET /observador-sas/frequencia?escola=` | A frequência dos alunos dele naquela escola, com a turma de cada um e a presença do programa em cada aula |
+| `GET /observador-sas/simulados?escola=` | Os simulados dos alunos dele naquela escola, com a média do programa |
+| `GET /observador-sas/perfil` | Nome e e-mail |
+| `PUT /observador-sas/perfil` | Grava o nome (2 a 120 caracteres, com uma letra), audita e devolve um token novo com o nome |
+
+- **O conjunto de alunos sai do token**, pelo `observador_sas_aluno`, e nunca de parâmetro.
+  A escola só estreita dentro dele. Escola que não é dele dá 404 "Escola não encontrada.",
+  a mesma resposta da escola que não existe, para não confirmar a existência de nenhuma.
+- Aluno desativado e escola sem aluno ativo dele somem.
+- **A presença do programa** numa aula é Σ entraram ÷ Σ chamados, somando todos os alunos
+  SAS ativos. Num período, soma as aulas do período. Sai só como contagem: nenhum id nem
+  nome de fora.
+- **A média do programa** nos simulados é a mesma média das duas turmas que a coordenação
+  vê (§14), sobre todos os alunos SAS.
+- A regra é a de `app/coordenacao_sas.py`: `_montar_frequencia` e `_montar_simulados`
+  passaram a receber um conjunto de alunos, e a turma é um caso dele.
+
+**Telas.** Não há tela nova de dado: as seis da coordenação (Painel, Alunos, Aulas, Provas,
+simulado e ficha) leem um **recorte** (`telas/CoordenacaoSas/recorte.tsx`), que é uma
+turma na coordenação e uma escola no observador. O recorte traz:
+
+- o nome e os caminhos;
+- as consultas;
+- a referência, "duas turmas" ou "programa";
+- a **dimensão**, a coluna e o filtro que a lista ganha: Escola na coordenação, Turma no
+  observador;
+- as frases, como "seus alunos" contra "a turma" e "média do programa" contra "média das
+  duas turmas".
+
+O casco é `cascos/AppObservadorSas.tsx`, com endereços `/escola/<id>/<tela>`
+(`dominio/escolasSas.ts`). Ele tem:
+
+- o rail com um bloco por escola, a atual aberta e as outras levando ao Painel delas;
+- "Observador" sob a marca, no lugar de "Coordenação";
+- a topbar "<nome> · observador SAS";
+- no celular, o seletor de escola quando há duas ou mais.
+
+Endereço da coordenação (`/turma-1/...`, `/banco`, `/administracao/...`) ou de escola que
+não é dele volta ao Painel da primeira escola dele.
+
+**Carga** (`api/scripts/carregar_observadores_sas.py`, 17 testes em
+`tests/test_carga_observadores_sas.py`). Tem duas metades, como a dos alunos (§8.8),
+porque a planilha tem nome de menor e nenhum id.
+
+1. **`--reduzir`, na máquina de quem carrega.** Casa cada nome da planilha com a lista
+   reduzida dos alunos SAS de 09/12, que tem o `canvas_user_id`. Imprime um JSON **sem nome
+   de aluno**, só com escolas, `canvas_user_id` e e-mails de observador. As correções do
+   §15.2 são **regras**, e não e-mails escritos no código, porque o repositório é público:
+   - linha sem e-mail numa escola de um e-mail só herda esse e-mail;
+   - `.comm` vira `.com`;
+   - célula com dois e-mails dá dois observadores.
+
+   **`--adiar-escola NOME`** (repetível) tira os observadores de uma escola sem tirar a
+   escola dos alunos. É assim que os três pares do §15.3 ficam de fora, e o nome vem pela
+   linha de comando, nunca do código. Linha que não casa para a carga e cita o número da
+   linha, nunca o nome.
+2. **`--entrada -`, no servidor.** Ensaio por padrão, e `--aplicar` para gravar. Para sem
+   escrever nada se um `canvas_user_id` não é de aluno SAS, ou se um e-mail já é de conta
+   da coordenação. Nesse caso, o e-mail aparece mascarado. No mais:
+   - cria as escolas e grava a escola de cada aluno;
+   - cria as contas novas com a senha sorteada (§15.5);
+   - reativa quem voltou à planilha;
+   - desativa quem saiu, que perde os vínculos e cai da sessão em até um minuto;
+   - acerta os vínculos.
+
+   Rodar de novo com a mesma entrada não muda nada.
+
+```sh
+# Local (a partir de api/):
+python -m scripts.carregar_observadores_sas --reduzir "../Relação Escola X Alunos.xlsx" \
+    --lista exportacoes/lista-alunos-sas-reduzida-AAAA-MM-DD.json \
+    --adiar-escola "<escola>" --adiar-escola "<escola>" --adiar-escola "<escola>" > observadores.json
+# No servidor, pelo stdin:
+python -m scripts.carregar_observadores_sas --entrada - < observadores.json            # ensaio
+python -m scripts.carregar_observadores_sas --entrada - --aplicar < observadores.json  # grava
+```
+
+Com a planilha de 11/12 e os três pares adiados, a redução dá:
+
+- 284 linhas, 94 escolas e 88 observadores;
+- 277 vínculos: 275 alunos, mais 2 pelo segundo observador do Liessin;
+- nenhum aluno de escola não adiada sem observador;
+- 9 alunos nas escolas adiadas;
+- um observador com mais de uma escola;
+- o único `.comm` da planilha saindo como `.com`.
 
 ### 15.8 · Em aberto
 
 1. **Os três pares** do §15.3: uma pessoa ou duas, e, se for uma, qual e-mail. O usuário vai
-   perguntar à Juliana.
-2. **O `.comm`** do §15.2.
-3. **O primeiro acesso também pede a troca da senha?** A senha inicial passou pelas mãos de
-   outra pessoa (§15.5), e é comum pedir a troca na primeira entrada. Proposta, não
-   decidida.
-4. **A turma aparece para o observador?** Os alunos de uma escola estão nas duas turmas
-   (§15.2). Proposta: como coluna e filtro.
-5. **O acesso do observador vai para a auditoria?** É gente de fora olhando dado de menor.
-   Proposta: registrar a entrada, como o "Entrar como um aluno" faz ([docs/49](49-entrar-como-aluno.md)).
-6. **2027:** a escola e a ligação com o observador precisam de ano, pelo mesmo motivo do
+   perguntar à Juliana. Quando ela responder, a carga roda de novo sem o `--adiar-escola`
+   da escola resolvida, com a planilha corrigida se for o caso.
+2. **O `.comm`** do §15.2. A carga já troca por `.com`, que é o e-mail da conta do aluno no
+   Canvas, e falta a Juliana confirmar.
+3. **2027:** a escola e a ligação com o observador precisam de ano, pelo mesmo motivo do
    §14.8.
-7. **Quem mantém a planilha.** Aluno novo, observador novo ou troca de observador só
+4. **Quem mantém a planilha.** Aluno novo, observador novo ou troca de observador só
    entram rodando a carga de novo, com a planilha atualizada.
+5. **Como as senhas chegam aos 88.** A carga só gera o arquivo. Quem manda, e por qual
+   canal, não foi decidido.
+
+Fechadas em 11/12: o primeiro acesso não pede troca de senha, a turma aparece como coluna e
+filtro, e a entrada vai para a auditoria (§15.5).
+
+### 15.9 · Como foi verificado (11/12)
+
+- **API:** 26 testes em `tests/test_observador_sas.py` e 17 na carga. A suíte inteira passa,
+  e o ruff está limpo. Os testes cobrem:
+  - a entrada e a auditoria, e a recusa de senha errada e de conta desativada;
+  - o recorte por escola, e a referência sem nome de fora;
+  - o 404 igual para escola alheia e inexistente;
+  - o perfil, e a sessão antiga que cai com a troca de senha;
+  - o "esqueci minha senha";
+  - a varredura do §15.7.
+- **Front:** typecheck e lint limpos, 1.223 testes. Os novos são
+  `escolasSas.test.ts`, `recorte.test.ts` e a presença do programa em
+  `frequenciaSas.test.ts`.
+- **Banco descartável:** um Postgres e um PostgREST num compose à parte, com dados
+  inventados (24 alunos, 5 escolas, 5 observadores). A cadeia de migrations rodou do zero
+  até a 0090. O `down` da 0090 desfez tudo e devolveu o CHECK antigo, e o `up` de novo
+  aplicou. A carga de verdade rodou nele, e uma segunda vez não mudou nada.
+- **Browser** (Chrome headless, porque o MCP estava preso por outra sessão), pelo
+  observador:
+  - primeiro acesso e lembrete de foto;
+  - o rail com as duas escolas dele, sem Banco nem Administração;
+  - a presença do programa no Painel, conferida com a mesma conta feita em SQL (56%);
+  - a coluna Turma e o filtro;
+  - a ficha com "presença do programa" e "média do programa";
+  - Provas com a coluna "Programa";
+  - a troca de escola pelo rail;
+  - `/turma-1/painel`, `/banco`, "Entrar como um aluno" e escola alheia voltando ao Painel
+    dele;
+  - no celular, nenhum transbordo e o seletor de escola.
+
+  Ele só chamou `/observador-sas/*`, sem erro no console.
+- **Browser, pela coordenação:**
+  - a coluna e o filtro de Escola em Alunos e Aulas, de pílulas e, com cinco escolas, de
+    lista;
+  - a ficha e as Provas com "média da turma" e "Duas turmas", como antes;
+  - nenhuma frase do observador vazando;
+  - `/escola/...` voltando à turma.
+
+### 15.10 · Para ir ao ar
+
+Nada disso roda em produção sem autorização do usuário:
+
+1. Merge e deploy com `--migrar` (0090), e `restart postgrest`.
+2. Carga: `--reduzir` local com os três `--adiar-escola` e a lista reduzida de 09/12. No
+   servidor, ensaio e depois `--aplicar`, com `SAS_SAIDA_SENHA` apontando para fora do
+   contêiner ou com cópia do arquivo antes de o contêiner sair.
+3. Entregar as senhas (§15.8, item 5) e apagar o arquivo.
