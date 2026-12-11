@@ -35,8 +35,10 @@
 > dele, uma escola por vez, com Painel, Alunos, Aulas e Provas. O desenho foi para o main
 > pelo PR #145, e **a implementação veio no mesmo dia** (§15.7): migration **0090**, um
 > tipo de sessão novo, quatro rotas, a carga e as telas da coordenação servindo as duas
-> pontas. A coordenação ganhou a coluna e o filtro de escola. **Fora de produção:** nem a
-> 0090 nem a carga rodaram lá (§15.10).
+> pontas. A coordenação ganhou a coluna e o filtro de escola. **Em produção desde 11/12**
+> (PR #147): o deploy aplicou a 0090, e a carga gravou 94 escolas, a escola dos 284 alunos
+> e 88 contas de observador (§15.10). As senhas ainda não foram entregues, e nenhum
+> observador entrou.
 
 ## 1 · Decisões
 
@@ -1560,8 +1562,8 @@ Como ficou:
 
 Os alunos SAS vêm de escolas parceiras, e cada escola tem uma pessoa que acompanha os
 alunos que pôs no programa: o **observador**. É o terceiro perfil do SAS, ao lado do aluno
-e da coordenação, e o Ari de Sá não tem. **Implementado em 11/12, fora de produção**: o
-código está no §15.7, o que foi verificado no §15.9 e o que falta para ir ao ar no §15.10.
+e da coordenação, e o Ari de Sá não tem. **Em produção desde 11/12**, com a carga gravada:
+o código está no §15.7, o que foi verificado no §15.9 e como foi ao ar no §15.10.
 
 ### 15.1 · O pedido
 
@@ -1839,8 +1841,11 @@ Com a planilha de 11/12 e os três pares adiados, a redução dá:
    §14.8.
 4. **Quem mantém a planilha.** Aluno novo, observador novo ou troca de observador só
    entram rodando a carga de novo, com a planilha atualizada.
-5. **Como as senhas chegam aos 88.** A carga só gera o arquivo. Quem manda, e por qual
-   canal, não foi decidido.
+5. **Como as senhas chegam aos 88.** A carga gerou o arquivo, que está com o usuário, fora
+   do repositório (§15.10). Quem manda, e por qual canal, não foi decidido, e ninguém
+   recebeu ainda.
+6. **A entrada do observador não foi exercitada em produção** (§15.10). A primeira entrada
+   de verdade é a prova, e o nome preenchido aparece na conta.
 
 Fechadas em 11/12: o primeiro acesso não pede troca de senha, a turma aparece como coluna e
 filtro, e a entrada vai para a auditoria (§15.5).
@@ -1883,12 +1888,44 @@ filtro, e a entrada vai para a auditoria (§15.5).
   - nenhuma frase do observador vazando;
   - `/escola/...` voltando à turma.
 
-### 15.10 · Para ir ao ar
+### 15.10 · Em produção (11/12)
 
-Nada disso roda em produção sem autorização do usuário:
+As duas etapas foram autorizadas pelo usuário separadamente, o deploy primeiro e a carga
+depois.
 
-1. Merge e deploy com `--migrar` (0090), e `restart postgrest`.
-2. Carga: `--reduzir` local com os três `--adiar-escola` e a lista reduzida de 09/12. No
-   servidor, ensaio e depois `--aplicar`, com `SAS_SAIDA_SENHA` apontando para fora do
-   contêiner ou com cópia do arquivo antes de o contêiner sair.
-3. Entregar as senhas (§15.8, item 5) e apagar o arquivo.
+**Deploy.** O PR #147 (merge `917424c`) subiu com `deploy.sh --migrar` a partir de um clone
+limpo nesse commit. O ensaio do rsync mostrou exatamente os arquivos do PR (17 novos e 36
+alterados) e nada apagado no servidor. O deploy aplicou só a 0090, reiniciou o PostgREST, e
+o teste de saúde passou antes e depois. O teste de saúde é genérico, então a prova da
+funcionalidade foi feita à parte:
+
+- `/api/observador-sas/escolas` e `/perfil` sem token passaram de 404 a 401;
+- o PostgREST enxerga as três tabelas novas e `aluno.escola_sas_id`;
+- o pedaço `AppObservadorSas` está no bundle publicado.
+
+**Carga.**
+
+1. A redução local, com os três `--adiar-escola` e a lista reduzida de 09/12, deu 94
+   escolas, 88 observadores e 277 vínculos. O JSON não tem nenhum nome de aluno.
+2. O ensaio no servidor não achou e-mail de coordenação nem aluno fora do SAS.
+3. A gravação usou `--aplicar` com `SAS_SAIDA_SENHA` numa pasta temporária **do contêiner
+   da API que já estava rodando** (`docker compose exec`). Com `docker compose run --rm`,
+   o arquivo de senhas sumiria junto com o contêiner.
+4. O arquivo foi copiado para a máquina do usuário, fora do repositório e com permissão
+   600, sem passar por log. Depois, foi apagado do contêiner.
+
+Depois da carga, o banco tem:
+
+- 94 escolas;
+- os 284 alunos SAS ativos com escola;
+- 88 observadores ativos, nenhum com nome, porque ninguém entrou ainda;
+- 277 vínculos.
+
+Um segundo ensaio com a mesma entrada não muda nada.
+
+**Não exercitado:** a entrada de um observador em produção. Entrar com uma conta de verdade
+gravaria na auditoria uma entrada que não foi da pessoa, e marcaria o último login dela.
+
+**Para rodar de novo** (a resposta da Juliana, um aluno novo ou um observador novo), a
+sequência é a mesma. Observador que já existe mantém a senha, e só as contas novas saem no
+arquivo.

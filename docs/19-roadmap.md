@@ -965,9 +965,11 @@ reescrever o histórico de um repositório já empurrado é decisão do dono.
 > Claude Design; os desvios estão em 47 §14.5. Fica aberto 2027 (o banco não tem
 > ano, 47 §14.8).
 
-### 🔨 Observador SAS · o ponto focal da escola parceira *(11/12, implementado, fora de produção)* — [47 §15](47-alunos-sas.md)
+### ✅ Observador SAS · o ponto focal da escola parceira *(11/12, em produção)* — [47 §15](47-alunos-sas.md)
 
-> **Código pronto, fora de produção.** Um terceiro perfil do SAS: a pessoa de cada escola
+> **PR #147, em produção desde 11/12** (0090 aplicada), **com a carga gravada no mesmo
+> dia**: 94 escolas, a escola dos 284 alunos, 88 contas de observador e 277 vínculos (47
+> §15.10). **As senhas ainda não foram entregues, e nenhum observador entrou.** Um terceiro perfil do SAS: a pessoa de cada escola
 > parceira que acompanha os alunos que a escola pôs no programa. Escolas e observadores vêm
 > da planilha "Relação Escola X Alunos" (94 escolas, 88 contas na primeira carga, os 284
 > alunos casam pelo nome). O observador vê **só os alunos das linhas dele**, uma escola por
@@ -988,15 +990,15 @@ reescrever o histórico de um repositório já empurrado é decisão do dono.
 > Um teste varre **todas as rotas** com o token do observador. Ele achou `/missao/hoje`
 > aberta para o observador, e ela foi fechada (47 §15.7).
 >
-> **Para ir ao ar**, com autorização: deploy com `--migrar` e a carga (47 §15.10).
->
 > Aberto (47 §15.8):
 >
 > - três pares de e-mails que podem ser a mesma pessoa, com a Juliana: essas três escolas
 >   entram sem observador;
 > - o `.comm`;
 > - o canal das senhas;
+> - a primeira entrada de um observador, que é a prova de produção;
 > - o ano, para 2027.
+
 ---
 
 ## 3.9 · A área do aluno · front escrito, backend pendente *(30/08)*
