@@ -355,16 +355,16 @@ async def remover_questao_da_lista(
 
 
 @router.get("/estudo", response_model=list[EstudoQuestao])
-async def listar_estudo(user: dict = Depends(exigir_capacidade("aluno.estudar"))) -> list[EstudoQuestao]:
+async def listar_estudo(user: dict = Depends(exigir_capacidade("aluno.banco"))) -> list[EstudoQuestao]:
     """O que este aluno marcou ou anotou. Questão sem linha = não tocada."""
     return listas.listar_estudo(get_supabase(), user["aluno_id"])
 
 
 @router.get("/progresso", response_model=ProgressoDoAluno)
-async def obter_progresso(user: dict = Depends(exigir_capacidade("aluno.estudar"))) -> ProgressoDoAluno:
+async def obter_progresso(user: dict = Depends(exigir_capacidade("aluno.banco"))) -> ProgressoDoAluno:
     """Quanto do acervo este aluno marcou como feito, em três recortes.
 
-    A capacidade `aluno.estudar` e não `get_current_user`: é dado pessoal de
+    A capacidade `aluno.banco` e não `get_current_user`: é dado pessoal de
     menor de idade, e o `aluno_id` sai do token — nunca da URL nem do corpo. Não há
     parâmetro de aluno nesta rota de propósito; se um dia houver uma visão da
     coordenação, ela é outra rota, com outra autorização.
@@ -379,7 +379,7 @@ async def obter_progresso(user: dict = Depends(exigir_capacidade("aluno.estudar"
 async def atualizar_estudo(
     body: AtualizarEstudo,
     questao_id: str = Path(...),
-    user: dict = Depends(exigir_capacidade("aluno.estudar")),
+    user: dict = Depends(exigir_capacidade("aluno.banco")),
 ) -> EstudoQuestao:
     """Marca resolvida, anota e/ou grava a resposta do treino.
 

@@ -42,6 +42,7 @@ from app.capacidades import exigir_capacidade
 from tests.fake_postgrest import FakeCliente
 
 ESTUDAR = exigir_capacidade("aluno.estudar")
+BANCO = exigir_capacidade("aluno.banco")
 AULAS = exigir_capacidade("aluno.aulas")
 NOTAS = exigir_capacidade("aluno.notas")
 
@@ -201,10 +202,11 @@ def test_guard_da_aba_estudar_exige_o_aluno_id():
     _recusa(ESTUDAR, {"tipo": "aluno_sas", "sub": "x"})
 
 
-def test_rotas_da_aba_estudar_aceitam_o_aluno_sas():
-    """Banco (estudo, progresso) e horário de estudos: as rotas que a aba Estudar
-    chama (docs/47 §5.1). Se alguém trocar o guard de volta, o aluno SAS perde a
-    aba sem erro na tela do Ari de Sá — este teste é quem avisa."""
+def test_rotas_da_aba_estudar_aceitam_o_aluno_sas_e_as_do_banco_nao():
+    """O horário de estudos é da aba Estudar, que o SAS tem (docs/47 §5.1): se
+    alguém trocar o guard de volta, o aluno SAS perde a aba sem erro na tela do
+    Ari de Sá — este teste é quem avisa. O banco do aluno (estudo, progresso) é
+    `aluno.banco`, só do Ari de Sá desde 11/12."""
     from app.main import create_app
 
     app = create_app()
@@ -222,9 +224,13 @@ def test_rotas_da_aba_estudar_aceitam_o_aluno_sas():
             pilha.extend(dep.dependencies)
         guardas.setdefault(caminho, set()).update(chamadas)
 
-    for caminho in ("/banco/estudo", "/banco/progresso", "/banco/estudo/{questao_id}", "/me/horario-estudos"):
-        assert ESTUDAR in guardas[caminho], caminho
-        assert get_current_aluno not in guardas[caminho], caminho
+    assert ESTUDAR in guardas["/me/horario-estudos"]
+    assert get_current_aluno not in guardas["/me/horario-estudos"]
+    for caminho in ("/banco/estudo", "/banco/progresso", "/banco/estudo/{questao_id}"):
+        assert BANCO in guardas[caminho], caminho
+        assert ESTUDAR not in guardas[caminho], caminho
+    _recusa(BANCO, ALUNO_SAS)
+    assert _chamar(BANCO, ALUNO_ARI) is ALUNO_ARI
 
     # A aba Aulas é só do SAS (docs/47 §12), e pelo guard da capacidade dela.
     assert AULAS in guardas["/me/aulas"]

@@ -3,10 +3,12 @@ import type { CSSProperties, KeyboardEvent } from 'react';
 
 import {
   DIAS_DA_SEMANA,
+  MESES,
   TIPO_CURTO,
   TIPO_POR_EXTENSO,
   aulasPorDia,
   chaveDoDia,
+  chaveDoMes,
   corDaMateria,
   dataLonga,
   diaDaEscola,
@@ -19,6 +21,7 @@ import {
   nomeDaAula,
   notaDaSituacao,
   partesDaChave,
+  percentual,
   rotuloFalado,
   tituloDoMes,
 } from '../../dominio/aulasAoVivo';
@@ -43,6 +46,9 @@ import { Icone } from './pecas/Icone';
 //   falta é sempre neutra: vazada, sem cor de alerta e sem frase de cobrança.
 // - **O tira-dúvidas aparece, mas não conta.** A conta vem pronta do servidor
 //   (`app/aulas_ao_vivo.py`).
+// - **A faixa é do mês do calendário, em percentual** (pedido do usuário em
+//   11/12). Trocar de mês troca a faixa junto; o servidor manda a conta de cada
+//   mês, e daqui sai só o percentual.
 // - **Não há "próxima aula".** O Canvas cria a sala quando a aula começa, então
 //   não existe cronograma para mostrar (docs/47 §11.1). A camada de futuro do
 //   desenho fica de fora, e a tela diz que mostra o que já aconteceu.
@@ -150,7 +156,12 @@ export function Aulas() {
         </ul>
       </header>
 
-      <FaixaDaPresenca estado={estado} presenca={consulta.data?.presenca} />
+      <FaixaDaPresenca
+        estado={estado}
+        presenca={consulta.data?.presencaPorMes[chaveDoMes(ano, mes)]}
+        nomeDoMes={MESES[mes]}
+        semAulaNenhuma={(aulas?.length ?? 0) === 0}
+      />
 
       <section className="alu-aulas__calendario" aria-label="Calendário">
         <div className="alu-aulas__cal-topo">
@@ -256,8 +267,22 @@ export function Aulas() {
  * "Sua presença": faixa larga no desktop, cartão que abre no celular. O mesmo
  * DOM nos dois — o resumo do desktop e o botão do celular são irmãos, e o CSS
  * mostra um. A lista por matéria fica sempre visível no desktop.
+ *
+ * É a presença do MÊS aberto no calendário, e em percentual: o "44 de 161" do
+ * ano inteiro não dizia ao aluno como ele foi no mês que está olhando.
  */
-function FaixaDaPresenca({ estado, presenca }: { estado: Estado; presenca?: PresencaDoAluno }) {
+function FaixaDaPresenca({
+  estado,
+  presenca,
+  nomeDoMes,
+  semAulaNenhuma,
+}: {
+  estado: Estado;
+  /** A conta do mês; ausente quando o mês não teve aula. */
+  presenca?: PresencaDoAluno;
+  nomeDoMes: string;
+  semAulaNenhuma: boolean;
+}) {
   const [aberta, setAberta] = useState(false);
   const idDetalhe = useId();
 
@@ -270,39 +295,57 @@ function FaixaDaPresenca({ estado, presenca }: { estado: Estado; presenca?: Pres
     );
   }
 
+  const olhoDoMes = `Sua presença em ${nomeDoMes}`;
+
   if (estado === 'erro' || !presenca || presenca.total === 0) {
+    // O mês vai no olho, e não no título: "Sem aulas em dezembro" quebrava em
+    // duas linhas na coluna de 236px do desktop.
+    let olho = 'Sua presença';
+    let titulo: string;
+    let texto: string;
+    if (estado === 'erro') {
+      titulo = 'Indisponível agora';
+      texto = 'Sua presença aparece aqui quando o calendário carregar.';
+    } else if (semAulaNenhuma) {
+      titulo = 'Ainda sem aulas';
+      texto = 'A conta começa na sua primeira aula: aulas em que você entrou, sobre as aulas para as quais foi chamado.';
+    } else {
+      olho = olhoDoMes;
+      titulo = 'Sem aulas';
+      texto = presenca?.tiraDuvidas.total
+        ? 'Neste mês só houve tira-dúvidas, que ficam fora da conta.'
+        : 'A presença do mês aparece aqui quando o mês tiver aula.';
+    }
     return (
-      <section className="alu-aulas__presenca alu-aulas__presenca--vazia" aria-label="Sua presença">
+      <section className="alu-aulas__presenca alu-aulas__presenca--vazia" aria-label={olho}>
         <div className="alu-aulas__presenca-vazia-titulo">
-          <span className="alu-olho">Sua presença</span>
-          <span className="alu-aulas__presenca-titulo">{estado === 'erro' ? 'Indisponível agora' : 'Ainda sem aulas'}</span>
+          <span className="alu-olho">{olho}</span>
+          <span className="alu-aulas__presenca-titulo">{titulo}</span>
         </div>
-        <p className="alu-vazio">
-          {estado === 'erro'
-            ? 'Sua presença aparece aqui quando o calendário carregar.'
-            : 'A conta começa na sua primeira aula: aulas em que você entrou, sobre as aulas para as quais foi chamado.'}
-        </p>
+        <p className="alu-vazio">{texto}</p>
       </section>
     );
   }
 
   const { entrou, total, porMateria, tiraDuvidas } = presenca;
+  const olho = olhoDoMes;
+  const geral = percentual(entrou, total);
+  const doTiraDuvidas = percentual(tiraDuvidas.entrou, tiraDuvidas.total);
 
   return (
-    <section className="alu-aulas__presenca" aria-label="Sua presença">
+    <section className="alu-aulas__presenca" aria-label={olho}>
       <div className="alu-aulas__presenca-resumo">
-        <span className="alu-olho">Sua presença</span>
+        <span className="alu-olho">{olho}</span>
         <span className="alu-aulas__presenca-numero">
-          <span className="alu-magnitude">{entrou}</span>
-          <span className="alu-aulas__presenca-de">de {total}</span>
+          <span className="alu-magnitude">{geral}%</span>
         </span>
-        <span className="alu-aulas__presenca-nota">aulas</span>
+        <span className="alu-aulas__presenca-nota">das aulas</span>
         <span className="alu-aulas__presenca-nota alu-aulas__presenca-nota--menor">
           Tira-dúvidas ficam fora da conta
         </span>
         {tiraDuvidas.total > 0 && (
           <span className="alu-aulas__presenca-nota alu-aulas__presenca-nota--menor">
-            Tira-dúvidas: você entrou em {tiraDuvidas.entrou} de {tiraDuvidas.total}
+            Tira-dúvidas: {doTiraDuvidas}% de presença
           </span>
         )}
       </div>
@@ -315,10 +358,8 @@ function FaixaDaPresenca({ estado, presenca }: { estado: Estado; presenca?: Pres
         onClick={() => setAberta((a) => !a)}
       >
         <span className="alu-aulas__presenca-botao-texto">
-          <span className="alu-olho">Sua presença</span>
-          <span className="alu-aulas__presenca-linha">
-            {entrou} de {total} aulas
-          </span>
+          <span className="alu-olho">{olho}</span>
+          <span className="alu-aulas__presenca-linha">{geral}% das aulas</span>
         </span>
         <span className={`alu-aulas__chevron${aberta ? ' is-aberto' : ''}`} aria-hidden="true">
           <Icone nome="chevron_baixo" tamanho={18} />
@@ -327,25 +368,23 @@ function FaixaDaPresenca({ estado, presenca }: { estado: Estado; presenca?: Pres
 
       <div id={idDetalhe} className={`alu-aulas__presenca-detalhe${aberta ? ' is-aberta' : ''}`}>
         <p className="alu-aulas__presenca-explica">
-          Aulas em que você entrou, sobre as aulas para as quais foi chamado. Tira-dúvidas ficam fora da conta.
+          Aulas do mês em que você entrou, sobre as aulas para as quais foi chamado. Tira-dúvidas ficam fora da conta.
         </p>
         <ul className="alu-aulas__materias">
           {porMateria.map((m) => {
             const nome = m.materia ?? 'Outras';
-            const parte = m.total ? Math.round((m.entrou / m.total) * 100) : 0;
+            const parte = percentual(m.entrou, m.total);
             return (
               <li key={nome} className="alu-aulas__materia" data-materia={corDaMateria(m.materia)}>
                 <span className="alu-aulas__materia-nome">
                   <span className="alu-aulas__ponto" aria-hidden="true" />
                   {nome}
                 </span>
-                <span className="alu-aulas__materia-conta">
-                  {m.entrou} de {m.total}
-                </span>
+                <span className="alu-aulas__materia-conta">{parte}%</span>
                 <span
                   className="alu-aulas__barra"
                   role="img"
-                  aria-label={`${nome}: você entrou em ${m.entrou} de ${m.total} aulas`}
+                  aria-label={`${nome}: você entrou em ${parte}% das aulas de ${nomeDoMes}`}
                   style={{ '--parte': `${parte}%` } as CSSProperties}
                 >
                   <span />
@@ -356,7 +395,7 @@ function FaixaDaPresenca({ estado, presenca }: { estado: Estado; presenca?: Pres
         </ul>
         {tiraDuvidas.total > 0 && (
           <p className="alu-aulas__presenca-td">
-            Tira-dúvidas: você entrou em {tiraDuvidas.entrou} de {tiraDuvidas.total}.
+            Tira-dúvidas: {doTiraDuvidas}% de presença.
           </p>
         )}
       </div>

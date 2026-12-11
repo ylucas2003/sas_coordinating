@@ -7,9 +7,9 @@
 // como no backend (`app/banco/missao.py::FUSO_DA_ESCOLA`). Um aluno com o
 // aparelho em outro fuso veria a aula das 21h30 de terça na quarta.
 //
-// A conta da presença NÃO mora aqui: vem pronta do servidor
-// (`app/aulas_ao_vivo.py::resumir_presenca`), pelo mesmo motivo que a régua de
-// corte não mora no front (web/CLAUDE.md).
+// A conta da presença NÃO mora aqui: vem pronta do servidor, já por mês
+// (`app/aulas_ao_vivo.py::presenca_por_mes`), pelo mesmo motivo que a régua de
+// corte não mora no front (web/CLAUDE.md). Daqui sai só o percentual.
 
 import type { AulaAoVivo, TipoDeAula } from '../tipos/aulasAoVivo';
 
@@ -88,6 +88,11 @@ function diasNoMes(ano: number, mes: number): number {
   return new Date(Date.UTC(ano, mes + 1, 0)).getUTCDate();
 }
 
+/** A chave do mês ('2026-11') — a mesma da conta por mês do servidor. */
+export function chaveDoMes(ano: number, mes: number): string {
+  return chaveDoDia(ano, mes, 1).slice(0, 7);
+}
+
 export function mesmoMes(chave: string, ano: number, mes: number): boolean {
   const p = partesDaChave(chave);
   return p.ano === ano && p.mes === mes;
@@ -128,6 +133,22 @@ export function diaPelaTecla(chave: string, tecla: string): string | null {
     return chaveDoDia(alvoNormalizado.getUTCFullYear(), alvoNormalizado.getUTCMonth(), Math.min(dia, ultimo));
   }
   return null;
+}
+
+// ─── Presença ────────────────────────────────────────────────────────────
+
+/**
+ * "Entrou" sobre "total", em percentual inteiro (pedido do usuário em 11/12: a
+ * faixa é percentual, não absoluta). O arredondamento não pode dizer o
+ * contrário do fato: 199 de 200 seria "100%" para quem faltou, e 1 de 300 seria
+ * "0%" para quem entrou — nesses dois casos o número para em 99 e em 1.
+ */
+export function percentual(entrou: number, total: number): number {
+  if (total <= 0) return 0;
+  const arredondado = Math.round((entrou / total) * 100);
+  if (arredondado === 100 && entrou < total) return 99;
+  if (arredondado === 0 && entrou > 0) return 1;
+  return arredondado;
 }
 
 // ─── Textos ──────────────────────────────────────────────────────────────

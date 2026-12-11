@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { fonteVisivel, useMeusErros, useProgressoBanco } from '../../dados/aluno';
 import { primeiraMaiuscula, proximoBloco, quandoDoProximo } from '../../dominio/horarioEstudos';
 import { useAgora, useHorarioDeEstudos } from '../../hooks/horarioEstudos';
+import * as sessao from '../../servicos/sessao';
 import { Icone } from './pecas/Icone';
 import { TarjaFonte } from './pecas/TarjaFonte';
 import { fmtInteiro } from './pecas/formato';
@@ -33,9 +34,15 @@ import { fmtInteiro } from './pecas/formato';
 //
 // A missão do dia NÃO está aqui: ela é o herói da aba Hoje (docs/24 §7.1), e
 // repeti-la aqui daria dois lugares para começar a mesma coisa.
+//
+// ⚠️ O aluno SAS vê só ESTATÍSTICAS e HORÁRIO (pedido do usuário em 11/12,
+// docs/47 §5.1): Banco e Meu progresso são `aluno.banco`, só do Ari de Sá. Com
+// dois cartões a grade 2×2 vira uma linha só, sem buraco.
 
 export function Estudar() {
-  const progresso = useProgressoBanco();
+  const temBanco = sessao.tem('aluno.banco');
+  // Sem o banco, nem pergunta: a rota do progresso recusa o SAS com 403.
+  const progresso = useProgressoBanco({ habilitada: temBanco });
   const erros = useMeusErros();
 
   const horario = useHorarioDeEstudos();
@@ -52,20 +59,22 @@ export function Estudar() {
       <h1 className="alu-titulo-tela">Estudar</h1>
 
       <div className="alu-campos">
-        <Link className="alu-campo-cartao" to="/estudar/banco">
-          <span className="alu-campo-cartao__texto">
-            <span className="alu-olho">Material</span>
-            <span className="alu-campo-cartao__titulo">Banco de questões</span>
-            <span className="alu-campo-cartao__sub">
-              {/* ⚠️ Sem número inventado enquanto a contagem não chega. "2.693"
-                  fixo no código envelheceria calado na próxima importação. */}
-              {total == null
-                ? 'Provas do ITA e do IME, por assunto'
-                : `${fmtInteiro(total)} questões de prova do ITA e do IME`}
+        {temBanco && (
+          <Link className="alu-campo-cartao" to="/estudar/banco">
+            <span className="alu-campo-cartao__texto">
+              <span className="alu-olho">Material</span>
+              <span className="alu-campo-cartao__titulo">Banco de questões</span>
+              <span className="alu-campo-cartao__sub">
+                {/* ⚠️ Sem número inventado enquanto a contagem não chega. "2.693"
+                    fixo no código envelheceria calado na próxima importação. */}
+                {total == null
+                  ? 'Provas do ITA e do IME, por assunto'
+                  : `${fmtInteiro(total)} questões de prova do ITA e do IME`}
+              </span>
             </span>
-          </span>
-          <IconeBanco />
-        </Link>
+            <IconeBanco />
+          </Link>
+        )}
 
         <Link className="alu-campo-cartao" to="/estudar/estatisticas">
           <span className="alu-campo-cartao__texto">
@@ -78,24 +87,26 @@ export function Estudar() {
           <IconeEstatisticas />
         </Link>
 
-        <Link className="alu-campo-cartao" to="/estudar/progresso">
-          <span className="alu-campo-cartao__texto">
-            <span className="alu-olho">Você</span>
-            <span className="alu-campo-cartao__titulo">Meu progresso</span>
-            <span className="alu-campo-cartao__sub">
-              {/* Três estados, e nenhum deles chuta: sem resposta ainda, sem
-                  marcação nenhuma, ou o par (feitas, total). */}
-              {progresso.isError
-                ? 'Não deu para contar agora'
-                : total == null || feitas == null
-                  ? 'O que você já resolveu do banco'
-                  : feitas === 0
-                    ? 'Comece a marcar o que você já resolveu'
-                    : `${fmtInteiro(feitas)} de ${fmtInteiro(total)} questões marcadas`}
+        {temBanco && (
+          <Link className="alu-campo-cartao" to="/estudar/progresso">
+            <span className="alu-campo-cartao__texto">
+              <span className="alu-olho">Você</span>
+              <span className="alu-campo-cartao__titulo">Meu progresso</span>
+              <span className="alu-campo-cartao__sub">
+                {/* Três estados, e nenhum deles chuta: sem resposta ainda, sem
+                    marcação nenhuma, ou o par (feitas, total). */}
+                {progresso.isError
+                  ? 'Não deu para contar agora'
+                  : total == null || feitas == null
+                    ? 'O que você já resolveu do banco'
+                    : feitas === 0
+                      ? 'Comece a marcar o que você já resolveu'
+                      : `${fmtInteiro(feitas)} de ${fmtInteiro(total)} questões marcadas`}
+              </span>
             </span>
-          </span>
-          <IconeProgresso />
-        </Link>
+            <IconeProgresso />
+          </Link>
+        )}
 
         <Link className="alu-campo-cartao" to="/estudar/horario">
           <span className="alu-campo-cartao__texto">

@@ -41,5 +41,8 @@ export interface PresencaDoAluno {
 export interface MinhasAulas {
   /** Em ordem de início. */
   aulas: AulaAoVivo[];
+  /** O período inteiro. A faixa não usa mais: ela mostra o mês do calendário. */
   presenca: PresencaDoAluno;
+  /** A mesma conta, por mês da escola ('2026-11'). Mês sem aula não tem chave. */
+  presencaPorMes: Record<string, PresencaDoAluno>;
 }

@@ -58,8 +58,16 @@ LADO_DO_TIPO: dict[str, str] = {
 #: `aluno.*` nunca vale para sessão de coordenação, e vice-versa.
 CAPACIDADES: dict[str, frozenset[str]] = {
     # ── Área do aluno (docs/47 §5) ───────────────────────────────────────
-    # A aba Estudar: banco de questões, progresso, listas e horário de estudos.
+    # A aba Estudar: estatísticas e horário de estudos — o que as duas
+    # populações têm nela.
     "aluno.estudar": _AMBAS,
+    # O banco de questões do lado do aluno: os cartões Banco e Meu progresso da
+    # aba Estudar, as listas, o treino e a questão em tela cheia, e o "Ver as
+    # questões" das Estatísticas. Só o Ari de Sá desde 11/12, a pedido do
+    # usuário (docs/47 §5.1). As rotas de questão e de lista (`/banco/questoes`,
+    # `/banco/listas`) ficam no `get_current_user`, porque a coordenação também
+    # as usa; o que fecha aqui é o dado pessoal (`/banco/estudo`, `/banco/progresso`).
+    "aluno.banco": _SO_ARI_DE_SA,
     "aluno.hoje": _SO_ARI_DE_SA,
     "aluno.provas": _SO_ARI_DE_SA,
     "aluno.jornada": _SO_ARI_DE_SA,

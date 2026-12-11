@@ -5,6 +5,8 @@ O que se tranca aqui é o que erraria calado na tela:
 * a aula de OUTRO aluno (o laboratório individual, com o nome dele no título)
   aparecer para quem não foi chamado;
 * o tira-dúvidas entrar na conta da presença, que o desenho de 08/12 tirou;
+* a conta do mês misturar meses, ou pôr a aula da noite do dia 30 no mês
+  seguinte por ler o UTC do banco;
 * a gravação não casar quando o professor gravou na sala que a carga juntou à
   principal;
 * o vídeo que ainda não está no canal virar link.
@@ -18,7 +20,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from app.aulas_ao_vivo import aulas_do_aluno, resumir_presenca
+from app.aulas_ao_vivo import aulas_do_aluno, mes_da_escola, resumir_presenca
 from tests.fake_postgrest import FakeCliente
 
 
@@ -84,6 +86,7 @@ def test_aluno_sem_presenca_nenhuma_recebe_lista_vazia_e_conta_zerada():
 
     assert minhas["aulas"] == []
     assert minhas["presenca"] == {"entrou": 0, "total": 0, "porMateria": [], "tiraDuvidas": {"entrou": 0, "total": 0}}
+    assert minhas["presencaPorMes"] == {}
 
 
 def test_tira_duvidas_aparece_mas_fica_fora_da_conta():
@@ -170,6 +173,44 @@ def test_aula_em_andamento_nao_entra_na_conta_ate_terminar():
     assert resumir_presenca(aulas)["total"] == 1
 
 
+def test_conta_por_mes_nao_mistura_os_meses():
+    """A faixa da tela mostra o mês aberto no calendário (pedido de 11/12)."""
+    banco = _banco(
+        [
+            _aula("o1", "1", inicio="2026-10-20T20:30:00+00:00"),
+            _aula("n1", "2", inicio="2026-11-09T20:30:00+00:00"),
+            _aula("n2", "3", materia="Física", inicio="2026-11-10T20:30:00+00:00"),
+            _aula("ntd", "4", tipo="tira_duvidas", inicio="2026-11-11T20:30:00+00:00"),
+        ],
+        [
+            _presenca("o1", "eu", False),
+            _presenca("n1", "eu", True),
+            _presenca("n2", "eu", False),
+            _presenca("ntd", "eu", True),
+        ],
+    )
+
+    por_mes = aulas_do_aluno(banco, "eu")["presencaPorMes"]
+
+    assert list(por_mes) == ["2026-10", "2026-11"]
+    assert por_mes["2026-10"]["entrou"] == 0
+    assert por_mes["2026-10"]["total"] == 1
+    assert por_mes["2026-11"]["entrou"] == 1
+    assert por_mes["2026-11"]["total"] == 2
+    assert por_mes["2026-11"]["porMateria"] == [
+        {"materia": "Matemática", "entrou": 1, "total": 1},
+        {"materia": "Física", "entrou": 0, "total": 1},
+    ]
+    assert por_mes["2026-11"]["tiraDuvidas"] == {"entrou": 1, "total": 1}
+
+
+def test_mes_e_o_da_escola_e_nao_o_utc_do_banco():
+    """21h30 de 30/11 em Fortaleza é 00h30 de 1º/12 em UTC: o calendário põe a
+    aula no dia 30, e a conta tem de pôr no mesmo mês."""
+    assert mes_da_escola("2026-12-01T00:30:00+00:00") == "2026-11"
+    assert mes_da_escola("2026-12-01T03:00:00+00:00") == "2026-12"
+
+
 def test_rota_pela_camada_http(monkeypatch):
     """A rota devolve o que o domínio monta, com o `aluno_id` do token."""
     from app.routes import aulas_ao_vivo as rota
@@ -181,3 +222,4 @@ def test_rota_pela_camada_http(monkeypatch):
 
     assert [a.id for a in resposta.aulas] == ["a1"]
     assert resposta.presenca.entrou == 1
+    assert resposta.presencaPorMes["2026-11"].entrou == 1

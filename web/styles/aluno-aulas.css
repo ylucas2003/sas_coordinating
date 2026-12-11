@@ -779,13 +779,6 @@
     line-height: 40px;
   }
 
-  .alu-aulas__presenca-de {
-    font-size: 18px;
-    font-weight: 700;
-    color: var(--alu-texto-2);
-    font-variant-numeric: tabular-nums;
-  }
-
   .alu-aulas__presenca-nota {
     font-size: 13px;
     color: var(--alu-texto-2);

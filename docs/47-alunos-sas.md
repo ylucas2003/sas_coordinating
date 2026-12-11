@@ -43,7 +43,8 @@
 | A estrutura é parecida com a do Ari de Sá: há alunos e há coordenadores desses alunos | Pedido explícito | Usuário, 01/12 |
 | **A identidade visual é a mesma.** O aluno SAS usa a mesma identidade visual do aluno Ari de Sá, e o coordenador SAS a mesma da coordenação | Pedido explícito | Usuário, 01/12 |
 | **Nada que for mock aparece para o aluno SAS.** O exemplo dado é o XP (§4) | Pedido explícito | Usuário, 01/12 |
-| **A aba Estudar é igual**, com os mesmos quatro cards e a mesma estrutura (§5.1) | Pedido explícito | Usuário, 01/12 |
+| ~~**A aba Estudar é igual**, com os mesmos quatro cards e a mesma estrutura~~ (§5.1). Valeu até 11/12 (linha abaixo) | Pedido explícito | Usuário, 01/12 |
+| **A aba Estudar do aluno SAS tem só Estatísticas e Horário de estudos.** Banco de questões e Meu progresso saem, e com eles as listas, o treino, a questão em tela cheia e o "Ver as questões" das Estatísticas (§5.1) | Pedido explícito | Usuário, 11/12 |
 | **O aluno SAS não tem acesso ao Tio Léo**, o agente de IA (§5.2) | Pedido explícito | Usuário, 01/12 |
 | **Hoje, Provas e Jornada não têm nada para o aluno SAS, por enquanto** (§5.3) | Pedido explícito | Usuário, 01/12 |
 | **O coordenador SAS tem a mesma divisão em blocos do coordenador Ari de Sá, com dois blocos: Turma 1 e Turma 2** (§5.4) | Pedido explícito | Usuário, 01/12 |
@@ -64,6 +65,8 @@
 | O desenho é o do projeto "Aulas SAS" no Claude Design, que o usuário montou e mandou implementar; os desvios estão no §12.4 | Pedido explícito | Usuário, 08/12 |
 | **O tira-dúvidas aparece no calendário e fica fora da conta da presença** (§12.2) | Veio do desenho | Usuário, 08/12 |
 | A aba mostra **só aulas que já aconteceram**: o Canvas não tem aula futura (§12.4) | Não há fonte | Claude, 08/12 |
+| **"Sua presença" é a do mês aberto no calendário, em percentual**, e não o "X de Y" do período inteiro (§12.2) | Pedido explícito | Usuário, 11/12 |
+| A frequência da coordenação SAS (§14) continua sendo a do período inteiro: o pedido de 11/12 foi sobre a faixa do aluno | Não foi pedido | Claude, 11/12 |
 | **A visão do coordenador SAS serve 2026 e 2027** (§14.1, §14.8) | Pedido explícito | Usuário, 09/12 |
 | **Faixas de frequência 0–50, 50–70 e 70–100, e o mínimo é 50%** (§14.1) | Pedido explícito | Usuário, 09/12 |
 | ~~A recomendação (Intervir, Acompanhar, Desafiar) é por aluno e sai só da frequência nas aulas: as três faixas são as três recomendações~~. Desfeita em 10/12 (linha abaixo) | Pedido explícito | Usuário, 09/12 |
@@ -203,9 +206,25 @@ No `main` de 01/12 são 11 fontes, 10 `mock` e 1 `sem-rota`:
 
 ## 5 · Tela por tela
 
-### 5.1 · Aluno: a Estudar é igual
+### 5.1 · Aluno: a Estudar, com dois cards
 
-São os mesmos quatro cards, na mesma ordem e com o mesmo desenho
+**Desde 11/12 o aluno SAS vê só Estatísticas e Horário de estudos.** Banco de questões e
+Meu progresso saíram a pedido do usuário. Eles são a capacidade `aluno.banco`, só do Ari de
+Sá (§9.1), e com eles saem tudo o que é o banco do lado do aluno:
+
+- as rotas `/estudar/banco`, `/estudar/progresso` e `/estudar/listas`, a questão em tela
+  cheia (`/questao/:id`) e o treino (`/treino/*`). Quem digita o endereço volta para
+  `/estudar`;
+- nas Estatísticas, o botão "Ver as questões deste assunto" e o toque na coluna do gráfico,
+  que levavam ao Banco. A ficha do assunto continua lá, sem a ida ao Banco;
+- no servidor, `GET /banco/estudo`, `PUT /banco/estudo/{id}` e `GET /banco/progresso`, que
+  são o dado pessoal do aluno no acervo, passam a exigir `aluno.banco` e recusam o SAS com
+  403. As rotas de questão e de lista (`/banco/questoes`, `/banco/listas`) continuam no
+  `get_current_user`, porque a coordenação também as usa.
+
+Com dois cards, a grade 2×2 do desktop vira uma linha só.
+
+Até 11/12 eram os mesmos quatro cards do Ari de Sá, na mesma ordem e com o mesmo desenho
 ([web/src/telas/Aluno/Estudar.tsx](../web/src/telas/Aluno/Estudar.tsx)):
 
 | Sobretítulo | Card | O que mostra | Fonte |
@@ -227,8 +246,8 @@ duas coisas saem para o aluno SAS por causa do §4:
   todas as telas. XP e Liga saem pelo §4. Sequência e Próximo simulado são reais, mas falam
   de prova e saem pelo §5.3. Sem nenhum widget, a coluna não aparece.
 
-O número do card Banco de questões e o texto "do ITA e do IME" dependem do banco que o aluno
-SAS vai usar (§6.6).
+~~O número do card Banco de questões e o texto "do ITA e do IME" dependem do banco que o
+aluno SAS vai usar (§6.6).~~ O card saiu em 11/12.
 
 ### 5.2 · Aluno: sem Tio Léo
 
@@ -557,6 +576,8 @@ Tudo o que o usuário disser sobre o assunto, na ordem em que foi dito.
 | 11/12/2026 | "O do Pódion acabou desvinculando da planilha, se puder incluir": as linhas do Colégio Pódion sem e-mail são do mesmo observador das outras (§15.2). |
 | 11/12/2026 | Perguntado se, numa escola com mais de um observador, todos olham para os mesmos alunos: o observador vê **só as linhas dele**. A senha, **alguém entrega**. As telas: **Painel, Alunos, Aulas e Provas**. A coordenação ganha o **filtro por escola** (§15.3 a §15.6). |
 | 11/12/2026 | Os três pares de e-mails parecidos (§15.3): "vou perguntar à Juliana". O observador troca a senha e usa o "esqueci minha senha"; vê a média de todos os alunos SAS, só o número; quem cuida de várias escolas vê **uma por vez**. O nome: "no onboarding, o observador preenche isso". Além das quatro telas, nada (§15.4, §15.5). |
+| 11/12/2026 | Com uma captura da aba Aulas ("44 de 161"): "essa barra superior deve conter os dados somente daquele respectivo mês e deve ser percentual e não absoluto" (§12.2). |
+| 11/12/2026 | Com uma captura da aba Estudar: "para os alunos do SAS, retire da aba Estudar esses cards de banco de questões e meu progresso" (§5.1). |
 
 ## 8 · O que o código faz
 
@@ -775,7 +796,8 @@ que cada população tem:
 
 | Capacidade | Ari de Sá | SAS |
 |---|---|---|
-| `aluno.estudar` | sim | sim |
+| `aluno.estudar` (Estatísticas e Horário de estudos) | sim | sim |
+| `aluno.banco` (Banco, Meu progresso, listas, treino; 11/12, §5.1) | sim | — |
 | `aluno.hoje`, `aluno.provas`, `aluno.jornada` | sim | — |
 | `aluno.tio_leo`, `aluno.mock`, `aluno.cantina` | sim | — |
 | `coordenacao.alunos`, `coordenacao.banco` | sim | sim |
@@ -1110,9 +1132,12 @@ dado inventado). PR #142, **em produção desde 09/12** (merge `7686b9d`, sem mi
 
 ### 12.1 · O que a tela mostra
 
-- **"Sua presença"**: "X de Y aulas", uma barra por matéria (Matemática, Física, Química,
-  Inglês, Redação, e "Outras" para aula sem matéria) e, à parte, "Tira-dúvidas: você
-  entrou em X de Y". No celular é recolhível; no desktop fica aberta, ao lado do total.
+- **"Sua presença em {mês}"**: desde 11/12, a presença **do mês aberto no calendário**, em
+  percentual ("26% das aulas"), uma barra por matéria com o percentual dela (Matemática,
+  Física, Química, Inglês, Redação, e "Outras" para aula sem matéria) e, à parte,
+  "Tira-dúvidas: X% de presença". Trocar de mês troca a faixa. Mês sem aula diz "Sem
+  aulas". No celular é recolhível; no desktop fica aberta, ao lado do total. Até 11/12 era
+  "X de Y aulas" do período inteiro.
 - **O calendário do mês**, com anterior, próximo, "Hoje" e a nota "Só aulas que já
   aconteceram". No **desktop** cada dia é uma célula com uma ficha por aula (hora, matéria,
   tipo curto e o check). No **celular** cada aula é um ponto (até três por dia), e o dia
@@ -1137,6 +1162,13 @@ dado inventado). PR #142, **em produção desde 09/12** (merge `7686b9d`, sem mi
 - **Só aula encerrada conta.** Aula sem hora de fim não entra na conta.
 - **Quem conta é o servidor** (`resumir_presenca`), e o front só desenha. Uma regra só,
   para a tela e para o que vier depois (Tio Léo, coordenação).
+- **A faixa é a conta do mês, em percentual** (pedido de 11/12). `GET /me/aulas` devolve,
+  além de `presenca` (o período inteiro), `presencaPorMes`: a mesma conta por mês, com
+  chave `'2026-11'`. O mês é o do **fuso da escola** (`mes_da_escola`), o mesmo em que o
+  calendário põe a aula no dia: a aula das 21h30 do dia 30 já é dia 1º em UTC e, contada
+  pelo UTC, cairia no mês seguinte. O percentual sai no front (`percentual`), arredondado
+  ao inteiro, e nunca diz "100%" para quem faltou a uma aula nem "0%" para quem entrou em
+  uma: nesses casos ele para em 99 e em 1.
 - **"Não entrou" é neutro, nunca cor de alerta**: círculo vazado na cor da matéria. A aba é
   um registro do aluno, e não uma cobrança.
 
