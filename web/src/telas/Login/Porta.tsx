@@ -87,8 +87,12 @@ import capaDoAluno from '../../../assets/porta-aluno-ita.webp';
  * volta de quem perdeu a senha da coordenação — pedir o link e o código, e
  * gravar a senha nova pelo link. Mesma capa, sem travessia: quem chega aqui já
  * escolheu a porta da coordenação.
+ *
+ * 'primeiro-acesso' (11/12/2026, docs/47 §15.5) também não é porta: é o nome
+ * que o observador SAS preenche ao entrar pela primeira vez. A conta dele nasce
+ * da planilha da coordenação, que tem só o e-mail.
  */
-export type Modo = 'aluno' | 'coordenador' | 'cantina' | 'escolha' | 'esqueci' | 'redefinir';
+export type Modo = 'aluno' | 'coordenador' | 'cantina' | 'escolha' | 'esqueci' | 'redefinir' | 'primeiro-acesso';
 
 interface Props {
   modo: Modo;
@@ -138,6 +142,10 @@ const TEXTO_DO_PAINEL: Record<Modo, { titulo: string; ajuda: ReactNode }> = {
         e-mail da sua conta — use o que for mais fácil.
       </>
     ),
+  },
+  'primeiro-acesso': {
+    titulo: 'Como você quer ser chamado?',
+    ajuda: 'É o nome que aparece na sua conta. Depois dele, se quiser, uma foto.',
   },
   redefinir: {
     titulo: 'Criar senha nova',

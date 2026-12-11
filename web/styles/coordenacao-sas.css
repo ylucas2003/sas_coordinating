@@ -198,6 +198,38 @@
   cursor: pointer;
 }
 
+/* O filtro da dimensão quando as opções passam de quatro — as escolas de uma
+   turma na coordenação (docs/47 §15.6). Tem a borda e o raio da pílula ao lado,
+   para não parecer outro tipo de controle na mesma faixa; 44px é o alvo de
+   toque da casa. */
+.csas-filtros__lista {
+  min-height: 44px;
+  max-width: min(100%, 360px);
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--sas-borda);
+  background: var(--sas-superficie);
+  color: var(--sas-texto);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.csas-filtros__lista:focus-visible {
+  outline: 2px solid var(--sas-acao);
+  outline-offset: 2px;
+}
+
+/* A coluna da escola (coordenação) ou da turma (observador): nome de escola é
+   longo, e a coluna não pode empurrar a recomendação para fora da tela — o
+   nome inteiro fica no `title` da célula. */
+.csas-tabela__dimensao {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* ── A barra de frequência e a régua do mínimo ────────────────────────────
    Preenchida acima do mínimo, vazada abaixo, a régua de ouro sempre desenhada
    (R1, R2). A intensidade carrega a distância (R3): de 50% a 69% é o azul

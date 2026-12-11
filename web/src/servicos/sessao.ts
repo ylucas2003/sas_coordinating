@@ -30,9 +30,9 @@ export function autenticado(): boolean {
 // sessão com tipo nulo nasce morta: `RotaProtegida` a manda para o login em
 // loop, com o token gravado e válido. Foi o terceiro dos três lugares que o
 // tipo `cantina` obrigou a mexer (docs/38 §1.1), e os dois tipos SAS passaram
-// pelos mesmos três (docs/47).
+// pelos mesmos três (docs/47), como o observador SAS (docs/47 §15).
 const TIPOS: readonly TipoSessao[] = [
-  'aluno', 'coordenador', 'administrador', 'cantina', 'aluno_sas', 'coordenador_sas',
+  'aluno', 'coordenador', 'administrador', 'cantina', 'aluno_sas', 'coordenador_sas', 'observador_sas',
 ];
 
 export function tipo(): TipoSessao | null {
@@ -121,6 +121,17 @@ export function iniciar(dados: RespostaAutenticacao): void {
 export function trocarToken(novo: string): void {
   if (!autenticado()) return;
   sessionStorage.setItem(CHAVES.token, novo);
+}
+
+/**
+ * O nome que o observador SAS preencheu no primeiro acesso (docs/47 §15.5),
+ * com o token reemitido que já o leva. Sem gravar os dois, o casco perguntaria
+ * o nome de novo na próxima tela.
+ */
+export function definirNome(nome: string, novoToken: string): void {
+  if (!autenticado()) return;
+  sessionStorage.setItem(CHAVES.nome, nome);
+  sessionStorage.setItem(CHAVES.token, novoToken);
 }
 
 export function encerrar(): void {

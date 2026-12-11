@@ -269,7 +269,8 @@ export type TipoSessao =
   | 'administrador'
   | 'cantina'
   | 'aluno_sas'
-  | 'coordenador_sas';
+  | 'coordenador_sas'
+  | 'observador_sas';
 
 // ─── Respostas de estatística ────────────────────────────────────────────
 // Formatos devolvidos pelas rotas de análise. Não são entidades do banco:

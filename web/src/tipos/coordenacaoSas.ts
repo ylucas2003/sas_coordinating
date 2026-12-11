@@ -5,6 +5,15 @@
 import type { TipoDeAula } from './aulasAoVivo';
 import type { ResultadoNaMateria } from './notasSas';
 
+/**
+ * A presença de TODOS os alunos SAS ativos numa aula: a referência do
+ * observador (docs/47 §15.4). Só contagem — nenhum aluno de fora.
+ */
+export interface PresencaDoPrograma {
+  chamados: number;
+  entraram: number;
+}
+
 /** Uma aula ao vivo para a qual algum aluno ativo da turma foi chamado. */
 export interface AulaDaTurmaSas {
   titulo: string;
@@ -16,6 +25,8 @@ export interface AulaDaTurmaSas {
   /** `entra_na_conta` do servidor: encerrada e não tira-dúvidas. A tela só
    *  soma as que têm `true` — é a mesma conta da aba Aulas do aluno. */
   naConta: boolean;
+  /** Só na resposta do observador: a presença do programa inteiro nesta aula. */
+  programa?: PresencaDoPrograma | null;
 }
 
 /** Um aluno ativo da turma e a presença dele, uma marca por aula. */
@@ -28,6 +39,10 @@ export interface PresencaDoAlunoSas {
    * outro aluno). `-` NÃO é falta.
    */
   presencas: string;
+  /** Só na resposta da coordenação: a escola parceira do aluno (docs/47 §15.6). */
+  escola?: string | null;
+  /** Só na resposta do observador: a turma do aluno (docs/47 §15.4). */
+  turma?: number | null;
 }
 
 export interface FrequenciaDaTurmaSas {
@@ -66,4 +81,21 @@ export interface SimuladosDaTurmaSas {
   simulados: SimuladoDaTurmaSas[];
   /** Os alunos ativos da turma, na ordem do nome. */
   alunos: AlunoNosSimuladosSas[];
+}
+
+// ─── O observador SAS (docs/47 §15) ─────────────────────────────────────
+
+/** Uma escola do seletor do observador: só as dos alunos dele. */
+export interface EscolaDoObservadorSas {
+  id: string;
+  nome: string;
+  /** Quantos alunos DELE na escola, não quantos a escola tem. */
+  alunos: number;
+}
+
+export interface PerfilDoObservadorSas {
+  /** Nulo até o primeiro acesso, quando ele o preenche. */
+  nome: string | null;
+  email: string;
+  temFoto: boolean;
 }

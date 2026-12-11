@@ -17,6 +17,7 @@ import {
   frequencia,
   NAO_CHAMADO,
   prepararTurma,
+  presencaDoPrograma,
   recorteDoAno,
   textoDaDica,
   textoDasAulas,
@@ -31,8 +32,6 @@ import {
   resumirSimulados,
   rotuloDoSimulado,
 } from '../../dominio/simuladosSas';
-import { caminhoNaTurma, rotuloDaTurma } from '../../dominio/turmasSas';
-import { useFrequenciaDaTurmaSas, useSimuladosDaTurmaSas } from '../../hooks/coordenacaoSas';
 import { GraficoDeSimulados } from './GraficoDeSimulados';
 import {
   alvoDaDica,
@@ -43,8 +42,8 @@ import {
   PilulaDaFaixaDaNota,
   RotuloDoMinimo,
   useDica,
-  useTurmaDoEndereco,
 } from './pecasSas';
+import { NOME_DA_REFERENCIA, useFrequenciaDoRecorte, useRecorteSas, useSimuladosDoRecorte } from './recorte';
 
 // A ficha de um aluno SAS (docs/47 §14.2): frequência no ano, semana a semana e
 // por matéria, os simulados, e à direita a recomendação, a faixa de frequência
@@ -58,6 +57,12 @@ import {
 // O período da ficha é o ANO da turma (da primeira à última aula na conta), e
 // não o recorte que a pessoa tinha na lista: a ficha é o retrato do aluno, e o
 // cartão "Período" diz qual é.
+//
+// A referência muda com o recorte (`recorte.tsx`): na coordenação é a média da
+// TURMA; no observador é o PROGRAMA inteiro — a presença de todos os alunos SAS
+// e a média deles no simulado, só o número (docs/47 §15.4). A média dos alunos
+// do observador numa escola seria de dois ou três alunos, e diria mais de cada
+// um deles do que de uma turma.
 
 function motivo(faixa: FaixaDeFrequencia, f: Frequencia, periodo: string): string {
   if (faixa === 'abaixo') {
@@ -74,11 +79,15 @@ function media(valores: number[]): number | null {
 }
 
 export function FichaDoAlunoSas() {
-  const { turma, item: alunoId } = useTurmaDoEndereco();
-  const freq = useFrequenciaDaTurmaSas(turma);
-  const sims = useSimuladosDaTurmaSas(turma);
+  const recorteSas = useRecorteSas();
+  const alunoId = recorteSas.item;
+  const freq = useFrequenciaDoRecorte();
+  const sims = useSimuladosDoRecorte();
   const { dica, abrir, fechar } = useDica();
   const preparada = useMemo(() => (freq.data ? prepararTurma(freq.data) : null), [freq.data]);
+  const comPrograma = recorteSas.referencia === 'programa';
+  const nomeDaReferenciaDaFrequencia = comPrograma ? 'presença do programa' : 'média da turma';
+  const nomeDaReferenciaDoSimulado = comPrograma ? NOME_DA_REFERENCIA.programa : 'média da turma';
 
   const aluno = useMemo(
     () => (preparada && alunoId ? (preparada.alunos.find((a) => a.id === alunoId) ?? null) : null),
@@ -98,7 +107,9 @@ export function FichaDoAlunoSas() {
       return {
         materia: m,
         frequencia: frequencia(aluno.presencas, ix),
-        mediaDaTurma: media(deTodos.map((f) => (f.entrou * 100) / f.total)),
+        mediaDaTurma: comPrograma
+          ? presencaDoPrograma(preparada, ix)
+          : media(deTodos.map((f) => (f.entrou * 100) / f.total)),
       };
     });
     const semanas = montarColunas(preparada, ano, 'semana');
@@ -111,7 +122,9 @@ export function FichaDoAlunoSas() {
       base: preparada,
       ano,
       doAluno,
-      mediaDaTurma: media(daTurma.map((f) => (f.entrou * 100) / f.total)),
+      mediaDaTurma: comPrograma
+        ? presencaDoPrograma(preparada, indices)
+        : media(daTurma.map((f) => (f.entrou * 100) / f.total)),
       porMateria,
       semanas,
       tiraDuvidas: {
@@ -122,7 +135,7 @@ export function FichaDoAlunoSas() {
       ultima: ultima == null ? null : preparada.aulas[ultima],
       depois: ultima == null ? 0 : aulasDepoisDe(preparada, aluno.presencas, ultima),
     };
-  }, [preparada, aluno]);
+  }, [preparada, aluno, comPrograma]);
 
   const simulados = useMemo(() => {
     if (!sims.data || !alunoId) return null;
@@ -151,9 +164,9 @@ export function FichaDoAlunoSas() {
     return (
       <div className="tela">
         <div className="csas-vazio">
-          <p className="csas-vazio__frase">{`Este aluno não está na ${rotuloDaTurma(turma)}.`}</p>
-          <Link className="csas-link" to={caminhoNaTurma(turma, 'alunos')}>
-            Ver os alunos da turma
+          <p className="csas-vazio__frase">{recorteSas.frases.alunoFora}</p>
+          <Link className="csas-link" to={recorteSas.caminho('alunos')}>
+            {recorteSas.frases.verAlunos}
           </Link>
         </div>
       </div>
@@ -168,7 +181,8 @@ export function FichaDoAlunoSas() {
       <div className="csas-ficha__nome">
         <h1 className="tela-titulo">{aluno.nome}</h1>
         <p className="tela-subtitulo">
-          {rotuloDaTurma(turma)}
+          {/* A turma (coordenação) e a escola, ou a escola e a turma (observador). */}
+          {recorteSas.dimensao.valor(aluno) ? `${recorteSas.nome} · ${recorteSas.dimensao.valor(aluno)}` : recorteSas.nome}
           {ficha?.desde ? ` · chamado para as aulas desde ${diaEMes(ficha.desde)}` : ''}
         </p>
       </div>
@@ -180,7 +194,7 @@ export function FichaDoAlunoSas() {
       <div className="tela csas-ficha">
         {cabeca}
         <div className="csas-vazio">
-          <p className="csas-vazio__frase">{`A ${rotuloDaTurma(turma)} ainda não tem aula ao vivo registrada.`}</p>
+          <p className="csas-vazio__frase">{recorteSas.frases.semAula}</p>
         </div>
       </div>
     );
@@ -207,7 +221,7 @@ export function FichaDoAlunoSas() {
             <p className="csas-ficha__contexto">
               {doAluno.total ? textoDasAulas(doAluno) : 'Não foi chamado para nenhuma aula do período'}
               {ficha.mediaDaTurma != null && (
-                <span className="csas-referencia">{` · média da turma ${ficha.mediaDaTurma}%`}</span>
+                <span className="csas-referencia">{` · ${nomeDaReferenciaDaFrequencia} ${ficha.mediaDaTurma}%`}</span>
               )}
             </p>
 
@@ -282,7 +296,7 @@ export function FichaDoAlunoSas() {
             </div>
             <p className="csas-secao__rodape csas-ficha__legenda">
               <span className="csas-ficha__media-amostra" aria-hidden="true" />
-              média da turma na matéria
+              {`${nomeDaReferenciaDaFrequencia} na matéria`}
             </p>
           </section>
 
@@ -293,20 +307,21 @@ export function FichaDoAlunoSas() {
             ) : sims.isError || !simulados ? (
               <p className="csas-texto-2">Não deu para carregar os simulados agora.</p>
             ) : simulados.linhas.length === 0 ? (
-              <p className="csas-texto-2">A turma ainda não teve simulado.</p>
+              <p className="csas-texto-2">Ainda não houve simulado.</p>
             ) : (
               <>
                 <GraficoDeSimulados
-                  titulo={`Notas de ${aluno.nome} nos simulados, com a média da turma`}
+                  titulo={`Notas de ${aluno.nome} nos simulados, com a ${nomeDaReferenciaDoSimulado}`}
                   nomeDaSerie={aluno.nome}
-                  nomeDaReferencia="média da turma"
+                  nomeDaReferencia={nomeDaReferenciaDoSimulado}
                   pontos={simulados.linhas.map(({ s, r }) => {
                     const nota = r?.situacao === 'fez' && r.nota != null ? emDecimos(r.nota) : null;
+                    const referencia = comPrograma ? s.mediaDasDuasTurmas : s.media;
                     return {
                       chave: String(s.numero),
                       rotulo: rotuloDoSimulado(s),
                       valor: nota,
-                      referencia: s.media,
+                      referencia,
                       ausencia: r?.situacao === 'faltou' ? 'faltou' : r ? null : 'não listado',
                       dica: {
                         titulo: `${s.numero}º simulado · ${dataDoSimulado(s)}`,
@@ -319,7 +334,10 @@ export function FichaDoAlunoSas() {
                                   ? 'Faltou'
                                   : 'Não estava listado neste simulado',
                           },
-                          { texto: `Média da turma: ${s.media == null ? '—' : fmtDecimos(s.media)}`, apagada: true },
+                          {
+                            texto: `${comPrograma ? 'Média do programa' : 'Média da turma'}: ${referencia == null ? '—' : fmtDecimos(referencia)}`,
+                            apagada: true,
+                          },
                         ],
                       },
                     };

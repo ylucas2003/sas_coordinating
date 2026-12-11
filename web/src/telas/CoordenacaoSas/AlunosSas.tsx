@@ -25,18 +25,15 @@ import { FAIXAS, fmtDecimos } from '../../dominio/notasSas';
 import type { Faixa } from '../../dominio/notasSas';
 import { notasDoAluno, resultadosDoAluno } from '../../dominio/simuladosSas';
 import type { NotasDoAluno } from '../../dominio/simuladosSas';
-import { caminhoDaFicha, rotuloDaTurma } from '../../dominio/turmasSas';
-import { useFrequenciaDaTurmaSas, useSimuladosDaTurmaSas } from '../../hooks/coordenacaoSas';
 import {
   BarraDeFrequencia,
   EstadoDaCarga,
   FaixaDeFiltros,
   PilulaDaFaixaDaNota,
   RotuloDoMinimo,
-  useTurmaDoEndereco,
   Vazio,
 } from './pecasSas';
-import { SeletorDeTurmaSas } from './TelasDaTurmaSas';
+import { SeletorDoRecorte, useFrequenciaDoRecorte, useRecorteSas, useSimuladosDoRecorte } from './recorte';
 
 // A lista nominal buscável de uma turma SAS (docs/47 §14.2), no desenho
 // "Coordenação SAS": frequência no período, última aula, os simulados de cada
@@ -50,6 +47,9 @@ import { SeletorDeTurmaSas } from './TelasDaTurmaSas';
 // recomendação é a faixa da nota do último simulado que o aluno fez, e por isso
 // não muda com o período nem com a matéria escolhidos — esses recortam a
 // frequência. A faixa de frequência tem nome de faixa ("Abaixo de 50%").
+//
+// A coluna e o filtro a mais são os do recorte (`recorte.tsx`): a ESCOLA de
+// cada aluno na coordenação (docs/47 §15.6), a TURMA no observador (§15.4).
 
 type Ordem = 'freq' | 'freq-desc' | 'nome' | 'media' | 'rec';
 
@@ -73,20 +73,25 @@ function normalizar(texto: string): string {
   return texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 }
 
+/** Até quantas opções o filtro da dimensão é de pílulas; acima, uma lista. */
+const PILULAS_ATE = 4;
+
 interface Linha {
   id: string;
   nome: string;
+  /** A escola, ou a turma: a dimensão do recorte. */
+  dimensao: string | null;
   frequencia: Frequencia;
   ultimaAula: string | null;
   notas: NotasDoAluno;
 }
 
 export function AlunosDaTurmaSas() {
-  const { turma } = useTurmaDoEndereco();
+  const recorteSas = useRecorteSas();
   const navegar = useNavigate();
   const [parametros, setParametros] = useSearchParams();
-  const freq = useFrequenciaDaTurmaSas(turma);
-  const sims = useSimuladosDaTurmaSas(turma);
+  const freq = useFrequenciaDoRecorte();
+  const sims = useSimuladosDoRecorte();
   const preparada = useMemo(() => (freq.data ? prepararTurma(freq.data) : null), [freq.data]);
 
   const busca = parametros.get('q') ?? '';
@@ -99,6 +104,8 @@ export function AlunosDaTurmaSas() {
   const recEscolhida =
     recLida === SEM_SIMULADO || (ORDEM_DA_RECOMENDACAO as readonly string[]).includes(recLida) ? recLida : TODAS;
   const materiaEscolhida = parametros.get('materia') ?? TODAS;
+  const { dimensao } = recorteSas;
+  const dimensaoEscolhida = parametros.get(dimensao.parametro) ?? TODAS;
   const ordem = (ORDENS.some((o) => o.valor === parametros.get('ordem')) ? parametros.get('ordem') : 'freq') as Ordem;
 
   function mudar(chave: string, valor: string) {
@@ -122,20 +129,30 @@ export function AlunosDaTurmaSas() {
       return {
         id: a.id,
         nome: a.nome,
+        dimensao: dimensao.valor(a),
         frequencia: frequencia(a.presencas, indices),
         ultimaAula: ultima == null ? null : preparada.aulas[ultima].dia,
         notas: notasDoAluno(resultados),
       };
     });
-  }, [preparada, ano, mes, materia, sims.data]);
+  }, [preparada, ano, mes, materia, sims.data, dimensao]);
 
+  // Os valores da dimensão, com quantos alunos cada um.
+  const valoresDaDimensao = useMemo(() => {
+    const contagem = new Map<string, number>();
+    for (const l of linhas) if (l.dimensao) contagem.set(l.dimensao, (contagem.get(l.dimensao) ?? 0) + 1);
+    return [...contagem.entries()].sort(([x], [y]) => x.localeCompare(y, 'pt-BR', { numeric: true }));
+  }, [linhas]);
+  const temDimensao = valoresDaDimensao.length > 0;
+  const dimensaoFiltrada = valoresDaDimensao.some(([v]) => v === dimensaoEscolhida) ? dimensaoEscolhida : TODAS;
   const faixas = contarFaixas(linhas.map((l) => l.frequencia));
   const recomendacoes = { intervir: 0, acompanhar: 0, desafiar: 0, [SEM_SIMULADO]: 0 } as Record<string, number>;
   for (const l of linhas) recomendacoes[l.notas.recomendacao ?? SEM_SIMULADO]++;
   const termo = normalizar(busca.trim());
   const visiveis = linhas
     .filter((l) => (!termo || normalizar(l.nome).includes(termo)) && (!faixaEscolhida || l.frequencia.faixa === faixaEscolhida) &&
-        (!recEscolhida || (l.notas.recomendacao ?? SEM_SIMULADO) === recEscolhida))
+        (!recEscolhida || (l.notas.recomendacao ?? SEM_SIMULADO) === recEscolhida) &&
+        (!dimensaoFiltrada || l.dimensao === dimensaoFiltrada))
     .sort((a, b) => {
       if (ordem === 'nome') return a.nome.localeCompare(b.nome, 'pt-BR');
       if (ordem === 'freq-desc') {
@@ -169,17 +186,18 @@ export function AlunosDaTurmaSas() {
 
   const total = linhas.length;
   const periodo = mes ? nomeDoMes(mes) : ano ? `${diaEMes(ano.de)} a ${dataCompleta(ano.ate)}` : '';
-  const algumFiltro = Boolean(busca || mes || faixaEscolhida || recEscolhida || materia);
+  const algumFiltro = Boolean(busca || mes || faixaEscolhida || recEscolhida || materia || dimensaoFiltrada);
 
   return (
     <div className="tela csas-alunos">
-      <SeletorDeTurmaSas />
+      <SeletorDoRecorte />
       <div className="tela-cabecalho">
         <div>
           <h1 className="tela-titulo">Alunos</h1>
           {preparada && (
             <p className="tela-subtitulo">
-              {`${rotuloDaTurma(turma)} · ${total.toLocaleString('pt-BR')} ${total === 1 ? 'aluno' : 'alunos'}`}
+              {`${recorteSas.nome} · ${total.toLocaleString('pt-BR')} ${total === 1 ? 'aluno' : 'alunos'}`}
+              {dimensaoFiltrada ? ` · ${dimensaoFiltrada}` : ''}
               {periodo ? ` · frequência ${mes ? 'em' : 'de'} ${periodo}` : ''}
               {materia ? ` · ${materia}` : ''}
             </p>
@@ -191,11 +209,11 @@ export function AlunosDaTurmaSas() {
         <EstadoDaCarga
           carregando={freq.isPending}
           falhou={freq.isError}
-          oQue="a lista da turma"
+          oQue={recorteSas.frases.aLista}
           tentarDeNovo={() => freq.refetch()}
         />
       ) : total === 0 ? (
-        <Vazio frase={`Nenhum aluno na ${rotuloDaTurma(turma)} ainda.`} />
+        <Vazio frase={recorteSas.frases.semAluno} />
       ) : (
         <>
           <FaixaDeFiltros
@@ -239,6 +257,35 @@ export function AlunosDaTurmaSas() {
                     onSelecionar={(v) => mudar('freq', v)}
                   />
                 ),
+              },
+              temDimensao && {
+                chave: 'dimensao',
+                rotulo: dimensao.rotulo,
+                corpo:
+                  valoresDaDimensao.length <= PILULAS_ATE ? (
+                    <PillsUnica
+                      opcoes={[
+                        { valor: TODAS, label: `Todas · ${total}` },
+                        ...valoresDaDimensao.map(([v, n]) => ({ valor: v, label: `${v} · ${n}` })),
+                      ]}
+                      selecionado={dimensaoFiltrada}
+                      onSelecionar={(v) => mudar(dimensao.parametro, v)}
+                    />
+                  ) : (
+                    // Dezenas de escolas numa turma: em pílulas, a faixa viraria uma
+                    // parede. A lista diz quantos alunos cada uma tem, como as pílulas.
+                    <select
+                      className="csas-filtros__lista"
+                      aria-label={dimensao.rotulo}
+                      value={dimensaoFiltrada}
+                      onChange={(e) => mudar(dimensao.parametro, e.target.value)}
+                    >
+                      <option value={TODAS}>{`Todas · ${total}`}</option>
+                      {valoresDaDimensao.map(([v, n]) => (
+                        <option key={v} value={v}>{`${v} · ${n}`}</option>
+                      ))}
+                    </select>
+                  ),
               },
               Boolean(sims.data) && {
                 chave: 'recomendacao',
@@ -289,10 +336,11 @@ export function AlunosDaTurmaSas() {
 
           <div className="csas-caixa">
             <table className="csas-tabela">
-              <caption className="csas-oculto">{`Alunos da ${rotuloDaTurma(turma)}`}</caption>
+              <caption className="csas-oculto">{`Alunos · ${recorteSas.nome}`}</caption>
               <thead>
                 <tr>
                   <th scope="col" className="csas-tabela__fixa">Aluno</th>
+                  {temDimensao && <th scope="col">{dimensao.rotulo}</th>}
                   <th scope="col">
                     <span className="csas-tabela__cabeca-freq">
                       Frequência
@@ -308,7 +356,7 @@ export function AlunosDaTurmaSas() {
               </thead>
               <tbody>
                 {visiveis.map((l) => {
-                  const ficha = caminhoDaFicha(turma, l.id);
+                  const ficha = recorteSas.caminhoDaFicha(l.id);
                   return (
                     <tr key={l.id} className="csas-tabela__linha" onClick={() => navegar(ficha)}>
                       <th scope="row" className="csas-tabela__fixa csas-tabela__nome">
@@ -316,6 +364,11 @@ export function AlunosDaTurmaSas() {
                           {l.nome}
                         </Link>
                       </th>
+                      {temDimensao && (
+                        <td className="csas-texto-2 csas-tabela__dimensao" title={l.dimensao ?? undefined}>
+                          {l.dimensao ?? '—'}
+                        </td>
+                      )}
                       <td>
                         <span className="csas-freq">
                           <BarraDeFrequencia porcentagem={l.frequencia.porcentagem} faixa={l.frequencia.faixa} />

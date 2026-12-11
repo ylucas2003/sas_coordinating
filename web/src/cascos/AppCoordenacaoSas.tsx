@@ -23,7 +23,8 @@ import { FichaDoAlunoSas } from '../telas/CoordenacaoSas/FichaSas';
 import { PainelDaTurmaSas } from '../telas/CoordenacaoSas/PainelSas';
 import { ProvasDaTurmaSas, SimuladoDaTurmaSas } from '../telas/CoordenacaoSas/ProvasSas';
 import { RailSas } from '../telas/CoordenacaoSas/RailSas';
-import { AdministracaoSas } from '../telas/CoordenacaoSas/TelasDaTurmaSas';
+import { RecorteDaTurmaSas } from '../telas/CoordenacaoSas/recorte';
+import { AdministracaoSas, SeletorDeTurmaSas } from '../telas/CoordenacaoSas/TelasDaTurmaSas';
 import { TopbarSas } from '../telas/CoordenacaoSas/TopbarSas';
 import { EntrarComoAluno } from '../telas/EntrarComoAluno/EntrarComoAluno';
 
@@ -42,6 +43,9 @@ export default function AppCoordenacaoSas() {
       <div className="casco__coluna">
         <TopbarSas />
         <main className="casco__main">
+          {/* As telas da turma leem o recorte, e não o endereço: são as mesmas do
+              observador SAS (docs/47 §15), que monta o recorte da escola. */}
+          <RecorteDaTurmaSas Seletor={SeletorDeTurmaSas}>
           <Routes>
             {/* A entrada é o Painel da Turma 1: desde a frequência e os simulados
                 (docs/47 §14) ele diz quem merece atenção antes do primeiro clique. */}
@@ -82,6 +86,7 @@ export default function AppCoordenacaoSas() {
                 desconhecido: cai na lista do SAS, nunca numa tela de lá. */}
             <Route path="*" element={<Navigate to={ENTRADA_SAS} replace />} />
           </Routes>
+          </RecorteDaTurmaSas>
         </main>
       </div>
     </div>

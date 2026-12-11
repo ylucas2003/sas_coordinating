@@ -17,23 +17,21 @@ import {
   frequencia,
   gruposDeColunas,
   prepararTurma,
+  presencaDoPrograma,
   recorteDoAno,
   textoDaDica,
   textoDasAulas,
 } from '../../dominio/frequenciaSas';
 import type { Agrupamento, Coluna, Recorte } from '../../dominio/frequenciaSas';
-import { caminhoDaFicha, rotuloDaTurma } from '../../dominio/turmasSas';
-import { useFrequenciaDaTurmaSas } from '../../hooks/coordenacaoSas';
 import {
   alvoDaDica,
   DicaFlutuante,
   EstadoDaCarga,
   FaixaDeFiltros,
   useDica,
-  useTurmaDoEndereco,
   Vazio,
 } from './pecasSas';
-import { SeletorDeTurmaSas } from './TelasDaTurmaSas';
+import { SeletorDoRecorte, useFrequenciaDoRecorte, useRecorteSas } from './recorte';
 
 // A frequência nas aulas ao vivo, aluno por aluno (docs/47 §14.2): uma linha por
 // aluno, uma coluna por dia, semana ou mês, e a frequência no período à direita.
@@ -47,6 +45,10 @@ import { SeletorDeTurmaSas } from './TelasDaTurmaSas';
 //
 // Tudo o que a pessoa escolhe mora no endereço: o cartão do Painel abre esta
 // tela já em "só abaixo do mínimo" e no mês dele.
+//
+// O filtro a mais é o da dimensão do recorte (`recorte.tsx`): a escola na
+// coordenação, a turma no observador. No observador, o resumo diz também a
+// presença do programa no período — a referência dele, só o número.
 
 const AGRUPAMENTOS: ReadonlyArray<{ valor: Agrupamento; label: string }> = [
   { valor: 'dia', label: 'Dia' },
@@ -73,15 +75,17 @@ function estiloDaCelula(entrou: number, total: number): { classe: string; estilo
 }
 
 export function AulasDaTurmaSas() {
-  const { turma } = useTurmaDoEndereco();
+  const recorteSas = useRecorteSas();
   const [parametros, setParametros] = useSearchParams();
-  const freq = useFrequenciaDaTurmaSas(turma);
+  const freq = useFrequenciaDoRecorte();
   const preparada = useMemo(() => (freq.data ? prepararTurma(freq.data) : null), [freq.data]);
   const { dica, abrir, fechar } = useDica();
 
   const modo = (AGRUPAMENTOS.some((a) => a.valor === parametros.get('modo')) ? parametros.get('modo') : 'semana') as Agrupamento;
   const soAbaixo = parametros.get('abaixo') === '1';
   const materiaEscolhida = parametros.get('materia') ?? TODAS;
+  const { dimensao } = recorteSas;
+  const dimensaoEscolhida = parametros.get(dimensao.parametro) ?? TODAS;
 
   function mudar(valores: Record<string, string | null>) {
     const proximos = new URLSearchParams(parametros);
@@ -108,11 +112,24 @@ export function AulasDaTurmaSas() {
     if (!preparada || !recorte) return null;
     const indices = aulasDoRecorte(preparada, recorte);
     const lista = montarColunas(preparada, recorte, modo);
+    const valores = [...new Set(preparada.alunos.map((a) => dimensao.valor(a)).filter((v): v is string => Boolean(v)))]
+      .sort((x, y) => x.localeCompare(y, 'pt-BR', { numeric: true }));
+    const naDimensao = valores.includes(dimensaoEscolhida) ? dimensaoEscolhida : TODAS;
     const linhas = preparada.alunos
+      .filter((a) => !naDimensao || dimensao.valor(a) === naDimensao)
       .map((a) => ({ ...a, frequencia: frequencia(a.presencas, indices) }))
       .sort(compararPorFrequencia);
-    return { indices, colunas: lista, grupos: gruposDeColunas(lista), linhas, faixas: contarFaixas(linhas.map((l) => l.frequencia)) };
-  }, [preparada, recorte, modo]);
+    return {
+      indices,
+      colunas: lista,
+      grupos: gruposDeColunas(lista),
+      linhas,
+      faixas: contarFaixas(linhas.map((l) => l.frequencia)),
+      valoresDaDimensao: valores,
+      naDimensao,
+      programa: presencaDoPrograma(preparada, indices),
+    };
+  }, [preparada, recorte, modo, dimensao, dimensaoEscolhida]);
 
   function mostrarDica(e: EventoDoMouse) {
     if (!preparada || !grade || !recorte) return;
@@ -129,13 +146,13 @@ export function AulasDaTurmaSas() {
 
   return (
     <div className="tela csas-aulas">
-      <SeletorDeTurmaSas />
+      <SeletorDoRecorte />
       <div className="tela-cabecalho">
         <div>
           <h1 className="tela-titulo">Frequência nas aulas</h1>
           {recorte && (
             <p className="tela-subtitulo">
-              {`${rotuloDaTurma(turma)} · aulas ao vivo${doRecorte} de ${dataCompleta(recorte.de)} a ${dataCompleta(recorte.ate)}`}
+              {`${recorteSas.nome}${grade?.naDimensao ? ` · ${grade.naDimensao}` : ''} · aulas ao vivo${doRecorte} de ${dataCompleta(recorte.de)} a ${dataCompleta(recorte.ate)}`}
             </p>
           )}
         </div>
@@ -145,15 +162,17 @@ export function AulasDaTurmaSas() {
         <EstadoDaCarga
           carregando={freq.isPending}
           falhou={freq.isError}
-          oQue="a frequência da turma"
+          oQue={recorteSas.frases.aFrequencia}
           tentarDeNovo={() => freq.refetch()}
         />
       ) : !ano || !recorte || !grade ? (
-        <Vazio frase={`A ${rotuloDaTurma(turma)} ainda não tem aula ao vivo registrada.`} />
+        <Vazio frase={recorteSas.frases.semAula} />
       ) : (
         <>
           <FaixaDeFiltros
-            algumAtivo={Boolean(materia || soAbaixo || recorte.de !== ano.de || recorte.ate !== ano.ate)}
+            algumAtivo={Boolean(
+              materia || soAbaixo || grade.naDimensao || recorte.de !== ano.de || recorte.ate !== ano.ate,
+            )}
             onLimpar={() => setParametros(modo === 'semana' ? {} : { modo }, { replace: true })}
             grupos={[
               {
@@ -197,6 +216,35 @@ export function AulasDaTurmaSas() {
                   </button>
                 ),
               },
+              grade.valoresDaDimensao.length > 0 && {
+                chave: 'dimensao',
+                rotulo: dimensao.rotulo,
+                corpo:
+                  grade.valoresDaDimensao.length <= 4 ? (
+                    <PillsUnica
+                      opcoes={[
+                        { valor: TODAS, label: 'Todas' },
+                        ...grade.valoresDaDimensao.map((v) => ({ valor: v, label: v })),
+                      ]}
+                      selecionado={grade.naDimensao}
+                      onSelecionar={(v) => mudar({ [dimensao.parametro]: v || null })}
+                    />
+                  ) : (
+                    <select
+                      className="csas-filtros__lista"
+                      aria-label={dimensao.rotulo}
+                      value={grade.naDimensao}
+                      onChange={(e) => mudar({ [dimensao.parametro]: e.target.value || null })}
+                    >
+                      <option value={TODAS}>Todas</option>
+                      {grade.valoresDaDimensao.map((v) => (
+                        <option key={v} value={v}>
+                          {v}
+                        </option>
+                      ))}
+                    </select>
+                  ),
+              },
               preparada.materias.length > 1 && {
                 chave: 'materia',
                 rotulo: 'Matéria',
@@ -215,6 +263,9 @@ export function AulasDaTurmaSas() {
             {`${grade.faixas.abaixo} ${FAIXAS_DE_FREQUENCIA.abaixo.regra} · ${grade.faixas.entre} ${FAIXAS_DE_FREQUENCIA.entre.regra} · ${grade.faixas.acima} ${FAIXAS_DE_FREQUENCIA.acima.regra}`}
             {grade.faixas.semAula ? ` · ${grade.faixas.semAula} sem aula no período` : ''}
             {` · ${grade.indices.length} ${grade.indices.length === 1 ? 'aula' : 'aulas'} na conta`}
+            {grade.programa != null && (
+              <span className="csas-referencia">{` · presença do programa todo no período: ${grade.programa}%`}</span>
+            )}
           </p>
 
           <div className="csas-acima-da-tabela">
@@ -286,7 +337,7 @@ export function AulasDaTurmaSas() {
                     return (
                       <tr key={l.id}>
                         <th scope="row" className="csas-grade__aluno">
-                          <Link to={caminhoDaFicha(turma, l.id)}>{l.nome}</Link>
+                          <Link to={recorteSas.caminhoDaFicha(l.id)}>{l.nome}</Link>
                         </th>
                         {grade.colunas.map((c, i) => {
                           const cel = celula(l.presencas, c);
