@@ -680,7 +680,7 @@ def carregar(cliente, dados: Any, *, aplicar: bool, destino_das_senhas=None) -> 
         _relatar(entrada, plano, aplicar)
         if sorteadas:
             print(f"\n{sorteadas} senha(s) gravada(s) em {destino} (chmod 600).")
-            print("Entregue cada uma à mão (docs/47 §15.6) e APAGUE o arquivo.")
+            print("Entregue cada uma à mão (docs/47 §15.5) e APAGUE o arquivo.")
         return 0
 
     _relatar(entrada, plano, aplicar)
