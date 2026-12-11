@@ -36,6 +36,13 @@ Quem entra, e por onde (docs/35 §11):
   que leem ~900 alunos — se abririam para quem não pode vê-los. Ele passa só
   por `get_current_coordenador_sas` e pelas rotas de leitura do banco de
   questões, que aceitam qualquer sessão.
+- **Observador SAS** (`observador_sas`, docs/47 §15): o ponto focal de cada
+  escola parceira. E-mail e senha, pela mesma `/auth/login`, contra
+  `usuario_observador_sas` (0090) — procurado depois das duas coordenações. É
+  TIPO, e não papel da coordenação SAS, pelo motivo de sempre: com papel, o
+  Banco e o "Entrar como um aluno" da coordenação SAS se abririam para gente de
+  fora. Ele passa só por `get_current_observador_sas`, e as rotas dele tiram os
+  alunos do TOKEN (`observador_sas_aluno`), nunca de um parâmetro.
 - **Scheduler** (hoje o cron do VPS; o nome EventBridge é resíduo da migração):
   segredo compartilhado no header X-Scheduler-Secret, não JWT.
 
@@ -93,7 +100,16 @@ ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 8  # 8 horas
 # três lugares de cima, o backend tinha mais dois `else`: `routes/banco.py::_dono`
 # (dava ao que não fosse aluno o lado da coordenação) e `_com_estudo_do_aluno`.
 # `tests/test_alunos_sas.py` tranca todos.
-TIPOS_DE_SESSAO = frozenset({"aluno", "coordenador", "cantina", "aluno_sas", "coordenador_sas"})
+#
+# O observador SAS entrou em 11/12 (docs/47 §15). Os lugares que dividem o mundo
+# por tipo e foram conferidos para ele: `routes/foto_perfil.py` (ramo próprio),
+# `routes/banco.py::_dono` e `_com_estudo_do_aluno` (recusam), `chat/rotas.py`
+# (fail-closed, sem chat), `app/sessoes.py`, `app/sessoes_validas.py` (geração,
+# e a visualização só aceita coordenação), `app/senha_da_conta.py`, e no front
+# `App.tsx` e `servicos/sessao.ts`. `tests/test_observador_sas.py` tranca todos.
+TIPOS_DE_SESSAO = frozenset(
+    {"aluno", "coordenador", "cantina", "aluno_sas", "coordenador_sas", "observador_sas"}
+)
 
 #: Os tipos de sessão que SÃO aluno, de qualquer população. O que cada um
 #: alcança é o catálogo de `app/capacidades.py`; o resto da área do aluno é do
@@ -373,6 +389,36 @@ async def get_current_coordenador_sas(user: dict = Depends(get_current_user)) ->
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Acesso restrito à coordenação SAS",
         )
+    return user
+
+
+async def get_current_observador_sas(user: dict = Depends(get_current_user)) -> dict:
+    """Guard de toda rota do observador SAS (`routes/observador_sas.py`).
+
+    O `sub` é a conta do observador, e é por ele que as rotas acham os alunos que
+    ele vê (`observador_sas_aluno`, 0090). Sem `sub`, não há o que filtrar, e "não
+    filtra nada" numa rota que lista alunos é vazamento — então recusa, como a
+    cantina sem `cantina_id`.
+    """
+    if user.get("tipo") != "observador_sas" or not user.get("sub"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Acesso restrito ao observador SAS",
+        )
+    return user
+
+
+async def recusar_observador_sas(user: dict = Depends(get_current_user)) -> dict:
+    """Qualquer sessão, MENOS a do observador SAS (docs/47 §15.4).
+
+    Para as rotas que aceitam qualquer sessão de propósito — o acervo do banco,
+    a missão do dia —, porque o conteúdo é o mesmo para todos. O observador é
+    gente de fora do SAS e não tem o Banco (decisão de 11/12/2026): "o menu dele
+    não mostra" não é fechar, e o que não foi pedido fica fechado no servidor.
+    `tests/test_observador_sas.py::test_varredura...` passa por todas as rotas.
+    """
+    if user.get("tipo") == "observador_sas":
+        raise HTTPException(status_code=403, detail="Esta conta não tem o banco de questões.")
     return user
 
 

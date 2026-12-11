@@ -19,6 +19,14 @@ O que NÃO desce para o front é regra que já tem dono aqui:
   filtro da lista (routes/coordenacao_sas.py), com a população como segunda
   camada.
 
+**O observador SAS lê pelas mesmas funções** (docs/47 §15). O recorte dele não
+é uma turma: são os alunos das linhas da planilha com o e-mail dele
+(`observador_sas_aluno`, 0090) numa escola. A regra de cada aula, de cada marca
+e de cada média é a mesma — só muda quem entra na lista. E a referência dele é o
+PROGRAMA inteiro, e só o número (decisão de 11/12/2026): cada aula leva quantos
+alunos SAS foram chamados e quantos entraram, sem nome nem id, e cada simulado a
+média de todos os alunos SAS (a mesma `mediaDasDuasTurmas` da coordenação).
+
 As faixas de frequência (abaixo de 50%, de 50% a 69%, 70% ou mais) NÃO são
 calculadas aqui: dependem do período e da matéria que a pessoa escolhe na tela,
 e moram em `web/src/dominio/frequenciaSas.ts`, com teste. Elas não têm nome de
@@ -27,7 +35,10 @@ recomendação: Desafiar, Acompanhar e Intervir são só da nota (docs/47 §14.6
 
 from __future__ import annotations
 
+import logging
 from typing import Any
+
+from postgrest.exceptions import APIError
 
 from .aulas_ao_vivo import entra_na_conta
 from .notas_sas import ORDEM_DAS_MATERIAS as ORDEM_DAS_MATERIAS_DO_SIMULADO
@@ -40,20 +51,134 @@ NAO_CHAMADO = "-"
 
 _CAMPOS_DA_AULA = "id,titulo,materia,tipo,iniciada_em,encerrada_em"
 
+_VIEW_DA_PRESENCA = "v_presenca_aula_ao_vivo_sas_por_aluno"
+
+#: Quantos ids por `in.(...)`: é a URL do PostgREST (`scripts/carregar_alunos_sas.py`).
+_TRECHO_DO_IN = 200
+
+log = logging.getLogger("sas.coordenacao_sas")
+
+
+def _nomes_das_escolas(cliente: Any) -> dict[str, str]:
+    """id → nome de toda escola parceira (são ~100 linhas).
+
+    Base sem a 0090 não é erro da coordenação: as telas dela abriam antes da
+    escola existir, e continuam abrindo sem a coluna Escola.
+    """
+    try:
+        linhas = cliente.table("escola_sas").select("id,nome").execute().data or []
+    except APIError:
+        log.warning("escola_sas indisponivel (a 0090 nao esta aplicada?)", exc_info=True)
+        return {}
+    return {str(e["id"]): e.get("nome") or "" for e in linhas}
+
 
 def _alunos_da_turma(cliente: Any, turma: int) -> list[dict[str, Any]]:
-    """Os alunos ativos da turma, em ordem alfabética."""
-    return (
-        cliente.table("aluno")
-        .select("id,nome")
-        .eq("populacao", "sas")
-        .eq("turma_sas", turma)
-        .eq("ativo", True)
-        .order("nome")
-        .execute()
-        .data
-        or []
+    """Os alunos ativos da turma, em ordem alfabética, com a escola de cada um
+    (docs/47 §15.6: o filtro por escola da coordenação)."""
+    try:
+        alunos = (
+            cliente.table("aluno")
+            .select("id,nome,escola_sas_id")
+            .eq("populacao", "sas")
+            .eq("turma_sas", turma)
+            .eq("ativo", True)
+            .order("nome")
+            .execute()
+            .data
+            or []
+        )
+    except APIError:
+        # Base sem a 0090 (sem a coluna): a lista sai sem escola, como antes.
+        log.warning("aluno.escola_sas_id indisponivel (a 0090 nao esta aplicada?)", exc_info=True)
+        alunos = (
+            cliente.table("aluno")
+            .select("id,nome")
+            .eq("populacao", "sas")
+            .eq("turma_sas", turma)
+            .eq("ativo", True)
+            .order("nome")
+            .execute()
+            .data
+            or []
+        )
+    escolas = _nomes_das_escolas(cliente) if any(a.get("escola_sas_id") for a in alunos) else {}
+    for a in alunos:
+        a["escola"] = escolas.get(str(a.get("escola_sas_id") or "")) or None
+    return alunos
+
+
+def _presenca_por_aluno(
+    agregados: list[dict[str, Any]], ids: set[str]
+) -> tuple[dict[str, set[str]], dict[str, set[str]]]:
+    entrou: dict[str, set[str]] = {}
+    nao_entrou: dict[str, set[str]] = {}
+    for linha in agregados:
+        aluno = str(linha["aluno_id"])
+        if aluno not in ids:
+            continue
+        entrou[aluno] = {str(a) for a in linha.get("entrou_em") or []}
+        nao_entrou[aluno] = {str(a) for a in linha.get("nao_entrou_em") or []}
+    return entrou, nao_entrou
+
+
+def _montar_frequencia(
+    cliente: Any,
+    alunos: list[dict[str, Any]],
+    agregados: list[dict[str, Any]],
+    *,
+    campos_do_aluno: tuple[str, ...] = (),
+    programa: dict[str, tuple[int, int]] | None = None,
+) -> dict[str, Any]:
+    """A resposta da frequência para uma lista de alunos já escolhida.
+
+    A aula entra se algum aluno da lista foi chamado para ela. `campos_do_aluno`
+    são os que vão junto de cada aluno (a escola, na coordenação; a turma, no
+    observador). `programa`, quando vem, é `aula_id → (chamados, entraram)` de
+    todos os alunos SAS ativos: a referência do observador, só o número.
+    """
+    ids = {str(a["id"]) for a in alunos}
+    entrou, nao_entrou = _presenca_por_aluno(agregados, ids)
+
+    do_recorte = set().union(*entrou.values(), *nao_entrou.values()) if ids else set()
+    todas = cliente.table("aula_ao_vivo_sas").select(_CAMPOS_DA_AULA).execute().data or []
+    aulas = sorted(
+        (a for a in todas if str(a["id"]) in do_recorte),
+        key=lambda a: (str(a["iniciada_em"]), str(a["id"])),
     )
+
+    def marcas(aluno: str) -> str:
+        sim, nao = entrou.get(aluno, set()), nao_entrou.get(aluno, set())
+        return "".join(
+            ENTROU if str(a["id"]) in sim else NAO_ENTROU if str(a["id"]) in nao else NAO_CHAMADO
+            for a in aulas
+        )
+
+    def aula(a: dict[str, Any]) -> dict[str, Any]:
+        saida = {
+            "titulo": a["titulo"],
+            "materia": a.get("materia"),
+            "tipo": a["tipo"],
+            "iniciadaEm": a["iniciada_em"],
+            "naConta": entra_na_conta(a["tipo"], a.get("encerrada_em")),
+        }
+        if programa is not None:
+            chamados, entraram = programa.get(str(a["id"]), (0, 0))
+            saida["programa"] = {"chamados": chamados, "entraram": entraram}
+        return saida
+
+    return {
+        "aulas": [aula(a) for a in aulas],
+        "alunos": [
+            {
+                "id": str(a["id"]),
+                "nome": a.get("nome") or "",
+                "presencas": marcas(str(a["id"])),
+                **{campo: a.get(campo) for campo in campos_do_aluno},
+            }
+            for a in alunos
+        ],
+    }
 
 
 def frequencia_da_turma(cliente: Any, turma: int) -> dict[str, Any]:
@@ -65,55 +190,155 @@ def frequencia_da_turma(cliente: Any, turma: int) -> dict[str, Any]:
     de `aulas_do_aluno`, que também evita 200 uuids na URL do PostgREST.
     """
     alunos = _alunos_da_turma(cliente, turma)
-    ids = {str(a["id"]) for a in alunos}
-
     agregados = (
-        cliente.table("v_presenca_aula_ao_vivo_sas_por_aluno")
+        cliente.table(_VIEW_DA_PRESENCA)
         .select("aluno_id,entrou_em,nao_entrou_em")
         .eq("turma_sas", turma)
         .execute()
         .data
         or []
     )
-    entrou: dict[str, set[str]] = {}
-    nao_entrou: dict[str, set[str]] = {}
-    for linha in agregados:
-        aluno = str(linha["aluno_id"])
-        if aluno not in ids:
-            continue
-        entrou[aluno] = {str(a) for a in linha.get("entrou_em") or []}
-        nao_entrou[aluno] = {str(a) for a in linha.get("nao_entrou_em") or []}
+    return _montar_frequencia(cliente, alunos, agregados, campos_do_aluno=("escola",))
 
-    da_turma = set().union(*entrou.values(), *nao_entrou.values()) if ids else set()
-    todas = cliente.table("aula_ao_vivo_sas").select(_CAMPOS_DA_AULA).execute().data or []
-    aulas = sorted(
-        (a for a in todas if str(a["id"]) in da_turma),
-        key=lambda a: (str(a["iniciada_em"]), str(a["id"])),
+
+# ─── O observador SAS (docs/47 §15) ─────────────────────────────────────
+
+
+def alunos_do_observador(cliente: Any, observador_id: str) -> list[dict[str, Any]]:
+    """Os alunos ATIVOS e SAS que o observador vê, em ordem alfabética.
+
+    A lista sai de `observador_sas_aluno` pelo id da CONTA, que vem do token —
+    é a única porta. População e `ativo` são a segunda camada, como na
+    coordenação: aluno que saiu do programa some da tela do observador também.
+    """
+    ligacoes = (
+        cliente.table("observador_sas_aluno")
+        .select("aluno_id")
+        .eq("observador_id", observador_id)
+        .execute()
+        .data
+        or []
+    )
+    ids = sorted({str(linha["aluno_id"]) for linha in ligacoes})
+    alunos: list[dict[str, Any]] = []
+    for i in range(0, len(ids), _TRECHO_DO_IN):
+        alunos.extend(
+            cliente.table("aluno")
+            .select("id,nome,turma_sas,escola_sas_id")
+            .in_("id", ids[i : i + _TRECHO_DO_IN])
+            .eq("populacao", "sas")
+            .eq("ativo", True)
+            .execute()
+            .data
+            or []
+        )
+    alunos.sort(key=lambda a: (str(a.get("nome") or ""), str(a["id"])))
+    for a in alunos:
+        a["turma"] = a.get("turma_sas")
+    return alunos
+
+
+def escolas_do_observador(cliente: Any, observador_id: str) -> list[dict[str, Any]]:
+    """As escolas dos alunos que o observador vê, com quantos são em cada uma —
+    o seletor (docs/47 §15.4: quem cuida de várias escolas vê uma por vez).
+
+    Em ordem de nome. Aluno sem escola não tem onde aparecer e fica fora: a
+    carga sempre grava a escola de quem liga a um observador.
+    """
+    contagem: dict[str, int] = {}
+    for a in alunos_do_observador(cliente, observador_id):
+        escola = str(a.get("escola_sas_id") or "")
+        if escola:
+            contagem[escola] = contagem.get(escola, 0) + 1
+    nomes = _nomes_das_escolas(cliente) if contagem else {}
+    escolas = [
+        {"id": escola, "nome": nomes.get(escola) or "Escola", "alunos": n}
+        for escola, n in contagem.items()
+    ]
+    escolas.sort(key=lambda e: (e["nome"].casefold(), e["id"]))
+    return escolas
+
+
+def _alunos_do_observador_na_escola(
+    cliente: Any, observador_id: str, escola_id: str
+) -> list[dict[str, Any]] | None:
+    """Os alunos dele naquela escola, ou None se a escola não é de nenhum aluno
+    dele — a rota responde 404, igual para a escola de outro observador e para a
+    que não existe."""
+    alunos = [
+        a for a in alunos_do_observador(cliente, observador_id)
+        if str(a.get("escola_sas_id") or "") == escola_id
+    ]
+    return alunos or None
+
+
+def _ids_sas_ativos(cliente: Any) -> set[str]:
+    """Os alunos SAS ativos com turma: o "programa" da referência do observador,
+    o mesmo universo da `mediaDasDuasTurmas` (`_montar_simulados`)."""
+    linhas = (
+        cliente.table("aluno")
+        .select("id")
+        .eq("populacao", "sas")
+        .eq("ativo", True)
+        .not_.is_("turma_sas", "null")
+        .execute()
+        .data
+        or []
+    )
+    return {str(a["id"]) for a in linhas}
+
+
+def _presenca_do_programa(agregados: list[dict[str, Any]], ativos: set[str]) -> dict[str, tuple[int, int]]:
+    """aula_id → (chamados, entraram), somando todos os alunos SAS ativos.
+
+    É a referência do observador: a taxa de presença do programa numa aula, ou
+    num conjunto de aulas, é entraram ÷ chamados. Só contagem — nenhum id nem
+    nome de aluno de fora sai daqui.
+    """
+    chamados: dict[str, int] = {}
+    entraram: dict[str, int] = {}
+    for linha in agregados:
+        if str(linha["aluno_id"]) not in ativos:
+            continue
+        for aula in linha.get("entrou_em") or []:
+            chamados[str(aula)] = chamados.get(str(aula), 0) + 1
+            entraram[str(aula)] = entraram.get(str(aula), 0) + 1
+        for aula in linha.get("nao_entrou_em") or []:
+            chamados[str(aula)] = chamados.get(str(aula), 0) + 1
+    return {aula: (n, entraram.get(aula, 0)) for aula, n in chamados.items()}
+
+
+def frequencia_do_observador(cliente: Any, observador_id: str, escola_id: str) -> dict[str, Any] | None:
+    """A frequência dos alunos do observador numa escola, com a turma de cada um
+    e a presença do programa em cada aula. None: a escola não é dele.
+
+    Lê a view da presença INTEIRA (uma linha por aluno SAS, ~300): a referência
+    do programa precisa de todos, e é o mesmo volume das duas turmas da
+    coordenação juntas.
+    """
+    alunos = _alunos_do_observador_na_escola(cliente, observador_id, escola_id)
+    if alunos is None:
+        return None
+    agregados = (
+        cliente.table(_VIEW_DA_PRESENCA)
+        .select("aluno_id,entrou_em,nao_entrou_em")
+        .execute()
+        .data
+        or []
+    )
+    programa = _presenca_do_programa(agregados, _ids_sas_ativos(cliente))
+    return _montar_frequencia(
+        cliente, alunos, agregados, campos_do_aluno=("turma",), programa=programa
     )
 
-    def marcas(aluno: str) -> str:
-        sim, nao = entrou.get(aluno, set()), nao_entrou.get(aluno, set())
-        return "".join(
-            ENTROU if str(a["id"]) in sim else NAO_ENTROU if str(a["id"]) in nao else NAO_CHAMADO
-            for a in aulas
-        )
 
-    return {
-        "aulas": [
-            {
-                "titulo": a["titulo"],
-                "materia": a.get("materia"),
-                "tipo": a["tipo"],
-                "iniciadaEm": a["iniciada_em"],
-                "naConta": entra_na_conta(a["tipo"], a.get("encerrada_em")),
-            }
-            for a in aulas
-        ],
-        "alunos": [
-            {"id": str(a["id"]), "nome": a.get("nome") or "", "presencas": marcas(str(a["id"]))}
-            for a in alunos
-        ],
-    }
+def simulados_do_observador(cliente: Any, observador_id: str, escola_id: str) -> dict[str, Any] | None:
+    """Os simulados dos alunos do observador numa escola, com a média de todos
+    os alunos SAS em cada um. None: a escola não é dele."""
+    alunos = _alunos_do_observador_na_escola(cliente, observador_id, escola_id)
+    if alunos is None:
+        return None
+    return _montar_simulados(cliente, [str(a["id"]) for a in alunos])
 
 
 def _ordem_da_materia(materia: str) -> int:
@@ -122,7 +347,12 @@ def _ordem_da_materia(materia: str) -> int:
 
 
 def simulados_da_turma(cliente: Any, turma: int) -> dict[str, Any]:
-    """Os simulados do ano e o resultado de cada aluno da turma neles.
+    """Os simulados do ano e o resultado de cada aluno da turma neles."""
+    return _montar_simulados(cliente, [str(a["id"]) for a in _alunos_da_turma(cliente, turma)])
+
+
+def _montar_simulados(cliente: Any, ids_do_recorte: list[str]) -> dict[str, Any]:
+    """Os simulados do ano e o resultado de cada aluno do recorte neles.
 
     Lê as três tabelas da 0088 inteiras: são cinco simulados, ~1.400 resultados
     e ~4.000 linhas de matéria no ano — menos que uma página de qualquer outra
@@ -142,7 +372,7 @@ def simulados_da_turma(cliente: Any, turma: int) -> dict[str, Any]:
         or []
     )
     turma_de = {str(a["id"]): a.get("turma_sas") for a in alunos_sas}
-    ids_da_turma = [a["id"] for a in _alunos_da_turma(cliente, turma)]
+    do_recorte = set(ids_do_recorte)
 
     simulados = (
         cliente.table("simulado_sas")
@@ -181,7 +411,7 @@ def simulados_da_turma(cliente: Any, turma: int) -> dict[str, Any]:
         fez = r["situacao"] == "fez"
         if fez:
             notas_das_duas.setdefault(simulado, []).append(float(r["nota"]))
-        if turma_de[aluno] != turma:
+        if aluno not in do_recorte:
             continue
         por_aluno.setdefault(aluno, []).append(
             {
@@ -223,6 +453,6 @@ def simulados_da_turma(cliente: Any, turma: int) -> dict[str, Any]:
                 "id": str(aluno),
                 "resultados": sorted(por_aluno.get(str(aluno), []), key=lambda r: r["numero"]),
             }
-            for aluno in ids_da_turma
+            for aluno in ids_do_recorte
         ],
     }

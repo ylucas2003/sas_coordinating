@@ -22,7 +22,7 @@ inteiro, e um token emitido no mesmo segundo da troca empatava com o carimbo e
 sobrevivia a ela — inclusive a ficha de escolha de lado, que vale 10 minutos
 (docs/48 §3.3). Igualdade de geração não tem empate nem relógio.
 
-⚠️ **Só a coordenação passa por aqui** (`TABELA_DO_TIPO`). Aluno entra pelo
+⚠️ **Só a coordenação e o observador SAS passam por aqui** (`TABELA_DO_TIPO`). Aluno entra pelo
 Canvas e não tem senha no SAS; a cantina ficou de fora por decisão de
 04/12/2026 (docs/48 §1). Acrescentar um tipo é acrescentar a coluna na tabela
 dele antes — sem ela, a leitura falha e o guard devolve 503 para todo mundo
@@ -70,7 +70,15 @@ log = logging.getLogger("sas.sessoes_validas")
 TABELA_DO_TIPO: dict[str, str] = {
     "coordenador": "usuario_coordenacao",
     "coordenador_sas": "usuario_coordenacao_sas",
+    # O observador SAS tem senha, troca e "esqueci" como a coordenação (docs/47
+    # §15.5), e por isso a mesma geração (0090).
+    "observador_sas": "usuario_observador_sas",
 }
+
+#: Quem pode estar por trás de uma visualização do aluno (docs/49): só as duas
+#: coordenações. Não é `TABELA_DO_TIPO`: o observador tem geração e NÃO entra
+#: como aluno, e uma reivindicação com o tipo dele é token que ninguém emitiu.
+TIPOS_QUE_VISUALIZAM = frozenset({"coordenador", "coordenador_sas"})
 
 #: O claim do token com a geração em que a sessão nasceu.
 CLAIM = "ger"
@@ -206,6 +214,6 @@ def _conferir_quem_ve(quem_ve: Any, cliente: Any = None) -> None:
     porta da visualização (`sessoes.abrir_visualizacao`) a escreve, e um formato
     que ela não escreveu é token que ninguém sabe de onde veio.
     """
-    if not isinstance(quem_ve, dict) or quem_ve.get("tipo") not in TABELA_DO_TIPO:
+    if not isinstance(quem_ve, dict) or quem_ve.get("tipo") not in TIPOS_QUE_VISUALIZAM:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=MENSAGEM_SESSAO_ENCERRADA)
     conferir({"tipo": quem_ve["tipo"], "sub": quem_ve.get("id"), CLAIM: quem_ve.get(CLAIM)}, cliente)

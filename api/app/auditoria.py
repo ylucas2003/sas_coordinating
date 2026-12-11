@@ -197,8 +197,10 @@ def nomes_dos_atores(
 
     `ids` são pares `(ator_tipo, ator_id)`, como a trilha os grava — é o tipo
     que diz em que tabela procurar: `coordenador` em `usuario_coordenacao`,
-    `coordenador_sas` em `usuario_coordenacao_sas`, `aluno` em `aluno`.
-    Qualquer outro tipo fica sem nome.
+    `coordenador_sas` em `usuario_coordenacao_sas`, `observador_sas` em
+    `usuario_observador_sas` (docs/47 §15), `aluno` em `aluno`. Qualquer outro
+    tipo fica sem nome — e o observador que ainda não fez o primeiro acesso
+    também, porque o nome dele é nulo até lá.
 
     A coordenação SAS entrou na lista com a visualização do aluno (docs/49):
     até ali ela só gravava `login_ok`, que fica fora da linha do tempo padrão,
@@ -216,6 +218,7 @@ def nomes_dos_atores(
     """
     coord_ids: set[str] = set()
     coord_sas_ids: set[str] = set()
+    observador_ids: set[str] = set()
     aluno_ids: set[str] = set()
     for tipo, ator_id in ids:
         if not _e_id_de_conta(ator_id):
@@ -224,15 +227,18 @@ def nomes_dos_atores(
             coord_ids.add(ator_id)
         elif tipo == "coordenador_sas":
             coord_sas_ids.add(ator_id)
+        elif tipo == "observador_sas":
+            observador_ids.add(ator_id)
         elif tipo == "aluno":
             aluno_ids.add(ator_id)
 
     nomes: dict[str, str] = {}
     tem_foto: dict[str, bool] = {}
-    # As três tabelas têm `nome` e `foto_perfil_storage`: a mesma consulta serve.
+    # As quatro tabelas têm `nome` e `foto_perfil_storage`: a mesma consulta serve.
     for tabela, alvo in (
         ("usuario_coordenacao", coord_ids),
         ("usuario_coordenacao_sas", coord_sas_ids),
+        ("usuario_observador_sas", observador_ids),
         ("aluno", aluno_ids),
     ):
         if not alvo:
@@ -246,7 +252,10 @@ def nomes_dos_atores(
             or []
         )
         for linha in linhas:
-            nomes[linha["id"]] = linha["nome"]
+            # Observador sem primeiro acesso tem nome nulo: fica fora, e a tela
+            # cai no id, como para o ator que não existe mais.
+            if linha.get("nome"):
+                nomes[linha["id"]] = linha["nome"]
             tem_foto[linha["id"]] = linha.get("foto_perfil_storage") is not None
     return nomes, tem_foto
 

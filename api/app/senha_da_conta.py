@@ -36,15 +36,23 @@ log = logging.getLogger("sas.senha_da_conta")
 
 TABELA_DO_ARI = "usuario_coordenacao"
 TABELA_DO_SAS = "usuario_coordenacao_sas"
+#: O observador SAS (docs/47 §15): senha própria, troca e "esqueci" como a
+#: coordenação (decisão de 11/12/2026). Nunca é conta ligada.
+TABELA_DO_OBSERVADOR = "usuario_observador_sas"
 
 #: A coluna de `pedido_nova_senha` (0086) que aponta para cada tabela.
 COLUNA_DO_PEDIDO = {
     TABELA_DO_ARI: "usuario_coordenacao_id",
     TABELA_DO_SAS: "usuario_coordenacao_sas_id",
+    TABELA_DO_OBSERVADOR: "usuario_observador_sas_id",
 }
 
 #: O `tipo` de sessão de quem é dono de cada tabela — para a auditoria.
-TIPO_DA_TABELA = {TABELA_DO_ARI: "coordenador", TABELA_DO_SAS: "coordenador_sas"}
+TIPO_DA_TABELA = {
+    TABELA_DO_ARI: "coordenador",
+    TABELA_DO_SAS: "coordenador_sas",
+    TABELA_DO_OBSERVADOR: "observador_sas",
+}
 
 
 @dataclass(frozen=True)
@@ -92,6 +100,8 @@ def conta_da_sessao(cliente, sessao: dict[str, Any]) -> ContaDaSenha | None:
         return None
     if tipo == "coordenador":
         return conta_por_id(cliente, TABELA_DO_ARI, str(conta_id))
+    if tipo == "observador_sas":
+        return conta_por_id(cliente, TABELA_DO_OBSERVADOR, str(conta_id))
     if tipo != "coordenador_sas":
         return None
     linha = _ler(cliente, TABELA_DO_SAS, "id", str(conta_id),
@@ -109,7 +119,8 @@ def conta_por_email(cliente, email: str) -> ContaDaSenha | None:
     """A conta que ENTRA com este e-mail, na MESMA ordem de `/auth/login`.
 
     `usuario_coordenacao` primeiro; só o e-mail que não está lá é procurado em
-    `usuario_coordenacao_sas` (routes/auth.py). Ordem diferente daqui faria o
+    `usuario_coordenacao_sas`, e só o que não está em nenhuma das duas, em
+    `usuario_observador_sas` (routes/auth.py, docs/47 §15). Ordem diferente daqui faria o
     esqueci redefinir uma conta e o login abrir a outra (docs/48 §2). Pelo
     mesmo motivo, conta do Ari de Sá DESATIVADA não vira busca no lado SAS: o
     login também não a deixa cair para lá.
@@ -126,9 +137,19 @@ def conta_por_email(cliente, email: str) -> ContaDaSenha | None:
             # Base sem a 0085 (sem a coluna `email`): não há conta SAS com senha.
             log.warning("usuario_coordenacao_sas.email indisponivel", exc_info=True)
             return None
-        if do_sas is None:
-            return None
-        conta = _conta(do_sas, TABELA_DO_SAS)
+        if do_sas is not None:
+            conta = _conta(do_sas, TABELA_DO_SAS)
+        else:
+            try:
+                do_observador = _ler(cliente, TABELA_DO_OBSERVADOR, "email", email,
+                                     "id, email, senha_hash, ativo")
+            except APIError:
+                # Base sem a 0090: não há observador.
+                log.warning("usuario_observador_sas indisponivel", exc_info=True)
+                return None
+            if do_observador is None:
+                return None
+            conta = _conta(do_observador, TABELA_DO_OBSERVADOR)
     return conta if conta.ativo and conta.senha_hash else None
 
 

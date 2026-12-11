@@ -28,7 +28,7 @@ from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
 from supabase import Client
 
 from ..auditoria import registrar as auditar
-from ..auth import TIPOS_DE_ALUNO, get_current_coordenador, get_current_user
+from ..auth import TIPOS_DE_ALUNO, get_current_coordenador, get_current_user, recusar_observador_sas
 from ..banco import consultas, estatisticas, importancia, listas, progresso
 from ..capacidades import exigir_capacidade
 from ..schemas.banco import (
@@ -51,7 +51,7 @@ from ..schemas.banco import (
 )
 from ..supabase_client import get_supabase
 
-router = APIRouter(prefix="/banco", tags=["banco"])
+router = APIRouter(prefix="/banco", tags=["banco"], dependencies=[Depends(recusar_observador_sas)])
 
 
 # ─── Dono da sessão e erros ──────────────────────────────────────────────

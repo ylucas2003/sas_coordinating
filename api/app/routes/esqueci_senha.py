@@ -226,7 +226,8 @@ def _aberto(pedido: dict | None, agora: datetime) -> bool:
 
 
 _COLUNAS_DO_PEDIDO = (
-    "id, usuario_coordenacao_id, usuario_coordenacao_sas_id, hash_codigo, tentativas, "
+    "id, usuario_coordenacao_id, usuario_coordenacao_sas_id, usuario_observador_sas_id, "
+    "hash_codigo, tentativas, "
     "expira_em, usado_em, cancelado_em"
 )
 
@@ -242,11 +243,12 @@ def _pedido_pela_ficha(db, ficha: str) -> dict | None:
 
 
 def _conta_do_pedido(db, pedido: dict) -> senha_da_conta.ContaDaSenha | None:
-    if pedido.get("usuario_coordenacao_id"):
-        tabela, conta_id = senha_da_conta.TABELA_DO_ARI, pedido["usuario_coordenacao_id"]
-    else:
-        tabela, conta_id = senha_da_conta.TABELA_DO_SAS, pedido.get("usuario_coordenacao_sas_id")
-    if not conta_id:
+    # A conta do pedido é a única coluna preenchida das três (CHECK da 0090).
+    tabela, conta_id = next(
+        ((t, pedido.get(c)) for t, c in senha_da_conta.COLUNA_DO_PEDIDO.items() if pedido.get(c)),
+        (None, None),
+    )
+    if not tabela or not conta_id:
         return None
     conta = senha_da_conta.conta_por_id(db, tabela, str(conta_id))
     return conta if conta and conta.ativo else None
