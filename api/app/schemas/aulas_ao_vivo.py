@@ -50,4 +50,9 @@ class PresencaDoAluno(BaseModel):
 class MinhasAulas(BaseModel):
     # Em ordem de início. Sem paginação: um semestre inteiro são ~270 aulas.
     aulas: list[AulaAoVivo]
+    # O período inteiro. A faixa da tela não usa mais: fica para quem quiser o
+    # total (Tio Léo, MCP) sem somar os meses.
     presenca: PresencaDoAluno
+    # A mesma conta, por mês da escola ('2026-11'): é a da faixa, que mostra o
+    # mês aberto no calendário (pedido de 11/12, docs/47 §12.2).
+    presencaPorMes: dict[str, PresencaDoAluno]

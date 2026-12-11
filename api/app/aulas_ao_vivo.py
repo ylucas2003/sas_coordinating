@@ -14,6 +14,9 @@ Três decisões, e cada uma é uma linha daqui:
 * **A conta é "entrou, sobre chamado", e o tira-dúvidas fica FORA** (desenho de
   08/12, docs/47 §12.2). É opcional: contá-lo puniria quem não precisou de
   ajuda. Ele aparece no calendário e tem a contagem dele, à parte.
+* **A faixa da tela é a conta do MÊS que o calendário mostra** (pedido do
+  usuário em 11/12, docs/47 §12.2), e por isso a conta vem também por mês, no
+  fuso da escola — o mesmo em que o front põe a aula no dia do calendário.
 * **A gravação é a que o pipeline publicou** (`aula_gravacao`, 0034/0035),
   casada pela conferência do Canvas — a principal OU uma das salas juntadas,
   porque o professor pode ter gravado justamente na sala que a carga não
@@ -26,7 +29,10 @@ inventar um cronograma.
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any
+
+from .banco.missao import FUSO_DA_ESCOLA
 
 #: A ordem das matérias na faixa de presença: a da grade do curso. Matéria fora
 #: daqui (ou nula, que a carga deixa quando o título não diz) vem no fim.
@@ -121,6 +127,27 @@ def resumir_presenca(aulas: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+def mes_da_escola(instante: str) -> str:
+    """O mês, na escola, em que esse instante cai: '2026-11'.
+
+    É o fuso da escola, e não o UTC do banco: a aula das 21h30 do dia 30, em
+    Fortaleza, já é dia 1º em UTC, e cairia no mês seguinte ao do calendário
+    (que põe a aula no dia pelo mesmo fuso, `dominio/aulasAoVivo.ts::diaDaEscola`).
+    """
+    return datetime.fromisoformat(instante).astimezone(FUSO_DA_ESCOLA).strftime("%Y-%m")
+
+
+def presenca_por_mes(aulas: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """{'2026-11': a conta de `resumir_presenca` só com as aulas daquele mês}.
+
+    Mês sem aula não tem chave: a tela já diz "nenhuma aula em {mês}".
+    """
+    por_mes: dict[str, list[dict[str, Any]]] = {}
+    for aula in aulas:
+        por_mes.setdefault(mes_da_escola(aula["iniciadaEm"]), []).append(aula)
+    return {mes: resumir_presenca(lista) for mes, lista in sorted(por_mes.items())}
+
+
 def aulas_do_aluno(cliente: Any, aluno_id: str) -> dict[str, Any]:
     """As aulas para as quais o aluno foi chamado, com a presença e a gravação.
 
@@ -141,7 +168,7 @@ def aulas_do_aluno(cliente: Any, aluno_id: str) -> dict[str, Any]:
     )
     entrou_por_aula = {str(p["aula_id"]): bool(p["entrou"]) for p in presencas}
     if not entrou_por_aula:
-        return {"aulas": [], "presenca": resumir_presenca([])}
+        return {"aulas": [], "presenca": resumir_presenca([]), "presencaPorMes": {}}
 
     todas = cliente.table("aula_ao_vivo_sas").select(_CAMPOS_DA_AULA).execute().data or []
     do_aluno = [a for a in todas if str(a["id"]) in entrou_por_aula]
@@ -163,4 +190,4 @@ def aulas_do_aluno(cliente: Any, aluno_id: str) -> dict[str, Any]:
         ),
         key=lambda a: (a["iniciadaEm"], a["id"]),
     )
-    return {"aulas": aulas, "presenca": resumir_presenca(aulas)}
+    return {"aulas": aulas, "presenca": resumir_presenca(aulas), "presencaPorMes": presenca_por_mes(aulas)}

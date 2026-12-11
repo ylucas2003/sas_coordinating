@@ -1,11 +1,12 @@
-// A regra da aba Aulas (docs/47 §12): fuso da escola, grade do mês, teclas e o
-// que o mês vazio diz. Dados inventados.
+// A regra da aba Aulas (docs/47 §12): fuso da escola, grade do mês, teclas, o
+// que o mês vazio diz e o percentual da presença. Dados inventados.
 
 import { describe, expect, it } from 'vitest';
 
 import type { AulaAoVivo } from '../tipos/aulasAoVivo';
 import {
   aulasPorDia,
+  chaveDoMes,
   corDaMateria,
   dataLonga,
   diaDaEscola,
@@ -15,6 +16,7 @@ import {
   horarioDaAula,
   mensagemDoMes,
   nomeDaAula,
+  percentual,
   rotuloFalado,
   tituloDoMes,
 } from './aulasAoVivo';
@@ -143,5 +145,30 @@ describe('o mês sem aula', () => {
     const mensagem = mensagemDoMes([], 2026, 11);
     expect(mensagem?.titulo).toBe('Você ainda não tem aulas aqui');
     expect(mensagem?.irPara).toBeUndefined();
+  });
+});
+
+describe('presença do mês', () => {
+  it('a chave do mês é a da conta por mês do servidor', () => {
+    expect(chaveDoMes(2026, 10)).toBe('2026-11');
+    expect(chaveDoMes(2026, 0)).toBe('2026-01');
+    // O mês que passa de dezembro, como `trocarMes` gera, vira janeiro.
+    expect(chaveDoMes(2026, 12)).toBe('2027-01');
+  });
+
+  it('arredonda ao inteiro', () => {
+    expect(percentual(44, 161)).toBe(27);
+    expect(percentual(18, 60)).toBe(30);
+    expect(percentual(60, 60)).toBe(100);
+    expect(percentual(0, 5)).toBe(0);
+  });
+
+  it('não diz 100% para quem faltou nem 0% para quem entrou', () => {
+    expect(percentual(199, 200)).toBe(99);
+    expect(percentual(1, 300)).toBe(1);
+  });
+
+  it('sem aula, é zero e não divide por zero', () => {
+    expect(percentual(0, 0)).toBe(0);
   });
 });
