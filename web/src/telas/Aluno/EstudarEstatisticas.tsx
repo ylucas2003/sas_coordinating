@@ -10,6 +10,7 @@ import {
 } from '../../dominio/serieDoAssunto';
 import type { SerieDoAssunto } from '../../dominio/serieDoAssunto';
 import { useEstatisticasDoBanco } from '../../dados/aluno';
+import * as sessao from '../../servicos/sessao';
 import type {
   EstatisticasBanco,
   MateriaBanco,
@@ -191,14 +192,20 @@ export function EstudarEstatisticas() {
           eixo={eixo}
           suavizar={suavizar}
           onMudar={mudar}
-          onVerQuestoes={(codigo, nome, ano) => {
-            const recorte = new URLSearchParams({ materia, topico: codigo, assunto: nome });
-            // `anos` (lista), e não `ano`: o filtro do Banco é de múltipla
-            // escolha desde 02/09. Vindo daqui é um ano só — o que o aluno
-            // tocou no gráfico —, e lá ele pode acrescentar outros.
-            if (ano) recorte.set('anos', String(ano));
-            navegar(`/estudar/banco?${recorte}`);
-          }}
+          // Sem o banco do aluno (o SAS, desde 11/12 — docs/47 §5.1) não há
+          // para onde levar: some o botão e a coluna do gráfico deixa de ser tecla.
+          onVerQuestoes={
+            sessao.tem('aluno.banco')
+              ? (codigo, nome, ano) => {
+                  const recorte = new URLSearchParams({ materia, topico: codigo, assunto: nome });
+                  // `anos` (lista), e não `ano`: o filtro do Banco é de múltipla
+                  // escolha desde 02/09. Vindo daqui é um ano só — o que o aluno
+                  // tocou no gráfico —, e lá ele pode acrescentar outros.
+                  if (ano) recorte.set('anos', String(ano));
+                  navegar(`/estudar/banco?${recorte}`);
+                }
+              : undefined
+          }
         />
       ) : vista === 'mapa' ? (
         <MapaDoEdital dados={dados} onAbrir={(codigo) => mudar({ assunto: codigo })} onMudar={mudar} />
@@ -601,7 +608,8 @@ function Ficha({
   eixo: 'percentual' | 'contagem';
   suavizar: boolean;
   onMudar: (m: Record<string, string | null>) => void;
-  onVerQuestoes: (codigo: string, nome: string, ano?: number) => void;
+  /** Ausente para quem não tem o banco do aluno: sem botão e sem coluna clicável. */
+  onVerQuestoes?: (codigo: string, nome: string, ano?: number) => void;
 }) {
   // Só as bancas que o recorte pede. Cada série sai da resposta DELA — é assim
   // que o domínio de anos de cada uma respeita o próprio acervo.
@@ -693,7 +701,7 @@ function Ficha({
         <GraficoDoAssunto
           nome={topico.nome}
           series={series}
-          onAno={(ano) => onVerQuestoes(topico.codigo, topico.nome, ano)}
+          onAno={onVerQuestoes && ((ano) => onVerQuestoes(topico.codigo, topico.nome, ano))}
         />
 
         <div className="alu-ficha__eixos">
@@ -758,13 +766,15 @@ function Ficha({
         </p>
       )}
 
-      <button
-        type="button"
-        className="alu-tecla alu-tecla--larga"
-        onClick={() => onVerQuestoes(topico.codigo, topico.nome)}
-      >
-        Ver as questões deste assunto
-      </button>
+      {onVerQuestoes && (
+        <button
+          type="button"
+          className="alu-tecla alu-tecla--larga"
+          onClick={() => onVerQuestoes(topico.codigo, topico.nome)}
+        >
+          Ver as questões deste assunto
+        </button>
+      )}
       <button
         type="button"
         className="alu-tecla alu-tecla--fantasma alu-tecla--larga"

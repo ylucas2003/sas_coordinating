@@ -25,9 +25,12 @@ export function fonteVisivel(chave: string): boolean {
  * a de assunto ordena por um fixture (`importanciaDoAssunto`).
  */
 export function origemDoTreinoPermitida(origem: string): boolean {
+  // Toda fila de treino é feita de questões do banco: sem o banco do aluno (o
+  // SAS, desde 11/12 — docs/47 §5.1), nenhuma origem abre.
+  if (!sessao.tem('aluno.banco')) return false;
   switch (origem) {
     case 'lista':
-      return sessao.tem('aluno.estudar');
+      return true;
     case 'prioridade':
       return sessao.tem('aluno.hoje');
     case 'erros':

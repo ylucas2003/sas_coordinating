@@ -44,9 +44,9 @@ describe('fonteVisivel', () => {
 });
 
 describe('origemDoTreinoPermitida', () => {
-  it('o aluno SAS treina só pela lista que ele montou', () => {
+  it('o aluno SAS não treina por origem nenhuma: o banco do aluno saiu dele em 11/12', () => {
     comSessao('aluno_sas');
-    expect(origemDoTreinoPermitida('lista')).toBe(true);
+    expect(origemDoTreinoPermitida('lista')).toBe(false);
     expect(origemDoTreinoPermitida('prioridade')).toBe(false);
     expect(origemDoTreinoPermitida('erros')).toBe(false);
     expect(origemDoTreinoPermitida('assunto')).toBe(false);

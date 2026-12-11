@@ -51,6 +51,15 @@ def test_o_aluno_sas_tem_estudar_aulas_e_notas():
     assert do_aluno_sas == ["aluno.aulas", "aluno.estudar", "aluno.notas"]
 
 
+def test_o_banco_do_aluno_e_so_do_ari_de_sa():
+    """Os cartões Banco e Meu progresso saíram do Estudar do SAS em 11/12, a
+    pedido do usuário (docs/47 §5.1). O Estudar do SAS fica com Estatísticas e
+    Horário de estudos."""
+    assert tem_capacidade({"tipo": "aluno"}, "aluno.banco")
+    assert not tem_capacidade({"tipo": "aluno_sas"}, "aluno.banco")
+    assert not tem_capacidade({"tipo": "coordenador_sas"}, "aluno.banco")
+
+
 def test_a_aba_notas_e_so_do_sas():
     """As notas do Ari de Sá são a aba Provas, do Canvas; a aba Notas lê as
     planilhas da plataforma de provas do SAS (docs/47 §13)."""

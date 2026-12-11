@@ -19,6 +19,7 @@ export type Populacao = 'ari_de_sa' | 'sas';
 
 export type Capacidade =
   | 'aluno.estudar'
+  | 'aluno.banco'
   | 'aluno.hoje'
   | 'aluno.provas'
   | 'aluno.jornada'
@@ -43,7 +44,12 @@ const SO_SAS: readonly Populacao[] = ['sas'];
 
 export const CAPACIDADES: Readonly<Record<Capacidade, readonly Populacao[]>> = {
   // ── Área do aluno (docs/47 §5) ─────────────────────────────────────────
+  // Estatísticas e horário de estudos: o que as duas populações têm no Estudar.
   'aluno.estudar': AMBAS,
+  // O banco de questões do lado do aluno — cartões Banco e Meu progresso,
+  // listas, treino, questão em tela cheia e o "Ver as questões" das
+  // Estatísticas. Só o Ari de Sá desde 11/12 (docs/47 §5.1).
+  'aluno.banco': SO_ARI_DE_SA,
   'aluno.hoje': SO_ARI_DE_SA,
   'aluno.provas': SO_ARI_DE_SA,
   'aluno.jornada': SO_ARI_DE_SA,

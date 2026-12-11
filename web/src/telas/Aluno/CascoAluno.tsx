@@ -210,10 +210,17 @@ export function CascoAluno() {
               <Route path="/" element={<Navigate to={inicio} replace />} />
             )}
             <Route path="/estudar" element={<Estudar />} />
-            <Route path="/estudar/banco" element={<EstudarBanco />} />
             <Route path="/estudar/estatisticas" element={<EstudarEstatisticas />} />
-            <Route path="/estudar/progresso" element={<EstudarProgresso />} />
             <Route path="/estudar/horario" element={<EstudarHorario />} />
+            {/* O banco do aluno é só do Ari de Sá desde 11/12 (docs/47 §5.1). */}
+            {sessao.tem('aluno.banco') && (
+              <>
+                <Route path="/estudar/banco" element={<EstudarBanco />} />
+                <Route path="/estudar/progresso" element={<EstudarProgresso />} />
+                <Route path="/estudar/listas" element={<EstudarListas />} />
+                <Route path="/estudar/listas/:id" element={<EstudarLista />} />
+              </>
+            )}
             {/* A antiga "O que mais cai" rodava em mock e mostrava "você acerta
                 X%" — a métrica que o desenho de 02/09 tirou de Estatísticas. A
                 tela saiu; o caminho fica, porque pode estar em link salvo. */}
@@ -221,8 +228,6 @@ export function CascoAluno() {
               path="/estudar/assuntos"
               element={<Navigate to="/estudar/estatisticas" replace />}
             />
-            <Route path="/estudar/listas" element={<EstudarListas />} />
-            <Route path="/estudar/listas/:id" element={<EstudarLista />} />
             {sessao.tem('aluno.provas') && (
               <>
                 <Route path="/provas" element={<Provas />} />

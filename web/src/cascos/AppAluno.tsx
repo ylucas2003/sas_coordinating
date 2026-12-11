@@ -45,7 +45,9 @@ export default function AppAluno() {
     <Routes>
       <Route path="/treino/:origem/resumo" element={<SoComOrigemPermitida><TreinoResumo /></SoComOrigemPermitida>} />
       <Route path="/treino/:origem/*" element={<SoComOrigemPermitida><Treino /></SoComOrigemPermitida>} />
-      <Route path="/questao/:id" element={<QuestaoTelaCheia />} />
+      {/* A questão em tela cheia é do banco do aluno, que o SAS não tem desde
+          11/12 (docs/47 §5.1): sem a rota, o endereço cai no casco e volta ao início. */}
+      {sessao.tem('aluno.banco') && <Route path="/questao/:id" element={<QuestaoTelaCheia />} />}
       <Route path="*" element={<CascoAluno />} />
     </Routes>
   );
