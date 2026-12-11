@@ -2,8 +2,10 @@ import { Link, useLocation } from 'react-router-dom';
 
 import { Marca } from '../../componentes/layout/Rail';
 import { caminhoNaEscola, lerCaminhoDaEscola } from '../../dominio/escolasSas';
+import * as sessao from '../../servicos/sessao';
 import type { EscolaDoObservadorSas } from '../../tipos/coordenacaoSas';
 import { ContaSas, DESTINOS_DA_TURMA } from '../CoordenacaoSas/RailSas';
+import { ContaDaVisualizacao } from './VisualizacaoDoObservador';
 
 /**
  * O rail do observador SAS: um bloco por escola, cada um com Painel, Alunos,
@@ -81,7 +83,9 @@ export function RailObservador({ escolas }: { escolas: readonly EscolaDoObservad
         })}
       </div>
 
-      <ContaSas />
+      {/* Na visualização (docs/47 §15.11), a conta é a da coordenação guardada:
+          "Sair" e "Trocar senha" seriam da conta errada. */}
+      {sessao.emVisualizacao() ? <ContaDaVisualizacao /> : <ContaSas />}
     </nav>
   );
 }

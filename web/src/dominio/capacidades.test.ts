@@ -29,10 +29,11 @@ describe('temCapacidade', () => {
   });
 
   // Alunos e Banco são de 01/12; entrar como aluno, de 04/12 (docs/49); a
-  // frequência (Aulas) e os simulados (Notas) da turma, de 10/12 (docs/47 §14).
+  // frequência (Aulas) e os simulados (Notas) da turma, de 10/12 (docs/47 §14);
+  // entrar como observador, de 11/12 (docs/47 §15.11).
   // Mudar a lista é decisão de produto, e este teste obriga a decisão a passar
   // pelo doc.
-  it('o coordenador SAS tem Alunos, Aulas, Banco, entrar como aluno e Notas, e mais nada', () => {
+  it('o coordenador SAS tem Alunos, Aulas, Banco, entrar como aluno ou observador e Notas, e mais nada', () => {
     const doCoordenadorSas = (Object.keys(CAPACIDADES) as Capacidade[]).filter((c) =>
       temCapacidade('coordenador_sas', c),
     );
@@ -41,6 +42,7 @@ describe('temCapacidade', () => {
       'coordenacao.aulas',
       'coordenacao.banco',
       'coordenacao.entrar_como_aluno',
+      'coordenacao.entrar_como_observador',
       'coordenacao.notas',
     ]);
   });

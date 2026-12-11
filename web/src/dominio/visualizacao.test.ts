@@ -5,10 +5,11 @@ import {
   devolverCoordenacao,
   emVisualizacao,
   filtrarAlunos,
+  filtrarObservadores,
   guardarCoordenacao,
   turmasDaLista,
 } from './visualizacao';
-import type { AlunoParaVisualizar, Armazem } from './visualizacao';
+import type { AlunoParaVisualizar, Armazem, ObservadorParaVisualizar } from './visualizacao';
 
 /** Um `sessionStorage` de mentira, na ordem de inserção. */
 function armazem(inicial: Record<string, string> = {}): Armazem & { tudo(): Record<string, string> } {
@@ -106,5 +107,33 @@ describe('a lista', () => {
     expect(filtrarAlunos(ALUNOS, filtros).map((a) => a.id)).toEqual(['3']);
     expect(filtrarAlunos(ALUNOS, { ...SEM_FILTRO, entrada: new Set(['nunca'] as const) }).map((a) => a.id))
       .toEqual(['2']);
+  });
+});
+
+describe('a lista de observadores (docs/47 §15.11)', () => {
+  const observadores: ObservadorParaVisualizar[] = [
+    { id: 'o1', nome: 'Olga Teste', email: 'olga@escola-um.test', escolas: ['Colégio Alfa'], alunos: 3, jaEntrou: true },
+    { id: 'o2', nome: null, email: 'ponto.focal@rede.test', escolas: ['Escola Beta', 'Escola Gama'], alunos: 5, jaEntrou: false },
+  ];
+  const nenhum = { entrada: new Set<never>(), busca: '' };
+
+  it('sem filtro, todos', () => {
+    expect(filtrarObservadores(observadores, nenhum).map((o) => o.id)).toEqual(['o1', 'o2']);
+  });
+
+  it('a busca acha pelo nome, pelo e-mail e pela escola, sem acento e sem caixa', () => {
+    expect(filtrarObservadores(observadores, { ...nenhum, busca: 'olga' }).map((o) => o.id)).toEqual(['o1']);
+    expect(filtrarObservadores(observadores, { ...nenhum, busca: 'PONTO.FOCAL' }).map((o) => o.id)).toEqual(['o2']);
+    expect(filtrarObservadores(observadores, { ...nenhum, busca: 'colegio alfa' }).map((o) => o.id)).toEqual(['o1']);
+    expect(filtrarObservadores(observadores, { ...nenhum, busca: 'gama' }).map((o) => o.id)).toEqual(['o2']);
+  });
+
+  it('quem ainda não deu nome não quebra a busca', () => {
+    expect(filtrarObservadores(observadores, { ...nenhum, busca: 'null' })).toEqual([]);
+  });
+
+  it('o filtro de entrada separa quem já entrou de quem nunca entrou', () => {
+    expect(filtrarObservadores(observadores, { entrada: new Set(['nunca'] as const), busca: '' }).map((o) => o.id)).toEqual(['o2']);
+    expect(filtrarObservadores(observadores, { entrada: new Set(['entraram'] as const), busca: '' }).map((o) => o.id)).toEqual(['o1']);
   });
 });

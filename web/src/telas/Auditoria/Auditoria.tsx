@@ -59,6 +59,8 @@ const ACAO_LABEL: Record<string, string> = {
   // nada, mas é alguém da coordenação abrindo a conta de um menor — o que mais
   // se quer achar numa trilha sem precisar pedir.
   visualizacao_aluno: 'entrou como aluno (só leitura)',
+  // docs/47 §15.11: a coordenação SAS vendo como o ponto focal de uma escola.
+  visualizacao_observador: 'entrou como observador (só leitura)',
 };
 
 function fmtQuando(iso: string): string {

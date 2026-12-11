@@ -5,6 +5,7 @@ import * as sessao from '../servicos/sessao';
 
 export const chavesObservadorSas = {
   escolas: ['observador-sas', 'escolas'] as const,
+  perfil: ['observador-sas', 'perfil'] as const,
   frequencia: (escola: string) => ['observador-sas', 'frequencia', escola] as const,
   simulados: (escola: string) => ['observador-sas', 'simulados', escola] as const,
 };
@@ -26,5 +27,19 @@ export function useDefinirNomeDoObservador() {
   return useMutation({
     mutationFn: (nome: string) => api.definirNomeDoObservador(nome),
     onSuccess: (resposta) => sessao.definirNome(resposta.nome, resposta.access_token),
+  });
+}
+
+/**
+ * Nome e e-mail da conta. Só a visualização lê (docs/47 §15.11): o observador
+ * que ainda não deu nome aparece para a coordenação pelo e-mail, que o token
+ * não leva.
+ */
+export function usePerfilDoObservador(ligado: boolean) {
+  return useQuery({
+    queryKey: chavesObservadorSas.perfil,
+    queryFn: api.perfilDoObservador,
+    enabled: ligado,
+    staleTime: Number.POSITIVE_INFINITY,
   });
 }

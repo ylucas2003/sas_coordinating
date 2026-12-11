@@ -128,3 +128,42 @@ export function filtrarAlunos(
     return palavras.every((p) => alvo.includes(p));
   });
 }
+
+// ─── A lista de observadores (docs/47 §15.11) ───────────────────────────────
+
+/** O que `GET /visualizacao/observadores` devolve, um por observador SAS ativo. */
+export interface ObservadorParaVisualizar {
+  id: string;
+  /** `null` até o primeiro acesso: a conta nasce só com o e-mail (docs/47 §15.5). */
+  nome: string | null;
+  email: string;
+  /** As escolas dos alunos ativos dele, em ordem alfabética. */
+  escolas: string[];
+  /** Quantos alunos ativos ele acompanha. */
+  alunos: number;
+  jaEntrou: boolean;
+}
+
+export interface FiltrosDosObservadores {
+  entrada: ReadonlySet<FiltroDeEntrada>;
+  busca: string;
+}
+
+/**
+ * O recorte da lista de observadores. A busca casa nome, e-mail ou escola, sem
+ * acento e sem caixa, e cada palavra tem de aparecer: a coordenação procura
+ * tanto pela pessoa quanto pela escola dela ("colegio alfa" acha o observador
+ * do Colégio Alfa).
+ */
+export function filtrarObservadores(
+  observadores: readonly ObservadorParaVisualizar[],
+  filtros: FiltrosDosObservadores,
+): ObservadorParaVisualizar[] {
+  const palavras = normalizar(filtros.busca.trim()).split(/\s+/).filter(Boolean);
+  return observadores.filter((o) => {
+    if (filtros.entrada.size && !filtros.entrada.has(o.jaEntrou ? 'entraram' : 'nunca')) return false;
+    if (!palavras.length) return true;
+    const alvo = normalizar(`${o.nome ?? ''} ${o.email} ${o.escolas.join(' ')}`);
+    return palavras.every((p) => alvo.includes(p));
+  });
+}

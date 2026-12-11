@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { caminhoAoTrocarDeTurma, rotuloDaTurma, TURMAS_SAS } from '../../dominio/turmasSas';
 import { useTurmasDaCoordenacaoSas } from '../../hooks/coordenacaoSas';
 import { CartaoEntrarComoAluno } from '../EntrarComoAluno/EntrarComoAluno';
+import { CartaoEntrarComoObservador } from '../EntrarComoObservador/EntrarComoObservador';
 import { useTurmaDoEndereco } from './pecasSas';
 
 // O que a coordenação SAS tem fora das quatro abas da turma (docs/47 §5.4): a
@@ -13,10 +14,11 @@ import { useTurmaDoEndereco } from './pecasSas';
 // era "só a lista".
 
 /**
- * O hub de Administração da coordenação SAS: um card só, o de entrar como um
- * aluno (docs/49). Até 04/12/2026 era aba vazia por decisão (docs/47 §1) — a
- * primeira ferramenta que a coordenação SAS pediu foi esta, e ela é a mesma do
- * Ari de Sá, com a população recortada pelo servidor.
+ * O hub de Administração da coordenação SAS: entrar como um aluno (docs/49) e,
+ * desde 11/12/2026, entrar como um observador (docs/47 §15.11). Até 04/12/2026
+ * era aba vazia por decisão (docs/47 §1) — a primeira ferramenta que a
+ * coordenação SAS pediu foi a do aluno, a mesma do Ari de Sá, com a população
+ * recortada pelo servidor.
  */
 export function AdministracaoSas() {
   return (
@@ -28,6 +30,7 @@ export function AdministracaoSas() {
       </div>
       <div className="campo-grade">
         <CartaoEntrarComoAluno />
+        <CartaoEntrarComoObservador />
       </div>
     </div>
   );

@@ -1433,3 +1433,80 @@ a.csas-cartao:hover {
     min-width: 0;
   }
 }
+
+/* ── Vendo como o observador (docs/47 §15.11) ─────────────────────────────
+   A saída da visualização, no lugar da conta do rodapé do rail: o canto
+   inferior esquerdo, como o botão do aluno (`.alu-visualizacao`), e com o
+   mesmo contraste invertido, que se lê nos dois temas. No celular o rail é a
+   barra inferior, e o botão sai dela e flutua logo acima, largo, porque a
+   saída não pode encolher até virar só um ícone. */
+.csas-visualizacao {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  margin-top: 16px;
+  padding: 8px 12px;
+  border: none;
+  border-radius: var(--radius-md);
+  background: var(--sas-texto);
+  color: var(--sas-fundo);
+  text-align: left;
+  cursor: pointer;
+}
+
+.csas-visualizacao:focus-visible {
+  outline: 2px solid var(--sas-magnitude);
+  outline-offset: 2px;
+}
+
+.csas-visualizacao svg {
+  flex: none;
+}
+
+.csas-visualizacao__texto {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+/* Duas linhas, e não reticências: o e-mail de quem ainda não deu nome é
+   longo, e no rail de 240px a reticência comia o "só leitura", que é a parte
+   que mais importa dizer. */
+.csas-visualizacao__quem {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.8;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.csas-visualizacao__acao {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+@media (max-width: 760px) {
+  .csas-visualizacao {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    width: auto;
+    /* Acima da barra inferior (52px de item + 12px de respiro + o vão seguro). */
+    bottom: calc(76px + env(safe-area-inset-bottom));
+    margin: 0;
+    z-index: 51;
+    border-radius: var(--radius-pill);
+  }
+
+  /* A reserva: sem ela, o fim de cada tela fica embaixo do botão. */
+  body:has(.csas-visualizacao) .casco__main {
+    padding-bottom: calc(196px + env(safe-area-inset-bottom));
+  }
+}

@@ -7,6 +7,7 @@ import { caminhoNaEscola, lerCaminhoDaEscola } from '../../dominio/escolasSas';
 import * as sessao from '../../servicos/sessao';
 import type { EscolaDoObservadorSas } from '../../tipos/coordenacaoSas';
 import { useFrequenciaDoRecorte } from '../CoordenacaoSas/recorte';
+import { useQuemEstaSendoVisto } from './VisualizacaoDoObservador';
 
 /**
  * A topbar do observador SAS: migalhas, tema e identidade, com as classes da
@@ -39,6 +40,11 @@ export function TopbarObservador({ escolas }: { escolas: readonly EscolaDoObserv
     }
   }
   const nome = sessao.nome();
+  const visualizacao = sessao.emVisualizacao();
+  const quem = useQuemEstaSendoVisto();
+  const identidade = visualizacao
+    ? `Vendo como ${quem} · só leitura`
+    : nome ? `${nome} · observador SAS` : 'observador SAS';
 
   return (
     <header className="topbar">
@@ -69,11 +75,11 @@ export function TopbarObservador({ escolas }: { escolas: readonly EscolaDoObserv
           <Avatar
             tipo="coordenador"
             proprio
-            nome={nome}
+            nome={nome || quem}
             temFoto={sessao.temFoto()}
             className="topbar__identidade-avatar"
           />
-          <span className="topbar__identidade-papel">{nome ? `${nome} · observador SAS` : 'observador SAS'}</span>
+          <span className="topbar__identidade-papel">{identidade}</span>
         </div>
       </div>
     </header>
