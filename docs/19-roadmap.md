@@ -965,17 +965,38 @@ reescrever o histórico de um repositório já empurrado é decisão do dono.
 > Claude Design; os desvios estão em 47 §14.5. Fica aberto 2027 (o banco não tem
 > ano, 47 §14.8).
 
-### 📋 Observador SAS · o ponto focal da escola parceira *(11/12, só desenho)* — [47 §15](47-alunos-sas.md)
+### 🔨 Observador SAS · o ponto focal da escola parceira *(11/12, implementado, fora de produção)* — [47 §15](47-alunos-sas.md)
 
-> **Desenhado, sem código.** Um terceiro perfil do SAS: a pessoa de cada escola parceira
-> que acompanha os alunos que a escola pôs no programa. Escolas e observadores vêm da
-> planilha "Relação Escola X Alunos" (94 escolas, 94 e-mails, os 284 alunos casam pelo
-> nome). O observador vê **só os alunos das linhas dele**, uma escola por vez, com Painel,
-> Alunos, Aulas e Provas, e nada mais. A senha inicial é entregue por alguém, e o nome ele
-> preenche no primeiro acesso. A coordenação SAS ganha o filtro por escola. Pede um tipo
-> de sessão novo (`observador_sas`) e um lado novo no catálogo de capacidades (47 §15.7).
-> Aberto: três pares de e-mails que podem ser a mesma pessoa, com a Juliana (47 §15.8).
-
+> **Código pronto, fora de produção.** Um terceiro perfil do SAS: a pessoa de cada escola
+> parceira que acompanha os alunos que a escola pôs no programa. Escolas e observadores vêm
+> da planilha "Relação Escola X Alunos" (94 escolas, 88 contas na primeira carga, os 284
+> alunos casam pelo nome). O observador vê **só os alunos das linhas dele**, uma escola por
+> vez, com Painel, Alunos, Aulas e Provas (e a ficha), contra a média do programa, e nada
+> mais. A senha é sorteada pela carga e entregue por alguém. No primeiro acesso ele dá o
+> nome, e a foto é opcional. A coordenação SAS ganhou a coluna e o filtro de escola.
+>
+> No código:
+>
+> - migration **0090**;
+> - o tipo de sessão `observador_sas` com lado próprio (`observador.aulas`,
+>   `observador.notas`);
+> - `GET /observador-sas/{escolas,frequencia,simulados,perfil}` e o `PUT` do perfil;
+> - a carga `carregar_observadores_sas.py` (redução local sem nome de aluno, gravação no
+>   servidor);
+> - as seis telas da coordenação lendo um **recorte**, turma ou escola.
+>
+> Um teste varre **todas as rotas** com o token do observador. Ele achou `/missao/hoje`
+> aberta para o observador, e ela foi fechada (47 §15.7).
+>
+> **Para ir ao ar**, com autorização: deploy com `--migrar` e a carga (47 §15.10).
+>
+> Aberto (47 §15.8):
+>
+> - três pares de e-mails que podem ser a mesma pessoa, com a Juliana: essas três escolas
+>   entram sem observador;
+> - o `.comm`;
+> - o canal das senhas;
+> - o ano, para 2027.
 ---
 
 ## 3.9 · A área do aluno · front escrito, backend pendente *(30/08)*

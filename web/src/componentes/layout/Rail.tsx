@@ -65,14 +65,17 @@ export function Rail() {
 }
 
 /** A marca do colégio, e o olho que diz de que produto esta janela é. */
-export function Marca() {
+// O olho diz de que lado da casa a pessoa está: o observador SAS é o ponto
+// focal da escola parceira, não da coordenação (docs/47 §15), e ler
+// "Coordenação" no rail dele prometeria um papel que ele não tem.
+export function Marca({ olho = 'Coordenação' }: { olho?: string }) {
   return (
     <div className="rail__marca">
       {/* O asterisco do SAS saiu: era um símbolo inventado ao lado de uma marca de
           verdade, e a prancheta desenha só a do Ari. Não é link — "Painel" está
           logo abaixo e um segundo caminho para o mesmo lugar não é atalho, é ruído. */}
       <span className="rail__logo" role="img" aria-label="Colégio Ari de Sá Cavalcante" />
-      <span className="rail__olho">Coordenação</span>
+      <span className="rail__olho">{olho}</span>
     </div>
   );
 }

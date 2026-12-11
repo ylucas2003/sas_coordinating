@@ -3,11 +3,16 @@ import { Link, useNavigate } from 'react-router-dom';
 
 import { emDecimos, FAIXAS, faixaDosDecimos, fmtDecimos, MATERIAS, ORDEM_DAS_FAIXAS } from '../../dominio/notasSas';
 import { dataDoSimulado, resumirSimulados, rotuloDoSimulado } from '../../dominio/simuladosSas';
-import { caminhoDaFicha, caminhoDoSimulado, caminhoNaTurma, rotuloDaTurma } from '../../dominio/turmasSas';
-import { useFrequenciaDaTurmaSas, useSimuladosDaTurmaSas } from '../../hooks/coordenacaoSas';
 import { GraficoDeSimulados } from './GraficoDeSimulados';
-import { EstadoDaCarga, PilulaDaFaixaDaNota, useTurmaDoEndereco, Vazio } from './pecasSas';
-import { SeletorDeTurmaSas } from './TelasDaTurmaSas';
+import { EstadoDaCarga, PilulaDaFaixaDaNota, Vazio } from './pecasSas';
+import {
+  COLUNA_DA_REFERENCIA,
+  NOME_DA_REFERENCIA,
+  SeletorDoRecorte,
+  useFrequenciaDoRecorte,
+  useRecorteSas,
+  useSimuladosDoRecorte,
+} from './recorte';
 
 // Os simulados de uma turma SAS (docs/47 §14.2): a média da turma em cada um,
 // contra a média das duas turmas, quantos fizeram, e a ficha de cada simulado.
@@ -20,19 +25,22 @@ function anoDosSimulados(anos: number[]): string {
 }
 
 export function ProvasDaTurmaSas() {
-  const { turma } = useTurmaDoEndereco();
+  const recorteSas = useRecorteSas();
   const navegar = useNavigate();
-  const sims = useSimuladosDaTurmaSas(turma);
+  const sims = useSimuladosDoRecorte();
   const resumo = useMemo(() => (sims.data ? resumirSimulados(sims.data) : null), [sims.data]);
+  // A coordenação compara com as duas turmas; o observador, com o programa —
+  // o mesmo número (`mediaDasDuasTurmas` é de todos os alunos SAS ativos).
+  const referencia = NOME_DA_REFERENCIA[recorteSas.referencia];
   const titulo = `Simulados${sims.data ? anoDosSimulados(sims.data.simulados.map((s) => s.ano)) : ''}`;
 
   return (
     <div className="tela csas-provas">
-      <SeletorDeTurmaSas />
+      <SeletorDoRecorte />
       <div className="tela-cabecalho">
         <div>
           <h1 className="tela-titulo">{titulo}</h1>
-          <p className="tela-subtitulo">{rotuloDaTurma(turma)}</p>
+          <p className="tela-subtitulo">{recorteSas.nome}</p>
         </div>
       </div>
 
@@ -44,14 +52,14 @@ export function ProvasDaTurmaSas() {
           tentarDeNovo={() => sims.refetch()}
         />
       ) : resumo.length === 0 ? (
-        <Vazio frase={`Ainda não há simulado da ${rotuloDaTurma(turma)} na plataforma.`} />
+        <Vazio frase={recorteSas.frases.semSimulado} />
       ) : (
         <>
           <section className="csas-secao" aria-label="Média por simulado">
             <GraficoDeSimulados
-              titulo={`Média da ${rotuloDaTurma(turma)} em cada simulado, com a média das duas turmas`}
-              nomeDaSerie={rotuloDaTurma(turma)}
-              nomeDaReferencia="média das duas turmas"
+              titulo={`Média ${recorteSas.frases.daSerie} em cada simulado, com a ${referencia}`}
+              nomeDaSerie={recorteSas.frases.serie}
+              nomeDaReferencia={referencia}
               pontos={resumo.map((s) => ({
                 chave: String(s.numero),
                 rotulo: rotuloDoSimulado(s),
@@ -61,9 +69,9 @@ export function ProvasDaTurmaSas() {
                 dica: {
                   titulo: `${s.numero}º simulado · ${dataDoSimulado(s)}`,
                   linhas: [
-                    { texto: `Média da ${rotuloDaTurma(turma)}: ${s.media == null ? '—' : fmtDecimos(s.media)}` },
+                    { texto: `Média ${recorteSas.frases.daSerie}: ${s.media == null ? '—' : fmtDecimos(s.media)}` },
                     {
-                      texto: `Média das duas turmas: ${s.mediaDasDuasTurmas == null ? '—' : fmtDecimos(s.mediaDasDuasTurmas)}`,
+                      texto: `${maiusculaInicial(referencia)}: ${s.mediaDasDuasTurmas == null ? '—' : fmtDecimos(s.mediaDasDuasTurmas)}`,
                       apagada: true,
                     },
                     { texto: `Fizeram ${s.fizeram} de ${s.listados} listados` },
@@ -79,7 +87,7 @@ export function ProvasDaTurmaSas() {
 
           <div className="csas-caixa">
             <table className="csas-tabela csas-tabela--simulados">
-              <caption className="csas-oculto">{`Simulados da ${rotuloDaTurma(turma)}`}</caption>
+              <caption className="csas-oculto">{`Simulados · ${recorteSas.nome}`}</caption>
               <thead>
                 <tr>
                   <th scope="col">Simulado</th>
@@ -87,7 +95,7 @@ export function ProvasDaTurmaSas() {
                   <th scope="col" className="csas-num">Fizeram</th>
                   <th scope="col" className="csas-num">Faltaram</th>
                   <th scope="col" className="csas-num">Média</th>
-                  <th scope="col" className="csas-num">Duas turmas</th>
+                  <th scope="col" className="csas-num">{COLUNA_DA_REFERENCIA[recorteSas.referencia]}</th>
                   <th scope="col" className="csas-num">Maior nota</th>
                   <th scope="col" className="csas-num">Menor nota</th>
                   <th scope="col">
@@ -97,7 +105,7 @@ export function ProvasDaTurmaSas() {
               </thead>
               <tbody>
                 {resumo.map((s) => {
-                  const destino = caminhoDoSimulado(turma, s.numero);
+                  const destino = recorteSas.caminhoDoSimulado(s.numero);
                   return (
                     <tr key={s.numero} className="csas-tabela__linha" onClick={() => navegar(destino)}>
                       <th scope="row" className="csas-tabela__nome">
@@ -127,16 +135,22 @@ export function ProvasDaTurmaSas() {
   );
 }
 
+/** "média do programa" → "Média do programa". */
+function maiusculaInicial(texto: string): string {
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
+
 /** "6,4": acertos médios com uma casa. */
 function fmtUmaCasa(n: number): string {
   return n.toFixed(1).replace('.', ',');
 }
 
 export function SimuladoDaTurmaSas() {
-  const { turma, item } = useTurmaDoEndereco();
+  const recorteSas = useRecorteSas();
+  const { item } = recorteSas;
   const navegar = useNavigate();
-  const sims = useSimuladosDaTurmaSas(turma);
-  const freq = useFrequenciaDaTurmaSas(turma);
+  const sims = useSimuladosDoRecorte();
+  const freq = useFrequenciaDoRecorte();
   const numero = Number(item);
 
   const simulado = useMemo(
@@ -176,8 +190,8 @@ export function SimuladoDaTurmaSas() {
     return (
       <div className="tela">
         <div className="csas-vazio">
-          <p className="csas-vazio__frase">{`Não há ${item}º simulado da ${rotuloDaTurma(turma)}.`}</p>
-          <Link className="csas-link" to={caminhoNaTurma(turma, 'provas')}>
+          <p className="csas-vazio__frase">{`Não há ${item}º simulado aqui.`}</p>
+          <Link className="csas-link" to={recorteSas.caminho('provas')}>
             Ver os simulados
           </Link>
         </div>
@@ -187,7 +201,7 @@ export function SimuladoDaTurmaSas() {
 
   return (
     <div className="tela csas-simulado">
-      <SeletorDeTurmaSas />
+      <SeletorDoRecorte />
       <div className="tela-cabecalho">
         <div>
           <h1 className="tela-titulo">{`${simulado.numero}º simulado`}</h1>
@@ -200,7 +214,7 @@ export function SimuladoDaTurmaSas() {
 
       {simulado.materias.length > 0 && (
         <section className="csas-secao" aria-labelledby="csas-materias">
-          <h2 className="csas-secao__titulo" id="csas-materias">Acertos por matéria, média da turma</h2>
+          <h2 className="csas-secao__titulo" id="csas-materias">{`Acertos por matéria, ${recorteSas.frases.mediaDoRecorte}`}</h2>
           <div className="csas-materias">
             {simulado.materias.map((m) => (
               <div key={m.materia} className="csas-materias__linha">
@@ -229,7 +243,7 @@ export function SimuladoDaTurmaSas() {
       </div>
 
       {linhas.length === 0 ? (
-        <Vazio frase="Ninguém da turma fez este simulado." />
+        <Vazio frase={recorteSas.frases.ninguemFezEste} />
       ) : (
         <div className="csas-caixa">
           <table className="csas-tabela">
@@ -248,7 +262,7 @@ export function SimuladoDaTurmaSas() {
             </thead>
             <tbody>
               {linhas.map((l) => {
-                const ficha = caminhoDaFicha(turma, l.id);
+                const ficha = recorteSas.caminhoDaFicha(l.id);
                 return (
                   <tr key={l.id} className="csas-tabela__linha" onClick={() => navegar(ficha)}>
                     <th scope="row" className="csas-tabela__fixa csas-tabela__nome">

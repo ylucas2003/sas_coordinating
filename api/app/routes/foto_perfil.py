@@ -85,6 +85,10 @@ def _entidade_do_usuario(user: dict) -> tuple[str, str, str]:
         return "coordenador", "usuario_coordenacao", user["sub"]
     if user["tipo"] == "coordenador_sas":
         return "coordenador_sas", "usuario_coordenacao_sas", user["sub"]
+    if user["tipo"] == "observador_sas":
+        # A foto é opcional no primeiro acesso (decisão de 11/12/2026, docs/47
+        # §15.5). Namespace próprio no Storage, pelo motivo do coordenador SAS.
+        return "observador_sas", "usuario_observador_sas", user["sub"]
     raise HTTPException(
         status_code=403, detail="Este tipo de conta não tem foto de perfil."
     )

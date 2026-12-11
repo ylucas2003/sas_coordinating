@@ -46,12 +46,18 @@ POPULACAO_DO_TIPO: dict[str, str] = {
     "coordenador": POPULACAO_ARI_DE_SA,
     "aluno_sas": POPULACAO_SAS,
     "coordenador_sas": POPULACAO_SAS,
+    "observador_sas": POPULACAO_SAS,
 }
+#: O LADO é o prefixo da capacidade. O observador SAS tem um lado PRÓPRIO, e não
+#: o da coordenação (docs/47 §15.7): com `coordenacao`, toda capacidade
+#: `coordenacao.*` do SAS — o Banco e o "Entrar como um aluno" inclusive — se
+#: abriria para gente de fora da escola SAS, que só pode ver as quatro telas dele.
 LADO_DO_TIPO: dict[str, str] = {
     "aluno": "aluno",
     "aluno_sas": "aluno",
     "coordenador": "coordenacao",
     "coordenador_sas": "coordenacao",
+    "observador_sas": "observador",
 }
 
 #: {capacidade: populações que a têm}. O prefixo é o LADO: uma capacidade
@@ -103,6 +109,13 @@ CAPACIDADES: dict[str, frozenset[str]] = {
     # Os simulados da plataforma de provas de fora, por turma (docs/47 §14), o
     # par de `aluno.notas`. As Provas do Ari de Sá são `coordenacao.provas`.
     "coordenacao.notas": _SO_SAS,
+    # ── Observador SAS (docs/47 §15) ─────────────────────────────────────
+    # O ponto focal da escola parceira: a frequência (Painel, Alunos, Aulas e a
+    # ficha) e os simulados (Provas) dos alunos das linhas dele na planilha. O
+    # par das duas de cima, pelas rotas `routes/observador_sas.py`, que tiram os
+    # alunos do token. Nada mais (decisão de 11/12/2026).
+    "observador.aulas": _SO_SAS,
+    "observador.notas": _SO_SAS,
 }
 
 

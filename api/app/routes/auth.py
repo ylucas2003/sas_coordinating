@@ -29,6 +29,11 @@ como a do Ari de Sá: o e-mail que não é de `usuario_coordenacao` é procurado
 `usuario_coordenacao_sas`. Em 04/12 ela passou algumas horas no Canvas (0084),
 por um entendimento errado do pedido, e voltou para cá na 0085.
 
+**O observador SAS também (docs/47 §15).** O e-mail que não é de nenhuma das
+duas coordenações é procurado em `usuario_observador_sas` (0090). A ordem é a
+mesma em `app/senha_da_conta.py::conta_por_email`, para o "esqueci minha senha"
+redefinir a conta que o login abre.
+
 Quem é da coordenação do Ari de Sá E da SAS (a conta SAS ligada à do Ari de
 Sá) não recebe sessão daqui: recebe a ficha de escolha (`app/sessoes.py`), e
 `POST /auth/escolher` a troca pela sessão do lado escolhido.
@@ -312,7 +317,12 @@ def _login_da_coordenacao_sas(cliente: ClienteDados, email: str, senha: str, ip:
     decide o casco é o `tipo` da sessão.
     """
     conta = _buscar_conta_sas(cliente, email)
-    if not conta or not conta.get("ativo") or not conta.get("senha_hash"):
+    if conta is None:
+        # Não é da coordenação SAS: pode ser um observador (docs/47 §15). Conta
+        # SAS DESATIVADA não chega aqui — é recusada abaixo, e não vira tentativa
+        # em outra tabela, pela mesma regra do Ari de Sá.
+        return _login_do_observador_sas(cliente, email, senha, ip)
+    if not conta.get("ativo") or not conta.get("senha_hash"):
         # Mesmo registro de antes desta porta existir: para quem lê a
         # auditoria, um e-mail desconhecido continua sendo da coordenação.
         auditar(cliente, "login_falhou", ator_tipo="coordenador",
@@ -323,6 +333,48 @@ def _login_da_coordenacao_sas(cliente: ClienteDados, email: str, senha: str, ip:
                 ator_id=email, ip=ip, detalhe={"motivo": "senha_incorreta"})
         raise HTTPException(status_code=401, detail="Credenciais inválidas")
     return abrir_sessao(cliente, lado("coordenador_sas", conta), ip=ip, via="senha")
+
+
+def _buscar_conta_do_observador(cliente: ClienteDados, email: str) -> dict | None:
+    """A conta do observador SAS com esse e-mail, ou None.
+
+    Base sem a 0090 (tabela ausente) volta como erro do PostgREST, e aqui isso é
+    "não há conta", nunca 500: esta busca roda para todo e-mail que não é de
+    coordenação, inclusive o digitado errado.
+    """
+    try:
+        linhas = (
+            cliente.table("usuario_observador_sas")
+            .select("id, nome, ativo, senha_hash, foto_perfil_storage")
+            .eq("email", email)
+            .limit(1)
+            .execute()
+            .data
+        )
+    except APIError:
+        log.warning("usuario_observador_sas indisponivel (a 0090 nao esta aplicada?)", exc_info=True)
+        return None
+    return linhas[0] if linhas else None
+
+
+def _login_do_observador_sas(cliente: ClienteDados, email: str, senha: str, ip: str) -> dict:
+    """Autentica contra `usuario_observador_sas` (0090, docs/47 §15).
+
+    Só chega aqui o e-mail que não é de nenhuma coordenação. A tela é a mesma de
+    e-mail e senha: quem decide o casco é o `tipo` da sessão.
+    """
+    conta = _buscar_conta_do_observador(cliente, email)
+    if not conta or not conta.get("ativo") or not conta.get("senha_hash"):
+        # Mesmo registro de antes desta porta existir: para quem lê a auditoria,
+        # um e-mail desconhecido continua sendo da coordenação.
+        auditar(cliente, "login_falhou", ator_tipo="coordenador",
+                ator_id=email, ip=ip, detalhe={"motivo": "inexistente_ou_inativo"})
+        raise HTTPException(status_code=401, detail="Credenciais inválidas")
+    if not verificar_senha(senha, conta["senha_hash"]):
+        auditar(cliente, "login_falhou", ator_tipo="observador_sas",
+                ator_id=email, ip=ip, detalhe={"motivo": "senha_incorreta"})
+        raise HTTPException(status_code=401, detail="Credenciais inválidas")
+    return abrir_sessao(cliente, lado("observador_sas", conta), ip=ip, via="senha")
 
 
 class EscolhaBody(BaseModel):

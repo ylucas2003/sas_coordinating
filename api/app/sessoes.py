@@ -57,6 +57,10 @@ _TABELA_E_COLUNAS: dict[str, tuple[str, str]] = {
     "aluno": ("aluno", "id, nome, ativo, populacao, foto_perfil_storage"),
 }
 _TABELA_E_COLUNAS["aluno_sas"] = _TABELA_E_COLUNAS["aluno"]
+# O observador SAS (docs/47 §15) só entra pela senha, e não tem segundo lado: a
+# carga recusa e-mail de coordenação. Está aqui porque `abrir_sessao` é a única
+# fábrica de sessão, e não porque alguma ficha o ofereça.
+_TABELA_E_COLUNAS["observador_sas"] = ("usuario_observador_sas", "id, nome, ativo, foto_perfil_storage")
 
 
 def lado(tipo: str, conta: dict[str, Any]) -> dict[str, Any]:
@@ -107,6 +111,20 @@ def abrir_sessao(cliente, lado_: dict[str, Any], *, ip: str | None, via: str,
         token = criar_token({"sub": conta["id"], "tipo": "coordenador_sas", "nome": nome,
                              **_geracao(cliente, "coordenador_sas", conta)})
         return _resposta(token, "coordenador_sas", None, None, nome, tem_foto)
+
+    if tipo == "observador_sas":
+        _registrar_ultimo_login(cliente, "usuario_observador_sas", conta["id"])
+        # Toda entrada do observador vai para a auditoria (decisão de 11/12/2026,
+        # docs/47 §15.5): é gente de fora vendo dado de menor. O detalhe não leva
+        # o nome — ele pode ainda não existir (primeiro acesso) —, e o id cruza
+        # com a conta.
+        auditar(cliente, "login_ok", ator_tipo="observador_sas", ator_id=conta["id"], ip=ip,
+                detalhe=extra)
+        # `nome` vazio é o primeiro acesso: o casco do observador pergunta o nome
+        # antes de qualquer tela (docs/47 §15.5).
+        token = criar_token({"sub": conta["id"], "tipo": "observador_sas", "nome": nome,
+                             **_geracao(cliente, "observador_sas", conta)})
+        return _resposta(token, "observador_sas", None, None, nome, tem_foto)
 
     raise ValueError(f"lado desconhecido: {tipo}")
 
@@ -181,6 +199,24 @@ def abrir_visualizacao(cliente, aluno: dict[str, Any], *, por: dict[str, Any],
                          reivindicacoes["temFoto"])
     resposta["visualizacao"] = True
     return resposta
+
+
+def reemitir_token(user: dict[str, Any], mudancas: dict[str, Any]) -> str:
+    """A MESMA sessão com alguns claims trocados, e com o `exp` que ela já tinha.
+
+    Dois usos: a troca da própria senha (a geração nova, `routes/conta.py`) e o
+    nome que o observador preenche no primeiro acesso (`routes/observador_sas.py`).
+    A sessão não ganha horas por isso.
+    """
+    claims = {k: v for k, v in user.items() if k != "exp"}
+    claims.update(mudancas)
+    exp = user.get("exp")
+    restante = (
+        datetime.fromtimestamp(exp, UTC) - datetime.now(UTC) if isinstance(exp, int | float) else None
+    )
+    if restante is not None and restante <= timedelta(0):
+        restante = None  # cai no padrão de criar_token; só um token sem exp chegaria aqui
+    return criar_token(claims, expires_delta=restante)
 
 
 def _registrar_ultimo_login(cliente, tabela: str, conta_id: str) -> None:

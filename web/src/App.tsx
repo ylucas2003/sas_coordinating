@@ -36,6 +36,9 @@ const AppCoordenacao = lazy(() => import('./cascos/AppCoordenacao'));
 // o casco do Ari de Sá lê série em toda tela, e montá-lo para o SAS seria montar
 // 24 telas que consultam os alunos do Ari de Sá.
 const AppCoordenacaoSas = lazy(() => import('./cascos/AppCoordenacaoSas'));
+// O observador SAS (docs/47 §15): o ponto focal da escola parceira, com as
+// telas da coordenação SAS no recorte da escola dele.
+const AppObservadorSas = lazy(() => import('./cascos/AppObservadorSas'));
 const CascoCantina = lazy(() =>
   import('./telas/Cantina/CascoCantina').then((m) => ({ default: m.CascoCantina })));
 // O consentimento do OAuth entra por `lazy()` pelo mesmo motivo dos cascos: ele
@@ -143,6 +146,8 @@ function CascoDaSessao() {
       return <AppCoordenacao />;
     case 'coordenador_sas':
       return <AppCoordenacaoSas />;
+    case 'observador_sas':
+      return <AppObservadorSas />;
     case 'cantina':
       return <CascoCantina />;
     default:

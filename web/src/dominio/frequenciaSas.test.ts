@@ -17,6 +17,7 @@ import {
   OUTRAS,
   porcentagem,
   prepararTurma,
+  presencaDoPrograma,
   faixaDeFrequencia,
   FAIXAS_DE_FREQUENCIA,
   recorteDoAno,
@@ -184,5 +185,29 @@ describe('a grade', () => {
     ]);
     const vazia = dicaDaCelula(TURMA, '101111', colunas(TURMA, ANO, 'semana')[2], 'semana', 'Física');
     expect(vazia.titulo).toBe('Semana de 17/08 · não houve aula de Física');
+  });
+});
+
+describe('a presença do programa — a referência do observador (docs/47 §15.4)', () => {
+  const COM_PROGRAMA = prepararTurma({
+    aulas: [
+      aula('2026-08-04', 'Física', { programa: { chamados: 200, entraram: 150 } }),
+      aula('2026-08-05', 'Matemática', { programa: { chamados: 100, entraram: 30 } }),
+      aula('2026-08-11', 'Física'),
+    ],
+    alunos: [{ id: 'a', nome: 'Zeca', presencas: '101' }],
+  });
+
+  it('soma aula a aula: quem entrou sobre quem foi chamado, não a média das aulas', () => {
+    // (150 + 30) / (200 + 100) = 60%, e não (75% + 30%) / 2.
+    expect(presencaDoPrograma(COM_PROGRAMA, [0, 1])).toBe(60);
+    expect(presencaDoPrograma(COM_PROGRAMA, [1])).toBe(30);
+  });
+
+  it('a aula sem contagem fica de fora, e sem contagem nenhuma não há número', () => {
+    expect(presencaDoPrograma(COM_PROGRAMA, [0, 2])).toBe(75);
+    expect(presencaDoPrograma(COM_PROGRAMA, [2])).toBeNull();
+    // A resposta da coordenação não traz `programa`: a referência dela é outra.
+    expect(presencaDoPrograma(TURMA, [0, 1, 3])).toBeNull();
   });
 });

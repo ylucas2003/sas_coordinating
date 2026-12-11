@@ -19,7 +19,7 @@
 // do mínimo. A porcentagem mostrada é presa à faixa para a tela nunca dizer
 // "50%" ao lado de "abaixo do mínimo" (veio do desenho, `pctOf`).
 
-import type { AulaDaTurmaSas, FrequenciaDaTurmaSas } from '../tipos/coordenacaoSas';
+import type { AulaDaTurmaSas, FrequenciaDaTurmaSas, PresencaDoPrograma } from '../tipos/coordenacaoSas';
 import type { TipoDeAula } from '../tipos/aulasAoVivo';
 import { chaveDoDia, diaDaEscola, diaDaSemana, MESES, partesDaChave, somarDias } from './aulasAoVivo';
 
@@ -161,12 +161,17 @@ export interface AulaPreparada {
   semana: string;
   /** '2026-11'. */
   mes: string;
+  /** A presença do programa inteiro nesta aula; só na resposta do observador. */
+  programa: PresencaDoPrograma | null;
 }
 
 export interface AlunoDaTurma {
   id: string;
   nome: string;
   presencas: string;
+  /** A escola, na coordenação; a turma, no observador (docs/47 §15). */
+  escola?: string | null;
+  turma?: number | null;
 }
 
 export interface TurmaPreparada {
@@ -198,6 +203,7 @@ export function prepararTurma(dado: FrequenciaDaTurmaSas): TurmaPreparada {
       dia,
       semana: segundaDaSemana(dia),
       mes: dia.slice(0, 7),
+      programa: a.programa ?? null,
     };
   });
   const naConta = aulas.filter((a) => a.naConta);
@@ -242,6 +248,28 @@ function noRecorte(a: AulaPreparada, recorte: Recorte): boolean {
 }
 
 /** As aulas na conta do recorte: as que entram na frequência. */
+/**
+ * A presença do PROGRAMA nas aulas dadas, em porcentagem: todos os que entraram
+ * sobre todos os que foram chamados, somando aula a aula. É a referência do
+ * observador (docs/47 §15.4) — só o número, sem aluno de fora.
+ *
+ * É a taxa do conjunto, e não a média das porcentagens de cada aluno (a
+ * "média da turma" da coordenação): o observador não recebe aluno de fora, e
+ * por isso não tem como tirar a média por aluno. Nula quando nenhuma das aulas
+ * traz a contagem, ou ninguém foi chamado.
+ */
+export function presencaDoPrograma(turma: TurmaPreparada, indices: readonly number[]): number | null {
+  let chamados = 0;
+  let entraram = 0;
+  for (const i of indices) {
+    const p = turma.aulas[i]?.programa;
+    if (!p) continue;
+    chamados += p.chamados;
+    entraram += p.entraram;
+  }
+  return porcentagem(entraram, chamados);
+}
+
 export function aulasDoRecorte(turma: TurmaPreparada, recorte: Recorte): number[] {
   return turma.aulas.filter((a) => a.naConta && noRecorte(a, recorte)).map((a) => a.indice);
 }

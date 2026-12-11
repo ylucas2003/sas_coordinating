@@ -10,26 +10,25 @@ import {
   frequencia,
   nomeDoMes,
   prepararTurma,
+  presencaDoPrograma,
   textoDasAulas,
   ultimaAulaAssistida,
 } from '../../dominio/frequenciaSas';
 import { FAIXAS } from '../../dominio/notasSas';
 import type { Faixa } from '../../dominio/notasSas';
 import { notasDoAluno, resultadosDoAluno, resumirSimulados } from '../../dominio/simuladosSas';
-import { caminhoDaFicha, caminhoNaTurma, rotuloDaTurma } from '../../dominio/turmasSas';
-import { useFrequenciaDaTurmaSas, useSimuladosDaTurmaSas } from '../../hooks/coordenacaoSas';
 import {
   BarraDeFrequencia,
   EstadoDaCarga,
   RotuloDoMinimo,
-  useTurmaDoEndereco,
   Vazio,
 } from './pecasSas';
-import { SeletorDeTurmaSas } from './TelasDaTurmaSas';
+import { SeletorDoRecorte, useFrequenciaDoRecorte, useRecorteSas, useSimuladosDoRecorte } from './recorte';
 
 // O Painel de uma turma SAS (docs/47 §14.2): três perguntas e a lista de quem
 // está abaixo do mínimo agora, no desenho "Coordenação SAS" (Claude Design,
-// 10/12/2026).
+// 10/12/2026). O mesmo Painel é o do observador, nos alunos dele numa escola
+// (docs/47 §15.4): o recorte (`recorte.tsx`) diz de quem são os alunos.
 //
 // Desafiar, Acompanhar e Intervir são só da NOTA (docs/47 §14.6): o cartão da
 // recomendação divide a turma pela nota do último simulado que cada um fez
@@ -51,9 +50,9 @@ const QUANTOS_NA_LISTA = 7;
 const ORDEM_DA_RECOMENDACAO: readonly Faixa[] = ['intervir', 'acompanhar', 'desafiar'];
 
 export function PainelDaTurmaSas() {
-  const { turma } = useTurmaDoEndereco();
-  const freq = useFrequenciaDaTurmaSas(turma);
-  const sims = useSimuladosDaTurmaSas(turma);
+  const recorteSas = useRecorteSas();
+  const freq = useFrequenciaDoRecorte();
+  const sims = useSimuladosDoRecorte();
   const preparada = useMemo(() => (freq.data ? prepararTurma(freq.data) : null), [freq.data]);
 
   const painel = useMemo(() => {
@@ -78,6 +77,8 @@ export function PainelDaTurmaSas() {
       ultimoMes,
       mesAnterior,
       aulasNoMes: doMes.length,
+      // Só o observador recebe a presença do programa: a referência dele.
+      programaNoMes: presencaDoPrograma(preparada, doMes),
       abaixo,
       abaixoAntes: linhas.filter((l) => l.noAnterior.faixa === 'abaixo').length,
     };
@@ -106,7 +107,7 @@ export function PainelDaTurmaSas() {
   const titulo = (
     <div className="tela-cabecalho">
       <div>
-        <h1 className="tela-titulo">{rotuloDaTurma(turma)}</h1>
+        <h1 className="tela-titulo">{recorteSas.nome}</h1>
         {preparada && painel?.ultimoMes && (
           <p className="tela-subtitulo">
             {`${preparada.alunos.length.toLocaleString('pt-BR')} alunos · ${nomeDoMes(painel.ultimoMes)} de ${painel.ultimoMes.slice(0, 4)}, o último mês com aula`}
@@ -119,12 +120,12 @@ export function PainelDaTurmaSas() {
   if (freq.isPending || freq.isError || !preparada || !painel) {
     return (
       <div className="tela">
-        <SeletorDeTurmaSas />
+        <SeletorDoRecorte />
         {titulo}
         <EstadoDaCarga
           carregando={freq.isPending}
           falhou={freq.isError}
-          oQue="a frequência da turma"
+          oQue={recorteSas.frases.aFrequencia}
           tentarDeNovo={() => freq.refetch()}
         />
       </div>
@@ -133,19 +134,19 @@ export function PainelDaTurmaSas() {
 
   const { ultimoMes, mesAnterior, abaixo, abaixoAntes } = painel;
   const paraAulas = ultimoMes
-    ? `${caminhoNaTurma(turma, 'aulas')}?abaixo=1&de=${diasDoMes(ultimoMes).de}&ate=${diasDoMes(ultimoMes).ate}`
-    : caminhoNaTurma(turma, 'aulas');
+    ? `${recorteSas.caminho('aulas')}?abaixo=1&de=${diasDoMes(ultimoMes).de}&ate=${diasDoMes(ultimoMes).ate}`
+    : recorteSas.caminho('aulas');
   const ultimoSimulado = simulados?.[simulados.length - 1] ?? null;
   const penultimo = simulados?.[simulados.length - 2] ?? null;
   const totalNasFaixas = recomendacoes ? recomendacoes.intervir + recomendacoes.acompanhar + recomendacoes.desafiar : 0;
 
   return (
     <div className="tela csas-painel">
-      <SeletorDeTurmaSas />
+      <SeletorDoRecorte />
       {titulo}
 
       {!ultimoMes ? (
-        <Vazio frase={`A ${rotuloDaTurma(turma)} ainda não tem aula ao vivo registrada.`} />
+        <Vazio frase={recorteSas.frases.semAula} />
       ) : (
         <>
           <div className="csas-cartoes">
@@ -160,10 +161,15 @@ export function PainelDaTurmaSas() {
                 {`abaixo de 50% das aulas em ${nomeDoMes(ultimoMes)}`}
                 {mesAnterior ? ` · eram ${abaixoAntes} em ${nomeDoMes(mesAnterior)}` : ''}
               </span>
+              {painel.programaNoMes != null && (
+                <span className="csas-cartao__sub csas-referencia">
+                  {`O programa todo teve ${painel.programaNoMes}% de presença em ${nomeDoMes(ultimoMes)}.`}
+                </span>
+              )}
               <span className="csas-cartao__ir">Ver em Aulas →</span>
             </Link>
 
-            <Link className="csas-cartao" to={caminhoNaTurma(turma, 'provas')}>
+            <Link className="csas-cartao" to={recorteSas.caminho('provas')}>
               <span className="csas-cartao__olho">Simulados</span>
               <span className="csas-cartao__pergunta">Quem fez o último simulado?</span>
               {sims.isPending ? (
@@ -181,22 +187,22 @@ export function PainelDaTurmaSas() {
                   </span>
                 </>
               ) : (
-                <span className="csas-cartao__sub">Nenhum simulado da turma ainda.</span>
+                <span className="csas-cartao__sub">{recorteSas.frases.semSimulado}</span>
               )}
               <span className="csas-cartao__ir">Ver em Provas →</span>
             </Link>
 
             <div className="csas-cartao csas-cartao--sem-destino">
               <span className="csas-cartao__olho">Recomendação</span>
-              <Link className="csas-cartao__pergunta csas-cartao__pergunta--link" to={caminhoNaTurma(turma, 'alunos')}>
-                Como a turma se divide?
+              <Link className="csas-cartao__pergunta csas-cartao__pergunta--link" to={recorteSas.caminho('alunos')}>
+                {recorteSas.frases.comoSeDivide}
               </Link>
               {sims.isPending ? (
                 <span className="csas-cartao__sub">Carregando os simulados…</span>
               ) : !recomendacoes ? (
                 <span className="csas-cartao__sub">Não deu para carregar os simulados agora.</span>
               ) : totalNasFaixas === 0 ? (
-                <span className="csas-cartao__sub">Ninguém da turma fez simulado ainda.</span>
+                <span className="csas-cartao__sub">{recorteSas.frases.ninguemFezSimulado}</span>
               ) : (
                 <>
                   <div className="csas-faixas">
@@ -207,7 +213,7 @@ export function PainelDaTurmaSas() {
                         // A largura é a parte da turma; um mínimo garante que a faixa
                         // de 2 alunos continue tocável.
                         style={{ flexGrow: Math.max(recomendacoes[r], totalNasFaixas / 12) }}
-                        to={`${caminhoNaTurma(turma, 'alunos')}?rec=${r}`}
+                        to={`${recorteSas.caminho('alunos')}?rec=${r}`}
                         aria-label={`${FAIXAS[r].nome}: ${recomendacoes[r]} ${recomendacoes[r] === 1 ? 'aluno' : 'alunos'}`}
                       >
                         <span className={`csas-faixas__barra csas-faixas__barra--nota-${r}`}>{recomendacoes[r]}</span>
@@ -271,7 +277,7 @@ export function PainelDaTurmaSas() {
                         </td>
                         <td className="csas-distancia">{distanciaDoMinimo(noMes.porcentagem)}</td>
                         <td>
-                          <Link className="csas-link" to={caminhoDaFicha(turma, aluno.id)}>
+                          <Link className="csas-link" to={recorteSas.caminhoDaFicha(aluno.id)}>
                             Abrir ficha
                           </Link>
                         </td>

@@ -131,6 +131,20 @@ pelo token, de propósito.
   COORDENAÇÃO. Quando a cantina entrou foram três lugares, verificados um a um
   (docs/38 §1.1); `routes/foto_perfil.py` daria a ela `UPDATE` em
   `usuario_coordenacao`. `tests/test_cantina.py` tranca os cinco guards.
+- **Observador SAS** (docs/47 §15, 0090): o ponto focal da escola parceira,
+  e-mail + senha em `usuario_observador_sas`, pela mesma `/auth/login` quando o
+  e-mail não é de coordenação nenhuma. Lado PRÓPRIO no catálogo
+  (`observador.*`): com o lado `coordenacao`, abriria o Banco e o "Entrar como
+  um aluno" do SAS. Vê só os alunos de `observador_sas_aluno`, que saem do
+  token, nunca de parâmetro. Quem cria: `scripts/carregar_observadores_sas.py`,
+  em duas metades (redução local sem nome de aluno, gravação no servidor).
+
+  ⚠️ **`tests/test_observador_sas.py` varre TODAS as rotas** com o token dele e
+  exige 401/403 fora do `ALCANCE_DO_OBSERVADOR`. Rota nova que só pede
+  `get_current_user` aparece ali na hora, e foi assim que `/missao/hoje` foi
+  achada aberta. Rota que é de "qualquer um menos o observador" usa
+  `auth.recusar_observador_sas`. Não amplie o alcance para fazer o teste passar
+  sem perguntar se ele deveria mesmo ver aquilo.
 - **Scheduler** (EventBridge): segredo compartilhado no header
   `X-Scheduler-Secret`, não JWT.
 - **MCP da coordenação** (outro processo, fora de produção — docs/43 §5.3):

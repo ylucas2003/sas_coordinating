@@ -38,7 +38,7 @@ import * as sessao from '../../servicos/sessao';
  * O Ari de Sá não tem essa aba, e por isso o ícone mora aqui, no grid de 20×20
  * e traço 1.6 dos outros (`componentes/layout/Rail.tsx`).
  */
-function IconeAulas() {
+export function IconeAulas() {
   return (
     <svg width={20} height={20} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.6} aria-hidden>
       <rect x="2.5" y="4" width="15" height="12" rx="2.6" />
@@ -47,7 +47,8 @@ function IconeAulas() {
   );
 }
 
-const DESTINOS_DA_TURMA: Array<{ destino: DestinoDaTurma; label: string; icone: () => React.JSX.Element }> = [
+/** As abas de cada bloco — da turma aqui, da escola no rail do observador. */
+export const DESTINOS_DA_TURMA: Array<{ destino: DestinoDaTurma; label: string; icone: () => React.JSX.Element }> = [
   { destino: 'painel', label: 'Painel', icone: IconePainel },
   { destino: 'alunos', label: 'Alunos', icone: IconeAlunos },
   { destino: 'aulas', label: 'Aulas', icone: IconeAulas },
@@ -175,9 +176,10 @@ export function RailSas() {
 /**
  * A conta no rodapé do rail, como no Ari de Sá, sem a seção de avisos no
  * aparelho: a coordenação SAS não recebe push (o servidor recusa o tipo dela).
- * O "Trocar senha" está aqui como lá (docs/48 §4.2).
+ * O "Trocar senha" está aqui como lá (docs/48 §4.2). É a mesma do observador
+ * SAS, que também entra com e-mail e senha e também não recebe push.
  */
-function ContaSas() {
+export function ContaSas() {
   const navegar = useNavigate();
   const nome = sessao.nome();
 

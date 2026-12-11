@@ -25,16 +25,17 @@ trocado a senha.
 from __future__ import annotations
 
 import logging
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from pydantic import BaseModel
 
 from .. import nova_senha, senha_da_conta, senha_definida, sessoes_validas
 from ..auditoria import registrar as auditar
-from ..auth import criar_token, get_current_user, verificar_senha
+from ..auth import get_current_user, verificar_senha
 from ..config import get_settings
 from ..lembretes import email as email_ses
+from ..sessoes import reemitir_token
 from ..supabase_client import get_supabase
 from .oauth_mcp import TetoPorIp
 
@@ -43,8 +44,10 @@ log = logging.getLogger("sas.conta")
 router = APIRouter(prefix="/conta", tags=["conta"])
 
 #: Os tipos de sessão que têm senha no SAS. A cantina também tem, mas ficou de
-#: fora por decisão de 04/12/2026 (docs/48 §1).
-TIPOS_COM_SENHA = frozenset({"coordenador", "coordenador_sas"})
+#: fora por decisão de 04/12/2026 (docs/48 §1). O observador SAS entrou em
+#: 11/12/2026 (docs/47 §15.5): a senha dele chega pelas mãos de outra pessoa, e
+#: é ele quem deve poder trocá-la.
+TIPOS_COM_SENHA = frozenset({"coordenador", "coordenador_sas", "observador_sas"})
 
 #: O mesmo limite do login (5 a cada 15 min), chaveado pela CONTA: a rota diz se
 #: uma senha é a atual, e sem limite uma sessão roubada viraria um jeito de
@@ -108,16 +111,7 @@ def enviar_aviso_de_senha_trocada(email: str, quando: datetime, *, com_conexoes_
 
 def _token_reemitido(user: dict, geracao: str) -> str:
     """A mesma sessão, na geração nova e com o `exp` que ela já tinha."""
-    claims = {k: v for k, v in user.items() if k not in ("exp", sessoes_validas.CLAIM)}
-    claims[sessoes_validas.CLAIM] = geracao
-    agora = datetime.now(UTC)
-    exp = user.get("exp")
-    restante = (
-        datetime.fromtimestamp(exp, UTC) - agora if isinstance(exp, int | float) else None
-    )
-    if restante is None or restante <= timedelta(0):
-        restante = None  # cai no padrão de criar_token; só um token sem exp chegaria aqui
-    return criar_token(claims, expires_delta=restante)
+    return reemitir_token(user, {sessoes_validas.CLAIM: geracao})
 
 
 @router.post("/senha")

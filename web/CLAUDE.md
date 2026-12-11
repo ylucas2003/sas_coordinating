@@ -14,13 +14,31 @@ wrapper `<Legado>` ou hash router, está descrevendo o passado. Rotas são
 caminhos reais (`/alunos/A023`), o login é a rota `/login`, e a entrada é uma
 só: `index.html`.
 
-## São QUATRO cascos, e o do aluno serve às duas populações
+## São CINCO cascos, e o do aluno serve às duas populações
 
-`App.tsx::RotaProtegida` monta um de quatro, por `sessao.tipo()`: a coordenação
-(rail + topbar), o aluno (barra de quatro destinos), a **cantina**
-(`telas/Cantina/CascoCantina.tsx`), que é marca, nome e sair, e — desde 01/12 —
-a **coordenação SAS** (`cascos/AppCoordenacaoSas.tsx`, docs/47), com as classes
-do casco do Ari de Sá e só o que o SAS tem.
+`App.tsx::RotaProtegida` monta um de cinco, por `sessao.tipo()`:
+
+- a coordenação (rail + topbar);
+- o aluno (barra de quatro destinos);
+- a **cantina** (`telas/Cantina/CascoCantina.tsx`), que é marca, nome e sair;
+- desde 01/12, a **coordenação SAS** (`cascos/AppCoordenacaoSas.tsx`, docs/47),
+  com as classes do casco do Ari de Sá e só o que o SAS tem;
+- desde 11/12, o **observador SAS** (`cascos/AppObservadorSas.tsx`, docs/47
+  §15), que é o ponto focal da escola parceira.
+
+O observador não tem tela de dado própria. As seis telas de
+`telas/CoordenacaoSas/` leem um **recorte** (`recorte.tsx`, por contexto), que é
+uma turma na coordenação e uma escola no observador. O recorte traz:
+
+- as consultas e os caminhos;
+- a referência ("duas turmas" ou "programa");
+- a dimensão que a lista ganha como coluna e filtro (Escola ou Turma);
+- as frases.
+
+⚠️ Tela nova da coordenação SAS lê `useRecorteSas()` e
+`useFrequenciaDoRecorte`/`useSimuladosDoRecorte`, nunca `useTurmaDoEndereco`,
+`useFrequenciaDaTurmaSas` nem um caminho `/turma-…` escrito à mão. Senão ela
+não funciona para o observador, ou leva ele a endereço da coordenação.
 
 O aluno SAS (`aluno_sas`) usa o MESMO casco do aluno. O que cada um vê sai do
 catálogo de capacidades (`dominio/capacidades.ts`, espelho de

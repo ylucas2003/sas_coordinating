@@ -36,7 +36,9 @@ export type Capacidade =
   | 'coordenacao.assistente'
   | 'coordenacao.entrar_como_aluno'
   | 'coordenacao.aulas'
-  | 'coordenacao.notas';
+  | 'coordenacao.notas'
+  | 'observador.aulas'
+  | 'observador.notas';
 
 const AMBAS: readonly Populacao[] = ['ari_de_sa', 'sas'];
 const SO_ARI_DE_SA: readonly Populacao[] = ['ari_de_sa'];
@@ -73,9 +75,18 @@ export const CAPACIDADES: Readonly<Record<Capacidade, readonly Populacao[]>> = {
   'coordenacao.aulas': SO_SAS,
   // Os simulados da plataforma de provas do SAS, por turma (docs/47 §14).
   'coordenacao.notas': SO_SAS,
+  // ── Observador SAS (docs/47 §15) ───────────────────────────────────────
+  // O ponto focal da escola parceira: a frequência e os simulados dos alunos
+  // dele, e nada mais (decisão de 11/12/2026).
+  'observador.aulas': SO_SAS,
+  'observador.notas': SO_SAS,
 };
 
-type Lado = 'aluno' | 'coordenacao';
+/**
+ * O observador SAS tem lado próprio, e não o da coordenação (docs/47 §15.7):
+ * com `coordenacao`, toda capacidade `coordenacao.*` do SAS se abriria para ele.
+ */
+type Lado = 'aluno' | 'coordenacao' | 'observador';
 
 /**
  * População e lado de cada tipo de sessão do FRONT. `administrador` aparece aqui
@@ -89,6 +100,7 @@ const SESSOES: Partial<Record<TipoSessao, { populacao: Populacao; lado: Lado }>>
   administrador: { populacao: 'ari_de_sa', lado: 'coordenacao' },
   aluno_sas: { populacao: 'sas', lado: 'aluno' },
   coordenador_sas: { populacao: 'sas', lado: 'coordenacao' },
+  observador_sas: { populacao: 'sas', lado: 'observador' },
 };
 
 export function populacaoDoTipo(tipo: TipoSessao | null): Populacao | null {

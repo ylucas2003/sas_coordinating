@@ -57,6 +57,7 @@ from .routes import (
     notas,
     notas_sas,
     oauth_mcp,
+    observador_sas,
     push,
     push_eventos,
     simulados,
@@ -226,6 +227,9 @@ def create_app() -> FastAPI:
     # A coordenação SAS (docs/47 §5.4): só a lista de alunos por turma, e só
     # para o tipo de sessão `coordenador_sas`, no router inteiro.
     app.include_router(coordenacao_sas.router)
+    # O observador SAS (docs/47 §15): as quatro telas dele, com os alunos tirados
+    # do token, e só para o tipo de sessão `observador_sas`, no router inteiro.
+    app.include_router(observador_sas.router)
     # Entrar como um aluno (docs/49): as duas coordenações, cada uma na própria
     # população. A trava de só leitura é o middleware lá em cima.
     app.include_router(visualizacao.router)

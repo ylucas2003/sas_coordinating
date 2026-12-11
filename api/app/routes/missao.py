@@ -10,7 +10,8 @@ uma ESCOLHA do dia sobre esse acervo. O prefixo separado também deixa claro na
 
 ⚠️ Sem dado pessoal e sem `aluno_id`: a missão é a MESMA para todos os alunos
 por decisão de produto (docs/35 §9.3), então basta sessão válida — mesma régua
-da taxonomia em `routes/banco.py`, que é conteúdo público de prova.
+da taxonomia em `routes/banco.py`, que é conteúdo público de prova. O
+observador SAS fica de fora, como do banco (docs/47 §15.4).
 """
 
 from __future__ import annotations
@@ -18,7 +19,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends
 from supabase import Client
 
-from ..auth import get_current_user
+from ..auth import recusar_observador_sas
 from ..banco.missao import MissaoDoDia, missao_do_dia
 from ..supabase_client import get_supabase
 
@@ -28,7 +29,8 @@ router = APIRouter(prefix="/missao", tags=["missao"])
 @router.get(
     "/hoje",
     response_model=MissaoDoDia | None,
-    dependencies=[Depends(get_current_user)],
+    # Qualquer sessão menos a do observador, que não tem o Banco (docs/47 §15.4).
+    dependencies=[Depends(recusar_observador_sas)],
 )
 async def obter_missao_de_hoje() -> MissaoDoDia | None:
     """O assunto do dia, igual para toda a turma, com 10 questões.
