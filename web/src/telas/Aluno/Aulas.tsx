@@ -4,6 +4,7 @@ import type { CSSProperties, KeyboardEvent } from 'react';
 import {
   DIAS_DA_SEMANA,
   MESES,
+  SITUACAO_POR_EXTENSO,
   TIPO_CURTO,
   TIPO_POR_EXTENSO,
   aulasPorDia,
@@ -26,7 +27,8 @@ import {
   tituloDoMes,
 } from '../../dominio/aulasAoVivo';
 import { useMinhasAulas } from '../../hooks/aulasAoVivo';
-import type { AulaAoVivo, PresencaDoAluno } from '../../tipos/aulasAoVivo';
+import type { AulaAoVivo, PresencaDoAluno, SituacaoDaAula } from '../../tipos/aulasAoVivo';
+import { PlayerDaGravacao } from './PlayerDaGravacao';
 import { Folha } from './pecas/Folha';
 import { Icone } from './pecas/Icone';
 
@@ -42,8 +44,12 @@ import { Icone } from './pecas/Icone';
 //   entrou), e a lista do dia escolhido, abaixo, é quem diz o resto. As duas
 //   versões vivem no mesmo DOM e o CSS escolhe — o mesmo corte de 900px do
 //   casco, e nada de `matchMedia` em JavaScript.
-// - **O check verde é a presença, e só ela** (pedido do usuário em 08/12). A
-//   falta é sempre neutra: vazada, sem cor de alerta e sem frase de cobrança.
+// - **O verde é a presença, e só ela** (pedido do usuário em 08/12). A falta é
+//   sempre neutra: vazada, sem cor de alerta e sem frase de cobrança. Desde a
+//   gravação assistida no SAS (docs/50, decisão de 11/12), presença é ao vivo
+//   OU pela gravação, e os dois são verdes: o GLIFO diz como — o check é ao
+//   vivo, o play é a gravação. No ponto de 10px do celular, onde glifo não
+//   cabe, a gravação é o ponto cheio com o miolo furado — cheio porque conta.
 // - **O tira-dúvidas aparece, mas não conta.** A conta vem pronta do servidor
 //   (`app/aulas_ao_vivo.py`).
 // - **A faixa é do mês do calendário, em percentual** (pedido do usuário em
@@ -60,6 +66,9 @@ import { Icone } from './pecas/Icone';
 // - o link e o botão usam a tecla e a cor de AÇÃO que o resto da área do aluno
 //   usa (aluno-tokens.css), em vez dos tokens próprios que o desenho propunha
 //   para a tecla neutra e o texto suave — eram o mesmo papel com outro valor.
+//
+// O player da gravação (docs/50) mora na folha da aula, em `PlayerDaGravacao`,
+// e não na lista do dia: um vídeo tocando por cartão seria um por aula do dia.
 
 /** As iniciais do cabeçalho: três letras no desktop, uma no celular. */
 const INICIAIS_LARGAS = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'];
@@ -90,6 +99,11 @@ export function Aulas() {
 
   const aulas = consulta.data?.aulas;
   const porDia = useMemo(() => aulasPorDia(aulas ?? []), [aulas]);
+  // A folha lê a aula da lista viva, não da cópia do clique: quando a gravação
+  // passa do limiar, o hook invalida `['me','aulas']` e a situação da folha
+  // aberta tem de virar junto com o calendário (docs/50 §6). A cópia só vale
+  // se a aula sumir da lista no meio do caminho.
+  const abertaAgora = aberta ? (aulas?.find((a) => a.id === aberta.id) ?? aberta) : null;
   const { ano, mes } = mesVisivel;
   const diaEscolhido =
     escolhido && mesmoMes(escolhido, ano, mes)
@@ -144,10 +158,16 @@ export function Aulas() {
         <h1 className="alu-titulo-tela">Aulas</h1>
         <ul className="alu-aulas__legenda" aria-label="Legenda">
           <li>
-            <span className="alu-aulas__amostra alu-aulas__amostra--entrou" aria-hidden="true">
+            <span className="alu-aulas__amostra alu-aulas__amostra--cheia" aria-hidden="true">
               <Check tamanho={14} />
             </span>
-            entrou
+            ao vivo
+          </li>
+          <li>
+            <span className="alu-aulas__amostra alu-aulas__amostra--cheia" aria-hidden="true">
+              <Play tamanho={14} />
+            </span>
+            pela gravação
           </li>
           <li>
             <span className="alu-aulas__amostra" aria-hidden="true" />
@@ -256,7 +276,7 @@ export function Aulas() {
         <ListaDoDia dia={diaEscolhido} hoje={hoje} aulas={porDia.get(diaEscolhido) ?? []} onAbrir={setAberta} />
       )}
 
-      {aberta && <DetalheDaAula aula={aberta} onFechar={() => setAberta(null)} />}
+      {abertaAgora && <DetalheDaAula aula={abertaAgora} onFechar={() => setAberta(null)} />}
     </div>
   );
 }
@@ -308,7 +328,7 @@ function FaixaDaPresenca({
       texto = 'Sua presença aparece aqui quando o calendário carregar.';
     } else if (semAulaNenhuma) {
       titulo = 'Ainda sem aulas';
-      texto = 'A conta começa na sua primeira aula: aulas em que você entrou, sobre as aulas para as quais foi chamado.';
+      texto = 'A conta começa na sua primeira aula: aulas que você assistiu, ao vivo ou pela gravação aqui, sobre as aulas para as quais foi chamado.';
     } else {
       olho = olhoDoMes;
       titulo = 'Sem aulas';
@@ -327,10 +347,12 @@ function FaixaDaPresenca({
     );
   }
 
-  const { entrou, total, porMateria, tiraDuvidas } = presenca;
+  const { assistiu, entrou, gravacao, total, porMateria, tiraDuvidas } = presenca;
   const olho = olhoDoMes;
-  const geral = percentual(entrou, total);
-  const doTiraDuvidas = percentual(tiraDuvidas.entrou, tiraDuvidas.total);
+  const geral = percentual(assistiu, total);
+  const doTiraDuvidas = percentual(tiraDuvidas.assistiu, tiraDuvidas.total);
+  // Só quando houve gravação: até lá, "X ao vivo" repetiria o percentual.
+  const comoAssistiu = gravacao > 0 ? `${entrou} ao vivo · ${gravacao} pela gravação` : null;
 
   return (
     <section className="alu-aulas__presenca" aria-label={olho}>
@@ -340,6 +362,7 @@ function FaixaDaPresenca({
           <span className="alu-magnitude">{geral}%</span>
         </span>
         <span className="alu-aulas__presenca-nota">das aulas</span>
+        {comoAssistiu && <span className="alu-aulas__presenca-nota">{comoAssistiu}</span>}
         <span className="alu-aulas__presenca-nota alu-aulas__presenca-nota--menor">
           Tira-dúvidas ficam fora da conta
         </span>
@@ -368,12 +391,13 @@ function FaixaDaPresenca({
 
       <div id={idDetalhe} className={`alu-aulas__presenca-detalhe${aberta ? ' is-aberta' : ''}`}>
         <p className="alu-aulas__presenca-explica">
-          Aulas do mês em que você entrou, sobre as aulas para as quais foi chamado. Tira-dúvidas ficam fora da conta.
+          Aulas do mês que você assistiu, ao vivo ou pela gravação aqui, sobre as aulas para as quais foi chamado.
+          {comoAssistiu && ` ${comoAssistiu}.`} Tira-dúvidas ficam fora da conta.
         </p>
         <ul className="alu-aulas__materias">
           {porMateria.map((m) => {
             const nome = m.materia ?? 'Outras';
-            const parte = percentual(m.entrou, m.total);
+            const parte = percentual(m.assistiu, m.total);
             return (
               <li key={nome} className="alu-aulas__materia" data-materia={corDaMateria(m.materia)}>
                 <span className="alu-aulas__materia-nome">
@@ -384,7 +408,7 @@ function FaixaDaPresenca({
                 <span
                   className="alu-aulas__barra"
                   role="img"
-                  aria-label={`${nome}: você entrou em ${parte}% das aulas de ${nomeDoMes}`}
+                  aria-label={`${nome}: você assistiu a ${parte}% das aulas de ${nomeDoMes}`}
                   style={{ '--parte': `${parte}%` } as CSSProperties}
                 >
                   <span />
@@ -459,13 +483,14 @@ function CelulaDoDia({
               type="button"
               className="alu-aulas__chip"
               data-materia={corDaMateria(aula.materia)}
-              data-entrou={aula.entrou}
+              data-situacao={aula.situacao}
               tabIndex={escolhido ? 0 : -1}
               aria-label={rotuloFalado(aula)}
               onClick={() => onAbrir(aula)}
             >
               <span className="alu-aulas__chip-linha">
-                {aula.entrou && <Check tamanho={14} />}
+                {aula.situacao === 'ao_vivo' && <Check tamanho={14} />}
+                {aula.situacao === 'gravacao' && <Play tamanho={14} />}
                 <span className="alu-aulas__chip-hora">{horaDaEscola(aula.iniciadaEm)}</span>
               </span>
               <span className="alu-aulas__chip-nome">{nomeDaAula(aula)}</span>
@@ -482,7 +507,7 @@ function CelulaDoDia({
               key={aula.id}
               className="alu-aulas__marca"
               data-materia={corDaMateria(aula.materia)}
-              data-entrou={aula.entrou}
+              data-situacao={aula.situacao}
             />
           ))}
         </span>
@@ -530,15 +555,17 @@ function ListaDoDia({
                   {horaDaEscola(aula.iniciadaEm)} · {TIPO_POR_EXTENSO[aula.tipo]}
                 </span>
               </span>
-              <Situacao entrou={aula.entrou} tamanho={20} />
+              <Situacao situacao={aula.situacao} tamanho={20} />
             </button>
-            {aula.gravacaoUrl ? (
-              <a className="alu-aulas__link-gravacao" href={aula.gravacaoUrl} target="_blank" rel="noopener noreferrer">
-                Assistir gravação
-                <Icone nome="externo" tamanho={14} />
-              </a>
+            {aula.gravacao ? (
+              <button type="button" className="alu-aulas__link-gravacao" onClick={() => onAbrir(aula)}>
+                <Icone nome="aula" tamanho={16} />
+                {aula.situacao === 'nao_assistiu' && aula.gravacao.segundosAssistidos > 0
+                  ? 'Continuar a gravação'
+                  : 'Assistir gravação'}
+              </button>
             ) : (
-              !aula.entrou && <p className="alu-aulas__sem-gravacao">Sem gravação</p>
+              aula.situacao === 'nao_assistiu' && <p className="alu-aulas__sem-gravacao">Sem gravação</p>
             )}
           </article>
         ))
@@ -577,21 +604,15 @@ function DetalheDaAula({ aula, onFechar }: { aula: AulaAoVivo; onFechar: () => v
         </dl>
 
         <div className="alu-aulas__situacao-caixa">
-          {aula.entrou ? <Check tamanho={32} /> : <span className="alu-aulas__vazado alu-aulas__vazado--32" aria-hidden="true" />}
+          <MarcaDaSituacao situacao={aula.situacao} tamanho={32} />
           <div className="alu-aulas__situacao-texto">
-            <strong>{aula.entrou ? 'Você entrou' : 'Você não entrou'}</strong>
+            <strong>{aula.situacao === 'gravacao' ? 'Você assistiu à gravação' : SITUACAO_POR_EXTENSO[aula.situacao]}</strong>
             {nota && <span>{nota}</span>}
           </div>
         </div>
 
-        {aula.gravacaoUrl ? (
-          <div className="alu-aulas__gravacao">
-            <a className="alu-tecla alu-tecla--larga" href={aula.gravacaoUrl} target="_blank" rel="noopener noreferrer">
-              Assistir gravação
-              <Icone nome="externo" tamanho={16} />
-            </a>
-            <span className="alu-aulas__gravacao-nota">Abre o vídeo no YouTube, em nova aba.</span>
-          </div>
+        {aula.gravacao ? (
+          <PlayerDaGravacao aula={aula} />
         ) : (
           <p className="alu-aulas__sem-gravacao-caixa">Esta aula não tem gravação publicada.</p>
         )}
@@ -602,20 +623,36 @@ function DetalheDaAula({ aula, onFechar }: { aula: AulaAoVivo; onFechar: () => v
 
 // ─── Peças ───────────────────────────────────────────────────────────────
 
-function Situacao({ entrou, tamanho }: { entrou: boolean; tamanho: 20 | 32 }) {
+function Situacao({ situacao, tamanho }: { situacao: SituacaoDaAula; tamanho: 20 | 32 }) {
   return (
     <span className="alu-aulas__situacao">
-      {entrou ? (
-        <Check tamanho={tamanho} />
-      ) : (
-        <span className={`alu-aulas__vazado alu-aulas__vazado--${tamanho}`} aria-hidden="true" />
-      )}
-      {entrou ? 'Você entrou' : 'Você não entrou'}
+      <MarcaDaSituacao situacao={situacao} tamanho={tamanho} />
+      {SITUACAO_POR_EXTENSO[situacao]}
     </span>
   );
 }
 
-/** O check da presença: círculo verde, em 14, 20 e 32px. O único verde do sistema. */
+function MarcaDaSituacao({ situacao, tamanho }: { situacao: SituacaoDaAula; tamanho: 20 | 32 }) {
+  if (situacao === 'ao_vivo') return <Check tamanho={tamanho} />;
+  if (situacao === 'gravacao') return <Play tamanho={tamanho} />;
+  return <span className={`alu-aulas__vazado alu-aulas__vazado--${tamanho}`} aria-hidden="true" />;
+}
+
+/** A presença pela gravação (docs/50): o mesmo círculo verde do check, com o
+ *  play no lugar — verde é "conta", o glifo é "como". */
+function Play({ tamanho }: { tamanho: 14 | 20 | 32 }) {
+  const lado = { 14: 8, 20: 10, 32: 15 }[tamanho];
+  return (
+    <span className={`alu-aulas__check alu-aulas__check--${tamanho}`} aria-hidden="true">
+      <svg width={lado} height={lado} viewBox="0 0 12 12" fill="currentColor">
+        <path d="M3.6 2.2v7.6a.6.6 0 0 0 .9.5l6-3.8a.6.6 0 0 0 0-1L4.5 1.7a.6.6 0 0 0-.9.5z" />
+      </svg>
+    </span>
+  );
+}
+
+/** O check da presença ao vivo: círculo verde, em 14, 20 e 32px. O verde é só
+ *  da presença — ele e o play da gravação. */
 function Check({ tamanho }: { tamanho: 14 | 20 | 32 }) {
   const traco = { 14: 9, 20: 12, 32: 18 }[tamanho];
   return (

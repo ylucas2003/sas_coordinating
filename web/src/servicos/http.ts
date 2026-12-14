@@ -86,6 +86,17 @@ export interface OpcoesDeRequisicao {
    * gesto vazio quando a `queryFn` não repassa o `signal` que recebeu.
    */
   sinal?: AbortSignal;
+  /**
+   * A requisição sobrevive ao fechamento da aba (`fetch` com `keepalive`).
+   *
+   * Existe para o último envio do progresso da gravação (docs/50 §4.1): quem
+   * fecha a aba no meio da aula manda os trechos daquele minuto no `pagehide`,
+   * e sem isto o navegador cancela a requisição junto com a página. Por que não
+   * `navigator.sendBeacon`, que é o caminho clássico: ele não manda cabeçalho, e
+   * a rota precisa do `Authorization`. O corpo precisa caber em 64 KB — o
+   * navegador recusa acima disso, somando todas as pendentes.
+   */
+  manterViva?: boolean;
 }
 
 /**
@@ -182,7 +193,7 @@ async function requisitar<T>(
   metodo: string,
   caminho: string,
   corpo?: unknown,
-  { tempoLimiteMs, sinal }: OpcoesDeRequisicao = {},
+  { tempoLimiteMs, sinal, manterViva }: OpcoesDeRequisicao = {},
 ): Promise<T> {
   const abortador = new AbortController();
   const relogio = window.setTimeout(() => abortador.abort(), prazoDaChamada(tempoLimiteMs));
@@ -207,6 +218,7 @@ async function requisitar<T>(
       },
       body: corpo !== undefined ? JSON.stringify(corpo) : undefined,
       signal: abortador.signal,
+      ...(manterViva ? { keepalive: true } : {}),
     });
 
     seNaoAutorizado(res.status, caminho);

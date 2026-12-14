@@ -9,9 +9,11 @@
 //
 // A conta da presença NÃO mora aqui: vem pronta do servidor, já por mês
 // (`app/aulas_ao_vivo.py::presenca_por_mes`), pelo mesmo motivo que a régua de
-// corte não mora no front (web/CLAUDE.md). Daqui sai só o percentual.
+// corte não mora no front (web/CLAUDE.md). Daqui sai só o percentual. Desde a
+// gravação assistida (docs/50), presença é `assistiu`: ao vivo OU pela gravação
+// vista no SAS, e a aula diz qual dos dois em `situacao`.
 
-import type { AulaAoVivo, TipoDeAula } from '../tipos/aulasAoVivo';
+import type { AulaAoVivo, SituacaoDaAula, TipoDeAula } from '../tipos/aulasAoVivo';
 
 export const FUSO_DA_ESCOLA = 'America/Fortaleza';
 
@@ -215,22 +217,46 @@ export function horarioDaAula(aula: Pick<AulaAoVivo, 'iniciadaEm' | 'encerradaEm
   return aula.encerradaEm ? `${inicio} às ${horaDaEscola(aula.encerradaEm)}` : `começou às ${inicio}`;
 }
 
+/** A situação como a tela escreve, ao lado da marca. "Não entrou" continua
+ *  verdade para quem começou a gravação e não chegou ao limiar. */
+export const SITUACAO_POR_EXTENSO: Record<SituacaoDaAula, string> = {
+  ao_vivo: 'Você entrou',
+  gravacao: 'Viu a gravação',
+  nao_assistiu: 'Você não entrou',
+};
+
 /** O que o leitor de tela anuncia no chip e no cartão do dia. */
 export function rotuloFalado(aula: AulaAoVivo): string {
   const tipo = aula.tipo === 'aula' || !aula.materia ? '' : `, ${TIPO_POR_EXTENSO[aula.tipo].toLowerCase()}`;
   return (
     `${dataLonga(diaDaEscola(aula.iniciadaEm))}, ${nomeDaAula(aula)}${tipo}, `
-    + `${horaDaEscola(aula.iniciadaEm)}, ${aula.entrou ? 'você entrou' : 'você não entrou'}`
+    + `${horaDaEscola(aula.iniciadaEm)}, ${SITUACAO_POR_EXTENSO[aula.situacao].toLowerCase()}`
   );
+}
+
+/** '14/12', no fuso da escola. */
+export function diaCurto(instante: string): string {
+  const { mes, dia } = partesDaChave(diaDaEscola(instante));
+  return `${doisDigitos(dia)}/${doisDigitos(mes + 1)}`;
 }
 
 /**
  * O subtítulo da caixa de situação no detalhe. A falta não leva frase de
- * cobrança: o desenho de 08/12 pede tom neutro, sem cor de alerta.
+ * cobrança: o desenho de 08/12 pede tom neutro, sem cor de alerta. A gravação
+ * diz QUANDO contou, porque pode ter sido depois do mês da aula e a presença
+ * daquele mês subiu (docs/50 §5.4).
  */
-export function notaDaSituacao(aula: Pick<AulaAoVivo, 'tipo'>): string | null {
+export function notaDaSituacao(aula: Pick<AulaAoVivo, 'tipo' | 'situacao' | 'gravacao'>): string | null {
   if (aula.tipo === 'tira_duvidas') return 'Tira-dúvidas é opcional e não entra na conta da sua presença.';
+  if (aula.situacao === 'gravacao' && aula.gravacao?.assistidaEm) {
+    return `Contou na sua presença em ${diaCurto(aula.gravacao.assistidaEm)}, no mês da aula.`;
+  }
   if (aula.tipo === 'laboratorio_de_redacao') return 'Sessão individual, só sua.';
+  // Só promete quando a duração foi medida: sem ela o servidor recusa o envio
+  // (409) e a gravação toca sem contar — quem explica é o player.
+  if (aula.situacao === 'nao_assistiu' && aula.gravacao?.duracaoSegundos != null) {
+    return 'Assistindo à gravação aqui, a aula conta na sua presença.';
+  }
   return null;
 }
 

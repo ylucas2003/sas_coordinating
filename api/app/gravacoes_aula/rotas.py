@@ -349,6 +349,15 @@ def _processar_uma(cliente: Any, aula: dict[str, Any]) -> dict[str, Any]:
         )
         marcar(s3_bucket=bucket, s3_chave_composto=chave)
 
+        # A duração que a gravação assistida usa como 100% (docs/50 §4.1).
+        # Num update À PARTE e calado: falhar aqui (ffprobe, ou base ainda sem
+        # a coluna da 0091) não pode mandar a aula para 'erro' — sem duração o
+        # vídeo toca igual, e scripts/medir_duracao_gravacoes.py mede depois.
+        with contextlib.suppress(Exception):
+            duracao = compositor.medir_duracao(composto)
+            if duracao:
+                marcar(duracao_video_segundos=duracao)
+
         marcar(status="publicando")
         # O título da conferência no Canvas é datilografado à mão e não segue
         # padrão nenhum; o canal segue. Ver titulo.py.

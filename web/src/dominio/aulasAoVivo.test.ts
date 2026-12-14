@@ -9,6 +9,7 @@ import {
   chaveDoMes,
   corDaMateria,
   dataLonga,
+  diaCurto,
   diaDaEscola,
   diaPelaTecla,
   gradeDoMes,
@@ -16,6 +17,7 @@ import {
   horarioDaAula,
   mensagemDoMes,
   nomeDaAula,
+  notaDaSituacao,
   percentual,
   rotuloFalado,
   tituloDoMes,
@@ -30,7 +32,8 @@ function aula(remendo: Partial<AulaAoVivo> = {}): AulaAoVivo {
     iniciadaEm: '2026-11-18T20:30:00+00:00',
     encerradaEm: '2026-11-18T22:00:00+00:00',
     entrou: true,
-    gravacaoUrl: null,
+    situacao: remendo.entrou === false ? 'nao_assistiu' : 'ao_vivo',
+    gravacao: null,
     ...remendo,
   };
 }
@@ -107,6 +110,43 @@ describe('textos da aula', () => {
   it('o leitor de tela ouve dia, matéria, tipo, hora e presença', () => {
     expect(rotuloFalado(aula({ tipo: 'tira_duvidas', entrou: false }))).toBe(
       'Quarta, 18 de novembro, Matemática, tira-dúvidas, 17h30, você não entrou',
+    );
+    expect(rotuloFalado(aula({ entrou: false, situacao: 'gravacao' }))).toBe(
+      'Quarta, 18 de novembro, Matemática, 17h30, viu a gravação',
+    );
+  });
+});
+
+describe('a nota da situação (docs/50)', () => {
+  const gravacao = { duracaoSegundos: 5400, segundosAssistidos: 0, ultimaPosicaoSegundos: 0, assistidaEm: null };
+
+  it('a gravação que contou diz o dia, no fuso da escola', () => {
+    // 01h de 3/12 em UTC ainda é 2/12 em Fortaleza.
+    const vista = aula({
+      entrou: false,
+      situacao: 'gravacao',
+      gravacao: { ...gravacao, segundosAssistidos: 4400, assistidaEm: '2026-12-03T01:00:00+00:00' },
+    });
+    expect(notaDaSituacao(vista)).toBe('Contou na sua presença em 02/12, no mês da aula.');
+    expect(diaCurto('2026-12-03T01:00:00+00:00')).toBe('02/12');
+  });
+
+  it('quem não entrou e tem gravação ouve que ela conta, sem cobrança', () => {
+    expect(notaDaSituacao(aula({ entrou: false, gravacao }))).toBe(
+      'Assistindo à gravação aqui, a aula conta na sua presença.',
+    );
+    expect(notaDaSituacao(aula({ entrou: false }))).toBeNull();
+    expect(notaDaSituacao(aula({ entrou: true, gravacao }))).toBeNull();
+  });
+
+  it('sem a duração medida, não promete que conta', () => {
+    const semDuracao = { ...gravacao, duracaoSegundos: null };
+    expect(notaDaSituacao(aula({ entrou: false, gravacao: semDuracao }))).toBeNull();
+  });
+
+  it('o tira-dúvidas continua dizendo que não conta', () => {
+    expect(notaDaSituacao(aula({ tipo: 'tira_duvidas', entrou: false, gravacao }))).toBe(
+      'Tira-dúvidas é opcional e não entra na conta da sua presença.',
     );
   });
 });

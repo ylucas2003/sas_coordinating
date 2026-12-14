@@ -14,7 +14,12 @@
 // nenhum — nem em texto, nem em nome de classe, nem em parâmetro de endereço.
 // É a conta da tela porque depende do período e da matéria que a pessoa escolhe.
 //
-// A faixa é decidida pela FRAÇÃO exata, com inteiros (entrou × 2 < total), e
+// PRESENÇA É AO VIVO OU PELA GRAVAÇÃO (docs/50, decisão de 11/12): a marca "g" é
+// o aluno que não entrou e viu pelo menos 80% da gravação no SAS, e soma como a
+// "1". Por isso os campos se chamam `assistiu` — "entrou" diria só o ao vivo —,
+// e cada conta traz à parte quantas foram pela gravação (`gravacao`).
+//
+// A faixa é decidida pela FRAÇÃO exata, com inteiros (assistiu × 2 < total), e
 // não pela porcentagem arredondada: 49,6% arredonda para 50% e continua abaixo
 // do mínimo. A porcentagem mostrada é presa à faixa para a tela nunca dizer
 // "50%" ao lado de "abaixo do mínimo" (veio do desenho, `pctOf`).
@@ -46,21 +51,28 @@ export const MINIMO = 50;
 
 /** As marcas da presença, como o servidor as manda (`app/coordenacao_sas.py`). */
 export const ENTROU = '1';
+/** Não entrou e assistiu à gravação no SAS (docs/50). */
+export const GRAVACAO = 'g';
 export const NAO_ENTROU = '0';
 export const NAO_CHAMADO = '-';
 
-export function faixaDeFrequencia(entrou: number, total: number): FaixaDeFrequencia | null {
+/** A marca conta como presença: ao vivo ou pela gravação. */
+export function assistiu(marca: string | undefined): boolean {
+  return marca === ENTROU || marca === GRAVACAO;
+}
+
+export function faixaDeFrequencia(assistiram: number, total: number): FaixaDeFrequencia | null {
   if (!total) return null;
-  if (entrou * 2 < total) return 'abaixo';
-  if (entrou * 10 < total * 7) return 'entre';
+  if (assistiram * 2 < total) return 'abaixo';
+  if (assistiram * 10 < total * 7) return 'entre';
   return 'acima';
 }
 
 /** A porcentagem inteira, presa à faixa: 49,6% (abaixo do mínimo) aparece 49%. */
-export function porcentagem(entrou: number, total: number): number | null {
-  const faixa = faixaDeFrequencia(entrou, total);
+export function porcentagem(assistiram: number, total: number): number | null {
+  const faixa = faixaDeFrequencia(assistiram, total);
   if (!faixa) return null;
-  const p = Math.round((entrou * 100) / total);
+  const p = Math.round((assistiram * 100) / total);
   if (faixa === 'abaixo') return Math.min(p, MINIMO - 1);
   if (faixa === 'entre') return Math.min(p, 69);
   return p;
@@ -72,7 +84,10 @@ export function distanciaDoMinimo(p: number | null): string {
 }
 
 export interface Frequencia {
-  entrou: number;
+  /** Ao vivo + pela gravação. */
+  assistiu: number;
+  /** Destas, quantas pela gravação. */
+  gravacao: number;
   /** Aulas para as quais o aluno foi chamado. Zero = sem aula no recorte. */
   total: number;
   porcentagem: number | null;
@@ -81,23 +96,32 @@ export interface Frequencia {
 
 /** A frequência de um aluno num conjunto de aulas (índices de `aulas`). */
 export function frequencia(presencas: string, indices: readonly number[]): Frequencia {
-  let entrou = 0;
+  let presente = 0;
+  let gravacao = 0;
   let total = 0;
   for (const i of indices) {
     const marca = presencas[i];
-    if (marca === ENTROU) {
-      entrou++;
+    if (assistiu(marca)) {
+      presente++;
       total++;
+      if (marca === GRAVACAO) gravacao++;
     } else if (marca === NAO_ENTROU) {
       total++;
     }
   }
-  return { entrou, total, porcentagem: porcentagem(entrou, total), faixa: faixaDeFrequencia(entrou, total) };
+  return {
+    assistiu: presente,
+    gravacao,
+    total,
+    porcentagem: porcentagem(presente, total),
+    faixa: faixaDeFrequencia(presente, total),
+  };
 }
 
-/** "8 de 17 aulas". */
-export function textoDasAulas(f: Pick<Frequencia, 'entrou' | 'total'>): string {
-  return `${f.entrou} de ${f.total} ${f.total === 1 ? 'aula' : 'aulas'}`;
+/** "8 de 17 aulas", e "· 2 pela gravação" quando houve. */
+export function textoDasAulas(f: Pick<Frequencia, 'assistiu' | 'total'> & { gravacao?: number }): string {
+  const base = `${f.assistiu} de ${f.total} ${f.total === 1 ? 'aula' : 'aulas'}`;
+  return f.gravacao ? `${base} · ${f.gravacao} pela gravação` : base;
 }
 
 export function contarFaixas(frequencias: Iterable<Frequencia>): Record<FaixaDeFrequencia, number> & { semAula: number } {
@@ -169,6 +193,8 @@ export interface AlunoDaTurma {
   id: string;
   nome: string;
   presencas: string;
+  /** Índice da aula (texto) → quando a gravação passou a contar; só as "g". */
+  gravacoes?: Record<string, string>;
   /** A escola, na coordenação; a turma, no observador (docs/47 §15). */
   escola?: string | null;
   turma?: number | null;
@@ -184,6 +210,8 @@ export interface TurmaPreparada {
   /** O primeiro e o último dia com aula na conta; nulos sem aula nenhuma. */
   primeiroDia: string | null;
   ultimoDia: string | null;
+  /** Desde quando a gravação é medida (docs/50 §5.5); nulo se ninguém viu ainda. */
+  gravacaoMedidaDesde: string | null;
 }
 
 /** A segunda-feira da semana do dia (a semana da grade começa na segunda). */
@@ -218,6 +246,7 @@ export function prepararTurma(dado: FrequenciaDaTurmaSas): TurmaPreparada {
     meses: [...new Set(dias.map((d) => d.slice(0, 7)))],
     primeiroDia: dias[0] ?? null,
     ultimoDia: dias[dias.length - 1] ?? null,
+    gravacaoMedidaDesde: dado.gravacaoMedidaDesde ?? null,
   };
 }
 
@@ -247,11 +276,11 @@ function noRecorte(a: AulaPreparada, recorte: Recorte): boolean {
   return a.dia >= recorte.de && a.dia <= recorte.ate && (recorte.materia == null || a.materia === recorte.materia);
 }
 
-/** As aulas na conta do recorte: as que entram na frequência. */
 /**
- * A presença do PROGRAMA nas aulas dadas, em porcentagem: todos os que entraram
- * sobre todos os que foram chamados, somando aula a aula. É a referência do
- * observador (docs/47 §15.4) — só o número, sem aluno de fora.
+ * A presença do PROGRAMA nas aulas dadas, em porcentagem: todos os que
+ * assistiram (ao vivo ou pela gravação) sobre todos os que foram chamados,
+ * somando aula a aula. É a referência do observador (docs/47 §15.4) — só o
+ * número, sem aluno de fora.
  *
  * É a taxa do conjunto, e não a média das porcentagens de cada aluno (a
  * "média da turma" da coordenação): o observador não recebe aluno de fora, e
@@ -260,24 +289,26 @@ function noRecorte(a: AulaPreparada, recorte: Recorte): boolean {
  */
 export function presencaDoPrograma(turma: TurmaPreparada, indices: readonly number[]): number | null {
   let chamados = 0;
-  let entraram = 0;
+  let assistiram = 0;
   for (const i of indices) {
     const p = turma.aulas[i]?.programa;
     if (!p) continue;
     chamados += p.chamados;
-    entraram += p.entraram;
+    assistiram += p.entraram + (p.gravacao ?? 0);
   }
-  return porcentagem(entraram, chamados);
+  return porcentagem(assistiram, chamados);
 }
 
+/** As aulas na conta do recorte: as que entram na frequência. */
 export function aulasDoRecorte(turma: TurmaPreparada, recorte: Recorte): number[] {
   return turma.aulas.filter((a) => a.naConta && noRecorte(a, recorte)).map((a) => a.indice);
 }
 
-/** O índice da última aula na conta em que o aluno entrou, ou null. */
+/** O índice da última aula na conta que o aluno assistiu (ao vivo ou pela
+ *  gravação), ou null. É a AULA mais recente, e não o dia em que viu. */
 export function ultimaAulaAssistida(turma: TurmaPreparada, presencas: string): number | null {
   for (let i = turma.aulas.length - 1; i >= 0; i--) {
-    if (turma.aulas[i].naConta && presencas[i] === ENTROU) return i;
+    if (turma.aulas[i].naConta && assistiu(presencas[i])) return i;
   }
   return null;
 }
@@ -429,20 +460,27 @@ export type TipoDeCelula = 'sem-aula' | 'nao-chamado' | 'valor';
 
 export interface Celula {
   tipo: TipoDeCelula;
-  entrou: number;
+  assistiu: number;
+  /** Quantas da célula foram pela gravação: a grade marca o miolo. */
+  gravacao: number;
   total: number;
 }
 
 export function celula(presencas: string, coluna: Coluna): Celula {
-  if (!coluna.naConta.length) return { tipo: 'sem-aula', entrou: 0, total: 0 };
+  if (!coluna.naConta.length) return { tipo: 'sem-aula', assistiu: 0, gravacao: 0, total: 0 };
   const f = frequencia(presencas, coluna.naConta);
-  if (!f.total) return { tipo: 'nao-chamado', entrou: 0, total: 0 };
-  return { tipo: 'valor', entrou: f.entrou, total: f.total };
+  if (!f.total) return { tipo: 'nao-chamado', assistiu: 0, gravacao: 0, total: 0 };
+  return { tipo: 'valor', assistiu: f.assistiu, gravacao: f.gravacao, total: f.total };
 }
 
-/** O que a marca diz de uma aula, na dica. */
-export function situacaoNaAula(marca: string | undefined): string {
+/**
+ * O que a marca diz de uma aula, na dica. A gravação leva a data em que contou,
+ * quando vem (`gravacoes` do aluno): pode ter sido semanas depois da aula, e a
+ * frequência daquele mês subiu depois (docs/50 §5.4).
+ */
+export function situacaoNaAula(marca: string | undefined, gravacaoEm?: string): string {
   if (marca === ENTROU) return 'entrou';
+  if (marca === GRAVACAO) return gravacaoEm ? `pela gravação, em ${diaEMes(diaDaEscola(gravacaoEm))}` : 'pela gravação';
   if (marca === NAO_ENTROU) return 'não entrou';
   return 'não foi chamado';
 }
@@ -455,11 +493,13 @@ export interface Dica {
 /** O texto da célula: a dica do mouse e o rótulo do leitor de tela. */
 export function dicaDaCelula(
   turma: TurmaPreparada,
-  presencas: string,
+  aluno: Pick<AlunoDaTurma, 'presencas' | 'gravacoes'>,
   coluna: Coluna,
   agrupamento: Agrupamento,
   materiaDoRecorte: string | null,
 ): Dica {
+  const { presencas } = aluno;
+  const quando = (i: number) => aluno.gravacoes?.[String(i)];
   const c = celula(presencas, coluna);
   const doQue = materiaDoRecorte ? ` de ${materiaDoRecorte}` : '';
   const resumo =
@@ -467,13 +507,14 @@ export function dicaDaCelula(
       ? `não houve aula${doQue}`
       : c.tipo === 'nao-chamado'
         ? 'não foi chamado'
-        : `${c.entrou} de ${c.total} ${c.total === 1 ? 'aula' : 'aulas'}`;
+        : textoDasAulas(c);
 
   if (agrupamento === 'dia') {
-    return { titulo: coluna.titulo, linhas: [{ texto: situacaoNaAula(presencas[coluna.naConta[0]]) }] };
+    const i = coluna.naConta[0];
+    return { titulo: coluna.titulo, linhas: [{ texto: situacaoNaAula(presencas[i], quando(i)) }] };
   }
   if (agrupamento === 'mes') {
-    const p = porcentagem(c.entrou, c.total);
+    const p = porcentagem(c.assistiu, c.total);
     return {
       titulo: `${coluna.titulo} · ${resumo}`,
       linhas: c.tipo === 'valor' && p != null ? [{ texto: `${p}% de frequência no mês` }] : [],
@@ -481,16 +522,27 @@ export function dicaDaCelula(
   }
   const linhas: Dica['linhas'] = coluna.naConta.map((i) => {
     const a = turma.aulas[i];
-    return { texto: `${a.materia} ${diaEMes(a.dia)}: ${situacaoNaAula(presencas[i])}` };
+    return { texto: `${a.materia} ${diaEMes(a.dia)}: ${situacaoNaAula(presencas[i], quando(i))}` };
   });
   for (const i of coluna.foraDaConta) {
     const marca = presencas[i];
     if (marca === NAO_CHAMADO || marca === undefined) continue;
     const a = turma.aulas[i];
     const nome = a.tipo === 'tira_duvidas' ? 'Tira-dúvidas' : a.materia;
-    linhas.push({ texto: `${nome} ${diaEMes(a.dia)}: ${situacaoNaAula(marca)} · fora da conta`, apagada: true });
+    linhas.push({ texto: `${nome} ${diaEMes(a.dia)}: ${situacaoNaAula(marca, quando(i))} · fora da conta`, apagada: true });
   }
   return { titulo: `${coluna.titulo} · ${resumo}`, linhas };
+}
+
+/**
+ * "Gravação no SAS medida desde 14/12/2026": a coordenação lê ao lado do número
+ * para não comparar um mês medido com um não medido sem saber (docs/50 §5.5).
+ * Antes dessa data, quem viu a gravação no YouTube não aparece. Nulo enquanto
+ * ninguém assistiu — aí não há marca de gravação para explicar.
+ */
+export function textoDaMedidaDesde(instante: string | null): string | null {
+  if (!instante) return null;
+  return `Gravação no SAS medida desde ${dataCompleta(diaDaEscola(instante))}; antes disso, quem viu no YouTube não aparece.`;
 }
 
 export function textoDaDica(dica: Dica): string {

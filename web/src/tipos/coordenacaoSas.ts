@@ -11,7 +11,11 @@ import type { ResultadoNaMateria } from './notasSas';
  */
 export interface PresencaDoPrograma {
   chamados: number;
+  /** Entraram ao vivo. */
   entraram: number;
+  /** Não entraram e viram a gravação no SAS (docs/50). Ausente em resposta
+   *  anterior à 0091. */
+  gravacao?: number;
 }
 
 /** Uma aula ao vivo para a qual algum aluno ativo da turma foi chamado. */
@@ -34,11 +38,14 @@ export interface PresencaDoAlunoSas {
   id: string;
   nome: string;
   /**
-   * Um caractere por aula, na ordem de `aulas`: `1` entrou, `0` foi chamado e
-   * não entrou, `-` não foi chamado (não estava no curso, ou a sala era de
-   * outro aluno). `-` NÃO é falta.
+   * Um caractere por aula, na ordem de `aulas`: `1` entrou, `g` não entrou e
+   * assistiu à gravação no SAS (docs/50), `0` foi chamado e não fez nenhum dos
+   * dois, `-` não foi chamado (não estava no curso, ou a sala era de outro
+   * aluno). `-` NÃO é falta; `g` é presença.
    */
   presencas: string;
+  /** Só das marcas `g`: índice da aula (texto) → quando a gravação contou. */
+  gravacoes?: Record<string, string>;
   /** Só na resposta da coordenação: a escola parceira do aluno (docs/47 §15.6). */
   escola?: string | null;
   /** Só na resposta do observador: a turma do aluno (docs/47 §15.4). */
@@ -50,6 +57,9 @@ export interface FrequenciaDaTurmaSas {
   aulas: AulaDaTurmaSas[];
   /** Em ordem alfabética. */
   alunos: PresencaDoAlunoSas[];
+  /** O primeiro progresso de gravação no SAS, de qualquer aluno (docs/50
+   *  §5.5): antes dele, quem viu no YouTube não é conhecido. */
+  gravacaoMedidaDesde?: string | null;
 }
 
 export interface SimuladoDaTurmaSas {

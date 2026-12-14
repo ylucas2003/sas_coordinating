@@ -7,7 +7,8 @@
      aula mora na célula e a lista some.
    - A cor da matéria entra por UMA variável, `--cor`, que o `data-materia` de
      cada peça escolhe. Chip, ponto, barra e rótulo leem só ela.
-   - O verde é `--alu-presenca`, e só o check o usa. A falta é contorno neutro.
+   - O verde é `--alu-presenca`, e só a presença o usa: o check (ao vivo) e o
+     play (pela gravação, docs/50). A falta é contorno neutro.
    ─────────────────────────────────────────────────────────────────────── */
 
 .alu-aulas {
@@ -64,7 +65,7 @@
   border: 1.5px solid var(--alu-texto-2);
 }
 
-.alu-aulas__amostra--entrou {
+.alu-aulas__amostra--cheia {
   background: var(--alu-texto-2);
 }
 
@@ -458,9 +459,18 @@
   border: 2px solid var(--cor);
 }
 
-.alu-aulas__marca[data-entrou='true'] {
+.alu-aulas__marca[data-situacao='ao_vivo'] {
   border: 0;
   background: var(--cor);
+}
+
+/* Pela gravação (docs/50): cheio, porque conta, com o miolo furado na cor do
+   fundo — o mesmo desenho da célula cheia com gravação na grade da coordenação.
+   O anel com miolo, a primeira versão, lia como vazado ("não entrou") no
+   aparelho. Em 10px não cabe glifo; a lista do dia escreve "Viu a gravação". */
+.alu-aulas__marca[data-situacao='gravacao'] {
+  border: 0;
+  background: radial-gradient(circle, var(--alu-fundo) 0 1.5px, var(--cor) 2px);
 }
 
 /* O chip da aula — só aparece no desktop (bloco no fim do arquivo). */
@@ -489,12 +499,14 @@
   background: color-mix(in srgb, var(--cor) 12%, var(--alu-fundo));
 }
 
-.alu-aulas__chip[data-entrou='true'] {
+/* Ao vivo e pela gravação são os dois presença: chip cheio. O glifo dentro do
+   círculo verde é que diz como. */
+.alu-aulas__chip:is([data-situacao='ao_vivo'], [data-situacao='gravacao']) {
   background: var(--cor);
   color: var(--alu-fundo);
 }
 
-.alu-aulas__chip[data-entrou='true']:hover {
+.alu-aulas__chip:is([data-situacao='ao_vivo'], [data-situacao='gravacao']):hover {
   background: color-mix(in srgb, var(--cor) 84%, var(--alu-magnitude));
 }
 
@@ -627,18 +639,24 @@
   white-space: nowrap;
 }
 
-/* Link é AÇÃO (papeis.css): navy no dia, ouro na noite. */
+/* Link é AÇÃO (papeis.css): navy no dia, ouro na noite. É um botão desde a
+   gravação no SAS (docs/50): abre a folha, onde o vídeo toca. */
 .alu-aulas__link-gravacao {
   display: flex;
   align-items: center;
   gap: 8px;
   min-height: var(--alu-toque);
   margin: -6px 16px 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
   font-size: 14px;
   font-weight: 800;
   color: var(--alu-acao);
   text-decoration: underline;
   text-underline-offset: 3px;
+  cursor: pointer;
 }
 
 .alu-aulas__sem-gravacao {
@@ -713,12 +731,104 @@
 .alu-aulas__gravacao {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 10px;
+}
+
+/* ── O player da gravação (docs/50) ───────────────────────────────────── */
+
+/* Preto de propósito, nos dois temas: é o fundo do próprio vídeo, e a moldura
+   clara em volta de um vídeo escuro piscaria a cada troca de cena. */
+.alu-aulas__video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--alu-raio-pequeno);
+  background: #000;
+}
+
+.alu-aulas__video--carregando {
+  background: var(--alu-superficie);
+  border: var(--alu-borda-largura) solid var(--alu-borda);
+  box-sizing: border-box;
+}
+
+.alu-aulas__velocidades {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.alu-aulas__velocidade {
+  min-width: var(--alu-toque);
+  min-height: var(--alu-toque);
+  padding: 0 10px;
+  border: 1.5px solid var(--alu-borda);
+  border-radius: var(--alu-raio-pilula);
+  background: var(--alu-fundo);
+  color: var(--alu-texto-2);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.alu-aulas__velocidade[aria-pressed='true'] {
+  border-color: var(--alu-acao);
+  background: var(--alu-acao);
+  color: var(--alu-fundo);
+}
+
+/* A barra do quanto já viu, com o traço do limiar (80%). Neutra: o verde é a
+   presença, e a barra é o caminho até ela. O traço some quando já conta. */
+.alu-aulas__progresso {
+  position: relative;
+  display: block;
+  height: 6px;
+  border-radius: var(--alu-raio-pilula);
+  background: var(--alu-borda);
+}
+
+.alu-aulas__progresso-visto {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--parte);
+  border-radius: inherit;
+  background: var(--alu-texto-2);
+}
+
+.alu-aulas__progresso-limiar {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  left: var(--limiar);
+  width: 2px;
+  margin-left: -1px;
+  background: var(--alu-magnitude);
+}
+
+.alu-aulas__gravacao-progresso {
+  margin: 0;
+  font-size: 15px;
+  line-height: 21px;
+  font-weight: 600;
+  text-wrap: pretty;
 }
 
 .alu-aulas__gravacao-nota {
+  margin: 0;
   font-size: 13px;
+  line-height: 18px;
   color: var(--alu-texto-2);
+  text-wrap: pretty;
+}
+
+.alu-aulas__aviso-texto {
+  margin: 0 0 10px;
 }
 
 .alu-aulas__sem-gravacao-caixa {

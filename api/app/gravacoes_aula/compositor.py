@@ -140,6 +140,11 @@ def compor(
         # deixar a dessincronia acumular ao longo dos 93 min.
         "-af", "aresample=async=1",
         "-shortest",
+        # O índice do mp4 (moov) vai para o COMEÇO do arquivo. Sem isto ele
+        # fica no fim, e o player do navegador, que lê o vídeo do S3 aos
+        # pedaços, precisa baixar o fim antes de tocar o primeiro segundo —
+        # e não consegue pular para o meio sem baixar tudo (docs/50 §6.1).
+        "-movflags", "+faststart",
         _caminho_seguro(destino),
     ]
     # S603: a chamada é lista (sem shell=True), o binário vem resolvido do
@@ -165,3 +170,50 @@ def compor(
             f"ffmpeg falhou ({resultado.returncode}): {resultado.stderr[-1500:]}"
         )
     return destino
+
+
+# Ler só o cabeçalho é rápido mesmo por HTTP (o faststart põe o índice no
+# começo); o teto existe para um S3 lento não segurar a rodada.
+TIMEOUT_FFPROBE_SEGUNDOS = 120
+
+
+def medir_duracao(origem: Path | str) -> int | None:
+    """A duração do vídeo em segundos inteiros, lida pelo ffprobe; None se não
+    deu para medir.
+
+    `origem` é o mp4 composto (na rodada) ou um link assinado do S3 (no script
+    que mede as gravações antigas, scripts/medir_duracao_gravacoes.py). É a
+    duração que a gravação assistida usa como 100% (docs/50 §4.1): a do
+    arquivo, e nunca a que o navegador informa, que o aluno controla.
+
+    None em vez de exceção: medir é um extra da publicação, e falhar aqui não
+    pode derrubar a aula. Sem duração, o vídeo toca e o progresso espera o
+    script medir.
+    """
+    ffprobe = shutil.which("ffprobe")
+    if ffprobe is None:
+        return None
+    # Link começa com "https://", caminho absoluto com "/": nenhum vira flag.
+    alvo = origem if isinstance(origem, str) else _caminho_seguro(origem)
+    comando = [
+        ffprobe, "-v", "error",
+        "-show_entries", "format=duration",
+        "-of", "default=noprint_wrappers=1:nokey=1",
+        alvo,
+    ]
+    try:
+        # S603: mesma razão do ffmpeg acima — lista, binário do PATH, sem shell.
+        resultado = subprocess.run(  # noqa: S603
+            comando, capture_output=True, text=True, timeout=TIMEOUT_FFPROBE_SEGUNDOS
+        )
+    except (subprocess.TimeoutExpired, OSError):
+        return None
+    if resultado.returncode != 0:
+        return None
+    try:
+        segundos = float(resultado.stdout.strip())
+    except ValueError:
+        # "N/A" quando o contêiner não diz a duração.
+        return None
+    inteiro = round(segundos)
+    return inteiro if inteiro > 0 else None

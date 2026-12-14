@@ -22,6 +22,9 @@ import {
   FAIXAS_DE_FREQUENCIA,
   recorteDoAno,
   segundaDaSemana,
+  situacaoNaAula,
+  textoDaMedidaDesde,
+  textoDasAulas,
   ultimaAulaAssistida,
 } from './frequenciaSas';
 
@@ -79,7 +82,7 @@ describe('a régua da frequência', () => {
   });
 
   it('não chamado não é falta', () => {
-    expect(frequencia('1-0-', [0, 1, 2, 3])).toMatchObject({ entrou: 1, total: 2, faixa: 'entre' });
+    expect(frequencia('1-0-', [0, 1, 2, 3])).toMatchObject({ assistiu: 1, total: 2, faixa: 'entre' });
     expect(frequencia('----', [0, 1])).toMatchObject({ total: 0, porcentagem: null, faixa: null });
   });
 
@@ -168,22 +171,22 @@ describe('a grade', () => {
 
   it('a célula distingue sem aula, não chamado e valor', () => {
     const [s1, , s3] = colunas(TURMA, ANO, 'semana');
-    expect(celula('101111', s1)).toEqual({ tipo: 'valor', entrou: 1, total: 2 });
-    expect(celula('0-0100', s1)).toEqual({ tipo: 'valor', entrou: 0, total: 1 });
+    expect(celula('101111', s1)).toEqual({ tipo: 'valor', assistiu: 1, gravacao: 0, total: 2 });
+    expect(celula('0-0100', s1)).toEqual({ tipo: 'valor', assistiu: 0, gravacao: 0, total: 1 });
     expect(celula('------', s1).tipo).toBe('nao-chamado');
     expect(celula('101111', s3).tipo).toBe('sem-aula');
   });
 
   it('a dica da semana lista as aulas e põe o tira-dúvidas à parte', () => {
     const [s1] = colunas(TURMA, ANO, 'semana');
-    const dica = dicaDaCelula(TURMA, '101111', s1, 'semana', null);
+    const dica = dicaDaCelula(TURMA, { presencas: '101111' }, s1, 'semana', null);
     expect(dica.titulo).toBe('Semana de 03/08 · 1 de 2 aulas');
     expect(dica.linhas).toEqual([
       { texto: 'Física 04/08: entrou' },
       { texto: 'Matemática 05/08: não entrou' },
       { texto: 'Tira-dúvidas 07/08: entrou · fora da conta', apagada: true },
     ]);
-    const vazia = dicaDaCelula(TURMA, '101111', colunas(TURMA, ANO, 'semana')[2], 'semana', 'Física');
+    const vazia = dicaDaCelula(TURMA, { presencas: '101111' }, colunas(TURMA, ANO, 'semana')[2], 'semana', 'Física');
     expect(vazia.titulo).toBe('Semana de 17/08 · não houve aula de Física');
   });
 });
@@ -204,10 +207,59 @@ describe('a presença do programa — a referência do observador (docs/47 §15.
     expect(presencaDoPrograma(COM_PROGRAMA, [1])).toBe(30);
   });
 
+  it('quem viu a gravação conta na presença do programa (docs/50)', () => {
+    const comGravacao = prepararTurma({
+      aulas: [aula('2026-08-04', 'Física', { programa: { chamados: 200, entraram: 90, gravacao: 30 } })],
+      alunos: [],
+    });
+    expect(presencaDoPrograma(comGravacao, [0])).toBe(60);
+  });
+
   it('a aula sem contagem fica de fora, e sem contagem nenhuma não há número', () => {
     expect(presencaDoPrograma(COM_PROGRAMA, [0, 2])).toBe(75);
     expect(presencaDoPrograma(COM_PROGRAMA, [2])).toBeNull();
     // A resposta da coordenação não traz `programa`: a referência dela é outra.
     expect(presencaDoPrograma(TURMA, [0, 1, 3])).toBeNull();
+  });
+});
+
+describe('a gravação assistida no SAS (docs/50)', () => {
+  // Zeca: ao vivo na 0, gravação na 1 (vista em 20/08), tira-dúvidas pela
+  // gravação na 2, falta na 3, gravação na 4 sem data, não chamado na 5.
+  const ZECA = { presencas: '1gg0g-', gravacoes: { '1': '2026-08-20T23:30:00+00:00' } };
+
+  it('a marca "g" é presença, e a conta separa quantas foram pela gravação', () => {
+    expect(frequencia(ZECA.presencas, [0, 1, 3, 4])).toMatchObject({ assistiu: 3, gravacao: 2, total: 4, porcentagem: 75 });
+    expect(textoDasAulas(frequencia(ZECA.presencas, [0, 1, 3, 4]))).toBe('3 de 4 aulas · 2 pela gravação');
+    expect(textoDasAulas(frequencia('10', [0, 1]))).toBe('1 de 2 aulas');
+  });
+
+  it('a última aula assistida pode ter sido pela gravação', () => {
+    expect(ultimaAulaAssistida(TURMA, '0g0000')).toBe(1);
+  });
+
+  it('a célula conta a gravação à parte, para a grade marcar o miolo', () => {
+    const [s1] = colunas(TURMA, { de: '2026-08-04', ate: '2026-09-02', materia: null }, 'semana');
+    expect(celula(ZECA.presencas, s1)).toEqual({ tipo: 'valor', assistiu: 2, gravacao: 1, total: 2 });
+  });
+
+  it('a dica diz quando a gravação contou, no dia da escola', () => {
+    // 23h30 UTC de 20/08 é 20h30 em Fortaleza: continua 20/08.
+    expect(situacaoNaAula('g', '2026-08-20T23:30:00+00:00')).toBe('pela gravação, em 20/08');
+    expect(situacaoNaAula('g')).toBe('pela gravação');
+    const [s1] = colunas(TURMA, { de: '2026-08-04', ate: '2026-09-02', materia: null }, 'semana');
+    expect(dicaDaCelula(TURMA, ZECA, s1, 'semana', null).linhas).toEqual([
+      { texto: 'Física 04/08: entrou' },
+      { texto: 'Matemática 05/08: pela gravação, em 20/08' },
+      { texto: 'Tira-dúvidas 07/08: pela gravação · fora da conta', apagada: true },
+    ]);
+  });
+
+  it('a medida desde vem na data da escola, e some quando ninguém viu', () => {
+    expect(textoDaMedidaDesde('2026-12-15T02:00:00+00:00')).toBe(
+      'Gravação no SAS medida desde 14/12/2026; antes disso, quem viu no YouTube não aparece.',
+    );
+    expect(textoDaMedidaDesde(null)).toBeNull();
+    expect(prepararTurma({ aulas: [], alunos: [] }).gravacaoMedidaDesde).toBeNull();
   });
 });

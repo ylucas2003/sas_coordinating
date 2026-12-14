@@ -9,7 +9,10 @@ O que se tranca aqui é o que erraria calado na tela:
   seguinte por ler o UTC do banco;
 * a gravação não casar quando o professor gravou na sala que a carga juntou à
   principal;
-* o vídeo que ainda não está no canal virar link.
+* o vídeo que ainda não terminou o pipeline, ou que não está no S3, virar
+  player;
+* a gravação assistida no SAS (docs/50) contar por cima do ao vivo, ou não
+  entrar na presença.
 
 Dados inventados — nenhum nome, título ou id daqui existe no Canvas.
 
@@ -54,12 +57,43 @@ def _presenca(aula_id: str, aluno_id: str, entrou: bool) -> tuple[str, dict[str,
     return f"{aula_id}|{aluno_id}", {"aula_id": aula_id, "aluno_id": aluno_id, "entrou": entrou}
 
 
-def _banco(aulas: list[dict], presencas: list[tuple[str, dict]], gravacoes: list[dict] | None = None) -> FakeCliente:
+def _gravacao(conferencia: str, *, curso: str = "691", status: str = "publicado", duracao: int | None = 5400,
+              no_s3: bool = True) -> dict[str, Any]:
+    return {
+        "curso_id": curso,
+        "conferencia_id": conferencia,
+        "status": status,
+        "s3_bucket": "bucket-de-teste" if no_s3 else None,
+        "s3_chave_composto": f"aulas/{curso}/{conferencia}.mp4" if no_s3 else None,
+        "duracao_video_segundos": duracao,
+    }
+
+
+def _progresso(aula_id: str, aluno_id: str, segundos: int, assistida_em: str | None = None) -> tuple[str, dict]:
+    return f"{aluno_id}|{aula_id}", {
+        "aluno_id": aluno_id,
+        "aula_id": aula_id,
+        "segundos_assistidos": segundos,
+        "ultima_posicao_segundos": segundos,
+        "assistida_em": assistida_em,
+    }
+
+
+def _banco(
+    aulas: list[dict],
+    presencas: list[tuple[str, dict]],
+    gravacoes: list[dict] | None = None,
+    progresso: list[tuple[str, dict]] | None = None,
+) -> FakeCliente:
     return FakeCliente({
         "aula_ao_vivo_sas": {a["id"]: a for a in aulas},
         "presenca_aula_ao_vivo_sas": dict(presencas),
         "aula_gravacao": {str(i): g for i, g in enumerate(gravacoes or [])},
+        "progresso_gravacao_aula": dict(progresso or []),
     })
+
+
+_ZERADA = {"entrou": 0, "gravacao": 0, "assistiu": 0, "total": 0}
 
 
 def test_so_traz_a_aula_para_a_qual_o_aluno_foi_chamado():
@@ -85,7 +119,7 @@ def test_aluno_sem_presenca_nenhuma_recebe_lista_vazia_e_conta_zerada():
     minhas = aulas_do_aluno(banco, "eu")
 
     assert minhas["aulas"] == []
-    assert minhas["presenca"] == {"entrou": 0, "total": 0, "porMateria": [], "tiraDuvidas": {"entrou": 0, "total": 0}}
+    assert minhas["presenca"] == {**_ZERADA, "porMateria": [], "tiraDuvidas": _ZERADA}
     assert minhas["presencaPorMes"] == {}
 
 
@@ -104,8 +138,10 @@ def test_tira_duvidas_aparece_mas_fica_fora_da_conta():
     assert [a["id"] for a in minhas["aulas"]] == ["a1", "a2", "td"]
     assert minhas["presenca"]["entrou"] == 1
     assert minhas["presenca"]["total"] == 2
-    assert minhas["presenca"]["tiraDuvidas"] == {"entrou": 1, "total": 1}
-    assert minhas["presenca"]["porMateria"] == [{"materia": "Matemática", "entrou": 1, "total": 2}]
+    assert minhas["presenca"]["tiraDuvidas"] == {"entrou": 1, "gravacao": 0, "assistiu": 1, "total": 1}
+    assert minhas["presenca"]["porMateria"] == [
+        {"materia": "Matemática", "entrou": 1, "gravacao": 0, "assistiu": 1, "total": 2}
+    ]
 
 
 def test_materias_na_ordem_da_grade_e_a_sem_materia_no_fim():
@@ -129,45 +165,127 @@ def test_gravacao_casa_pela_sala_juntada():
     banco = _banco(
         [_aula("a1", "100", juntadas=["101"])],
         [_presenca("a1", "eu", False)],
-        [{"curso_id": "691", "conferencia_id": "101", "status": "publicado", "youtube_video_id": "vid101"}],
+        [_gravacao("101")],
     )
 
     (aula,) = aulas_do_aluno(banco, "eu")["aulas"]
 
-    assert aula["gravacaoUrl"] == "https://youtu.be/vid101"
+    assert aula["gravacao"] == {
+        "duracaoSegundos": 5400,
+        "segundosAssistidos": 0,
+        "ultimaPosicaoSegundos": 0,
+        "assistidaEm": None,
+    }
 
 
-def test_gravacao_que_ainda_nao_esta_no_canal_nao_vira_link():
+def test_gravacao_que_nao_terminou_o_pipeline_ou_nao_esta_no_s3_nao_vira_player():
     banco = _banco(
-        [_aula("a1", "100"), _aula("a2", "200"), _aula("a3", "300")],
-        [_presenca("a1", "eu", True), _presenca("a2", "eu", True), _presenca("a3", "eu", True)],
+        [_aula("a1", "100"), _aula("a2", "200"), _aula("a3", "300"), _aula("a4", "400")],
+        [_presenca(a, "eu", True) for a in ("a1", "a2", "a3", "a4")],
         [
-            {"curso_id": "691", "conferencia_id": "100", "status": "compondo", "youtube_video_id": None},
-            {"curso_id": "691", "conferencia_id": "200", "status": "erro", "youtube_video_id": "velho"},
-            # Subiu sem confirmação e sem o id: não há para onde apontar.
-            {"curso_id": "691", "conferencia_id": "300", "status": "publicado_sem_confirmacao", "youtube_video_id": None},
+            # O arquivo já está no S3 desde 'composto', mas a coordenação ainda
+            # vê a aula em andamento: o aluno não vê antes dela.
+            _gravacao("100", status="compondo"),
+            _gravacao("200", status="erro"),
+            # Publicada, mas sem chave no S3: não há o que tocar.
+            _gravacao("300", no_s3=False),
+            # Subiu sem a confirmação do YouTube: o arquivo do S3 é o mesmo, e toca.
+            _gravacao("400", status="publicado_sem_confirmacao"),
         ],
     )
 
-    assert [a["gravacaoUrl"] for a in aulas_do_aluno(banco, "eu")["aulas"]] == [None, None, None]
+    assert [a["gravacao"] is not None for a in aulas_do_aluno(banco, "eu")["aulas"]] == [False, False, False, True]
+
+
+def test_gravacao_sem_duracao_medida_toca_mas_vai_sem_duracao():
+    banco = _banco([_aula("a1", "100")], [_presenca("a1", "eu", False)], [_gravacao("100", duracao=None)])
+
+    (aula,) = aulas_do_aluno(banco, "eu")["aulas"]
+
+    assert aula["gravacao"]["duracaoSegundos"] is None
 
 
 def test_gravacao_de_outro_curso_com_o_mesmo_id_de_sala_nao_casa():
     banco = _banco(
         [_aula("a1", "100", curso="691")],
         [_presenca("a1", "eu", True)],
-        [{"curso_id": "692", "conferencia_id": "100", "status": "publicado", "youtube_video_id": "outro"}],
+        [_gravacao("100", curso="692")],
     )
 
-    assert aulas_do_aluno(banco, "eu")["aulas"][0]["gravacaoUrl"] is None
+    assert aulas_do_aluno(banco, "eu")["aulas"][0]["gravacao"] is None
+
+
+def test_ao_vivo_vence_e_a_gravacao_que_cruzou_o_limiar_conta_na_presenca():
+    """Os três estados (docs/50 §5.2): quem entrou é ao vivo mesmo tendo revisto
+    a gravação; quem não entrou e cruzou o limiar é gravação; quem só começou a
+    ver não assistiu — mas leva o quanto viu, para a tela dizer quanto falta."""
+    aulas = [
+        _aula("vivo", "1", inicio="2026-11-09T20:30:00+00:00"),
+        _aula("grav", "2", inicio="2026-11-10T20:30:00+00:00"),
+        _aula("meio", "3", inicio="2026-11-11T20:30:00+00:00"),
+        _aula("nada", "4", inicio="2026-11-12T20:30:00+00:00"),
+    ]
+    banco = _banco(
+        aulas,
+        [_presenca("vivo", "eu", True), _presenca("grav", "eu", False), _presenca("meio", "eu", False),
+         _presenca("nada", "eu", False)],
+        [_gravacao(c) for c in ("1", "2", "3", "4")],
+        [
+            _progresso("vivo", "eu", 5400, "2026-11-20T12:00:00+00:00"),
+            _progresso("grav", "eu", 4400, "2026-11-21T12:00:00+00:00"),
+            _progresso("meio", "eu", 1800),
+            # O progresso de OUTRO aluno na mesma aula não vaza.
+            _progresso("nada", "outro", 5400, "2026-11-21T12:00:00+00:00"),
+        ],
+    )
+
+    minhas = aulas_do_aluno(banco, "eu")
+
+    assert [a["situacao"] for a in minhas["aulas"]] == ["ao_vivo", "gravacao", "nao_assistiu", "nao_assistiu"]
+    assert minhas["aulas"][2]["gravacao"]["segundosAssistidos"] == 1800
+    assert minhas["aulas"][3]["gravacao"]["segundosAssistidos"] == 0
+    assert {k: minhas["presenca"][k] for k in _ZERADA} == {"entrou": 1, "gravacao": 1, "assistiu": 2, "total": 4}
+
+
+def test_gravacao_conta_no_mes_da_aula_e_nao_no_mes_em_que_foi_vista():
+    """Sem prazo (docs/50 §5.4): a aula de outubro vista em dezembro sobe a
+    presença de outubro."""
+    banco = _banco(
+        [_aula("o1", "1", inicio="2026-10-20T20:30:00+00:00")],
+        [_presenca("o1", "eu", False)],
+        [_gravacao("1")],
+        [_progresso("o1", "eu", 5000, "2026-12-05T12:00:00+00:00")],
+    )
+
+    por_mes = aulas_do_aluno(banco, "eu")["presencaPorMes"]
+
+    assert list(por_mes) == ["2026-10"]
+    assert por_mes["2026-10"]["assistiu"] == 1
+
+
+def test_gravacao_que_ja_contou_continua_contando_se_o_video_sumir():
+    """A gravação só soma (docs/50 §5.1): se o vídeo sair do S3 depois, a aula
+    não volta a falta."""
+    banco = _banco(
+        [_aula("a1", "100")],
+        [_presenca("a1", "eu", False)],
+        [],
+        [_progresso("a1", "eu", 5000, "2026-11-20T12:00:00+00:00")],
+    )
+
+    (aula,) = aulas_do_aluno(banco, "eu")["aulas"]
+
+    assert aula["situacao"] == "gravacao"
+    assert aula["gravacao"] is None
 
 
 def test_aula_em_andamento_nao_entra_na_conta_ate_terminar():
     """A carga de hoje só grava sala encerrada; a regra fica escrita para o dia
     da sincronização contínua (desenho de 08/12)."""
     aulas = [
-        {"id": "a1", "tipo": "aula", "materia": "Física", "entrou": True, "encerradaEm": "2026-11-18T22:00:00+00:00"},
-        {"id": "a2", "tipo": "aula", "materia": "Física", "entrou": True, "encerradaEm": None},
+        {"id": "a1", "tipo": "aula", "materia": "Física", "entrou": True, "situacao": "ao_vivo",
+         "encerradaEm": "2026-11-18T22:00:00+00:00"},
+        {"id": "a2", "tipo": "aula", "materia": "Física", "entrou": True, "situacao": "ao_vivo", "encerradaEm": None},
     ]
 
     assert resumir_presenca(aulas)["total"] == 1
@@ -198,10 +316,10 @@ def test_conta_por_mes_nao_mistura_os_meses():
     assert por_mes["2026-11"]["entrou"] == 1
     assert por_mes["2026-11"]["total"] == 2
     assert por_mes["2026-11"]["porMateria"] == [
-        {"materia": "Matemática", "entrou": 1, "total": 1},
-        {"materia": "Física", "entrou": 0, "total": 1},
+        {"materia": "Matemática", "entrou": 1, "gravacao": 0, "assistiu": 1, "total": 1},
+        {"materia": "Física", "entrou": 0, "gravacao": 0, "assistiu": 0, "total": 1},
     ]
-    assert por_mes["2026-11"]["tiraDuvidas"] == {"entrou": 1, "total": 1}
+    assert por_mes["2026-11"]["tiraDuvidas"] == {"entrou": 1, "gravacao": 0, "assistiu": 1, "total": 1}
 
 
 def test_mes_e_o_da_escola_e_nao_o_utc_do_banco():

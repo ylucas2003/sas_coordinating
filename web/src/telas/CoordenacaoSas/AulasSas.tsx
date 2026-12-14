@@ -20,9 +20,10 @@ import {
   presencaDoPrograma,
   recorteDoAno,
   textoDaDica,
+  textoDaMedidaDesde,
   textoDasAulas,
 } from '../../dominio/frequenciaSas';
-import type { Agrupamento, Coluna, Recorte } from '../../dominio/frequenciaSas';
+import type { Agrupamento, Celula, Coluna, Recorte } from '../../dominio/frequenciaSas';
 import {
   alvoDaDica,
   DicaFlutuante,
@@ -59,17 +60,22 @@ const AGRUPAMENTOS: ReadonlyArray<{ valor: Agrupamento; label: string }> = [
 const TODAS = '';
 const DIA = /^\d{4}-\d{2}-\d{2}$/;
 
-/** A célula da grade: vazada abaixo do mínimo, preenchida acima, hachurada sem aula. */
-function estiloDaCelula(entrou: number, total: number): { classe: string; estilo: CSSProperties } {
-  const f = forca(entrou, total);
+/**
+ * A célula da grade: vazada abaixo do mínimo, preenchida acima, hachurada sem
+ * aula. O miolo marca que alguma aula da célula foi pela gravação (docs/50): a
+ * intensidade continua dizendo a fração, e o miolo, que teve gravação nela.
+ */
+function estiloDaCelula(cel: Celula): { classe: string; estilo: CSSProperties } {
+  const f = forca(cel.assistiu, cel.total);
+  const miolo = cel.gravacao > 0 ? ' csas-celula--com-gravacao' : '';
   if (f.preenchida) {
     return {
-      classe: 'csas-celula--cheia',
+      classe: `csas-celula--cheia${miolo}`,
       estilo: { '--csas-mistura': `${Math.round(f.quanto * 100)}%` } as CSSProperties,
     };
   }
   return {
-    classe: 'csas-celula--vazada',
+    classe: `csas-celula--vazada${miolo}`,
     estilo: { '--csas-traco': `${(1.5 + f.quanto * 1.5).toFixed(2)}px` } as CSSProperties,
   };
 }
@@ -138,10 +144,11 @@ export function AulasDaTurmaSas() {
     const aluno = grade.linhas[Number(alvo.dataset.linha)];
     const coluna: Coluna | undefined = grade.colunas[Number(alvo.dataset.coluna)];
     if (!aluno || !coluna) return;
-    abrir(alvo, dicaDaCelula(preparada, aluno.presencas, coluna, modo, recorte.materia));
+    abrir(alvo, dicaDaCelula(preparada, aluno, coluna, modo, recorte.materia));
   }
 
   const linhasVisiveis = grade ? grade.linhas.filter((l) => !soAbaixo || l.frequencia.faixa === 'abaixo') : [];
+  const medidaDesde = textoDaMedidaDesde(preparada?.gravacaoMedidaDesde ?? null);
   const doRecorte = materia ? ` de ${materia}` : '';
 
   return (
@@ -267,6 +274,7 @@ export function AulasDaTurmaSas() {
               <span className="csas-referencia">{` · presença do programa todo no período: ${grade.programa}%`}</span>
             )}
           </p>
+          {medidaDesde && <p className="csas-texto-2 csas-nota-da-gravacao">{medidaDesde}</p>}
 
           <div className="csas-acima-da-tabela">
             <span className="csas-texto-2">
@@ -275,7 +283,15 @@ export function AulasDaTurmaSas() {
             <span className="csas-legenda">
               <span className="csas-legenda__item">
                 <span className="csas-celula csas-celula--cheia" style={{ '--csas-mistura': '100%' } as CSSProperties} aria-hidden="true" />
-                entrou em 50% ou mais
+                assistiu a 50% ou mais
+              </span>
+              <span className="csas-legenda__item" title={medidaDesde ?? undefined}>
+                <span
+                  className="csas-celula csas-celula--cheia csas-celula--com-gravacao"
+                  style={{ '--csas-mistura': '100%' } as CSSProperties}
+                  aria-hidden="true"
+                />
+                com aula pela gravação
               </span>
               <span className="csas-legenda__item">
                 <span className="csas-celula csas-celula--vazada" style={{ '--csas-traco': '3px' } as CSSProperties} aria-hidden="true" />
@@ -343,7 +359,7 @@ export function AulasDaTurmaSas() {
                           const cel = celula(l.presencas, c);
                           const { classe, estilo } =
                             cel.tipo === 'valor'
-                              ? estiloDaCelula(cel.entrou, cel.total)
+                              ? estiloDaCelula(cel)
                               : { classe: `csas-celula--${cel.tipo}`, estilo: undefined };
                           return (
                             <td
@@ -357,7 +373,7 @@ export function AulasDaTurmaSas() {
                                 data-dica=""
                                 data-linha={posicao}
                                 data-coluna={i}
-                                aria-label={textoDaDica(dicaDaCelula(preparada, l.presencas, c, modo, recorte.materia))}
+                                aria-label={textoDaDica(dicaDaCelula(preparada, l, c, modo, recorte.materia))}
                               />
                             </td>
                           );

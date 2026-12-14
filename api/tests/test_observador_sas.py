@@ -261,12 +261,29 @@ def test_referencia_do_programa_e_so_numero_de_todos_os_ativos(api):
     au2: chamados s1 s2 s3 s6 = 4, entraram s2 s6 = 2."""
     corpo = api.get(f"/observador-sas/frequencia?escola={E1}", headers=_bearer()).json()
     assert [a["programa"] for a in corpo["aulas"]] == [
-        {"chamados": 5, "entraram": 2},
-        {"chamados": 4, "entraram": 2},
+        {"chamados": 5, "entraram": 2, "gravacao": 0},
+        {"chamados": 4, "entraram": 2, "gravacao": 0},
     ]
     texto = json.dumps(corpo, ensure_ascii=False)
     for de_fora in ("Caio Vizinho", "Fabi Longe", "Edu Inativo", "s3", "s5", "s6", "Escola Três"):
         assert de_fora not in texto
+
+
+def test_gravacao_conta_na_referencia_do_programa_e_na_marca_do_aluno(api, banco):
+    """docs/50: o s3 (de outro observador) e o s1 viram a gravação da au1.
+    O programa conta os dois, só em número; a marca "g" é só do s1, que é dele."""
+    vista = banco.db["v_presenca_aula_ao_vivo_sas_por_aluno"]
+    vista["s3"]["gravacao_em"] = {"au1": "2026-12-15T10:00:00+00:00"}
+    vista["s1"] = {**vista["s1"], "entrou_em": [], "nao_entrou_em": ["au1", "au2"],
+                   "gravacao_em": {"au1": "2026-12-16T10:00:00+00:00"}}
+
+    corpo = api.get(f"/observador-sas/frequencia?escola={E1}", headers=_bearer()).json()
+
+    assert corpo["aulas"][0]["programa"] == {"chamados": 5, "entraram": 1, "gravacao": 2}
+    zeca = next(a for a in corpo["alunos"] if a["id"] == "s1")
+    assert zeca["presencas"] == "g0"
+    assert zeca["gravacoes"] == {"0": "2026-12-16T10:00:00+00:00"}
+    assert "2026-12-15T10:00:00" not in json.dumps(corpo)
 
 
 def test_simulados_trazem_so_os_alunos_dele_e_a_media_do_programa(api):

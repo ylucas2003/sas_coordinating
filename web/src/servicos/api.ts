@@ -28,7 +28,7 @@ import type {
 import type {
   BlocoDeEstudo, HorarioDeEstudos, NovoBloco, RemendoDeBloco,
 } from '../tipos/horarioEstudos';
-import type { MinhasAulas } from '../tipos/aulasAoVivo';
+import type { EnvioDeProgresso, MinhasAulas, ProgressoRegistrado, VideoDaAula } from '../tipos/aulasAoVivo';
 import type { MinhasNotas } from '../tipos/notasSas';
 import type { SimuladosProduzidos } from '../tipos/simuladosProduzidos';
 
@@ -164,6 +164,19 @@ export const definirVestibularesMe = (vestibulares: string[]) =>
 // ─── Aulas ao vivo do aluno SAS (docs/47 §12) ────────────────────────────
 
 export const minhasAulasMe = () => get<MinhasAulas>('/me/aulas');
+// A gravação assistida dentro do SAS (docs/50): o link assinado do vídeo, e os
+// trechos que tocaram. `manterViva` é para o envio do `pagehide` (http.ts).
+export const videoDaAulaMe = (aulaId: string) =>
+  get<VideoDaAula>(`/me/aulas/${encodeURIComponent(aulaId)}/video`);
+export const registrarProgressoMe = (
+  aulaId: string,
+  envio: EnvioDeProgresso,
+  opcoes?: { manterViva?: boolean },
+) =>
+  post<ProgressoRegistrado>(`/me/aulas/${encodeURIComponent(aulaId)}/progresso`, envio, {
+    tempoLimiteMs: 20_000,
+    manterViva: opcoes?.manterViva,
+  });
 // A aba Notas do aluno SAS (docs/47 §13): os simulados da plataforma de provas.
 export const minhasNotasMe = () => get<MinhasNotas>('/me/notas');
 
