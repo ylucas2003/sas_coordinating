@@ -1018,6 +1018,20 @@ reescrever o histórico de um repositório já empurrado é decisão do dono.
 > mesmo dia. Aberto: o Safari, a tela logada em produção e o lugar do card na
 > reorganização da Administração (51 §7.3 e §9).
 
+### 🔨 Administração em quatro grupos, com ilustração *(14/12)* — [brief §7](brief-claude-design-coordenacao.md)
+
+> **PR #152, fora de produção.** Sem migration:
+> é só o front. Os onze cards do hub viraram quatro fileiras com nome — Pessoas, Rotina,
+> Segurança, Decisões —, e cada um ganhou uma ilustração em três cores que serve aos
+> dois temas. As imagens moram no S3 (`ita-por-assunto/imagens/interface/administracao/`,
+> endereços em `web/src/dados/ilustracoes.ts`), não no repositório; prompts, tratamento
+> e envio em [prompts-ilustracoes-administracao](prompts-ilustracoes-administracao.md).
+> Nomes revistos pela regra "olho = área, título = pergunta se vigia, verbo se é
+> ferramenta": "Integrações · O Canvas está de pé?" virou "Aulas gravadas · As aulas
+> chegaram ao YouTube?", que é o que a tela responde. Verificado no Chrome a 1440 e
+> 390, nos dois temas; falta o Safari. O card dos simulados produzidos (#150) entra em
+> Decisões, entre a Calibração e a Captação — é o lugar que o 51 §9 deixou em aberto.
+
 ---
 
 ## 3.9 · A área do aluno · front escrito, backend pendente *(30/08)*
