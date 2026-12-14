@@ -1071,6 +1071,27 @@ reescrever o histórico de um repositório já empurrado é decisão do dono.
 >
 > **Aberto:** nenhum aluno tinha assistido no dia do deploy. O fluxo logado em produção,
 > com som e no Safari, se prova com o primeiro uso real.
+
+### ✅ As provas aplicadas em 2026 no banco de questões · ITA 2027 e IME 2026 *(14/12, em produção)* — [23 §23](23-banco-questoes-historico.md)
+
+> **PR #159, em produção desde 14/12**, **com o import gravado no mesmo dia**: o banco foi
+> de 4.050 para **4.186** questões. São 136: ITA 2027 1ª fase (36) e 2ª fase (30), IME
+> CA 2026/2027 objetiva (40) e discursivas (30), tudo de fonte oficial. Todas têm
+> recorte, tópico do edital e link para a resolução do Ari; as objetivas têm gabarito
+> da banca, menos a q26 do ITA, que foi anulada. As estatísticas do banco já enxergam
+> os anos novos. Sem migration.
+>
+> - **O ano no banco não é o mesmo para as duas bancas:** no ITA é o do vestibular, no
+>   IME é o 1º ano do concurso. A prova aplicada em 2026 é `ita_2027` e `ime_2026`
+>   (23 §23.1).
+> - **O defeito que o PR fecha:** `resolucao.py` calculava o `reference_id` do Ari como
+>   `ano - 2024`, e o ITA 2027 abriria a resolução do ITA 2024. Virou tabela lida nas
+>   páginas. A 2ª fase do IME 2026 ganhou link; 2023–2025 ficaram sem, de propósito
+>   (23 §23.3).
+> - **Fora:** o ITA 2026 e a 1ª fase do IME 2025 (as provas aplicadas em 2025) e o
+>   grupo 5 de 30/10, que segue só no local (23 §23 e §23.5).
+> - **Aberto:** a tela logada em produção, com o botão de resolução abrindo o slide
+>   certo.
 ---
 
 ## 3.9 · A área do aluno · front escrito, backend pendente *(30/08)*
