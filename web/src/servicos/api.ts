@@ -30,6 +30,7 @@ import type {
 } from '../tipos/horarioEstudos';
 import type { MinhasAulas } from '../tipos/aulasAoVivo';
 import type { MinhasNotas } from '../tipos/notasSas';
+import type { SimuladosProduzidos } from '../tipos/simuladosProduzidos';
 
 const enc = encodeURIComponent;
 
@@ -766,3 +767,7 @@ export const redefinirSenhaDeCantina = (id: string, senha: string | null = null)
 
 /** Cursos e aulas numa chamada só — a tela filtra em memória. */
 export const painelGravacoes = () => get<PainelGravacoes>('/gravacoes-aula');
+
+// Os simulados que a coordenação produz (docs/51): só leitura. Os links vêm
+// assinados na própria lista, para o clique abrir a aba sem esperar resposta.
+export const simuladosProduzidos = () => get<SimuladosProduzidos>('/simulados-produzidos');

@@ -176,6 +176,7 @@ export function useMigalhas(): Migalha[] {
           if (campo === 'troca-de-telas') return [ADMIN, { texto: 'Troca de Telas Automática' }];
           if (campo === 'captacao') return [ADMIN, { texto: 'Captação' }];
           if (campo === 'conexoes-de-ia') return [ADMIN, { texto: 'Conexões de IA' }];
+          if (campo === 'simulados-produzidos') return [ADMIN, { texto: 'Simulados produzidos' }];
           if (campo === 'cadastro-canvas') return [ADMIN, { texto: 'Cadastro no Canvas' }];
           if (campo === 'entrar-como-aluno') return [ADMIN, { texto: 'Entrar como um aluno' }];
           return temId ? [ADMIN, { texto: 'Quem tem acesso' }] : [{ texto: 'Administração' }];
