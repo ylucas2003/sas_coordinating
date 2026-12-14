@@ -1003,17 +1003,19 @@ reescrever o histórico de um repositório já empurrado é decisão do dono.
 > - a primeira entrada de um observador, que é a prova de produção;
 > - o ano, para 2027.
 
-### 🔨 Simulados produzidos · o acervo das provas que a coordenação monta *(14/12)* — [51](51-simulados-produzidos.md)
+### ✅ Simulados produzidos · o acervo das provas que a coordenação monta *(14/12, em produção)* — [51](51-simulados-produzidos.md)
 
-> **PR #150, fora de produção.** Migration **0092**. Um card
+> **PR #150, em produção desde 14/12** (0092 aplicada), **com a carga gravada no mesmo
+> dia**: 13 simulados, 130 questões e 39 arquivos (51 §7.4). Migration **0092**. Um card
 > na Administração do Ari de Sá ("Que simulados já temos prontos?") abre os simulados
 > aprovados do pipeline de `livros-rag/`: hoje 13, todos ITA 2ª fase (8 de Física, 5 de
 > Matemática). Cada um com a prova e a resolução, que abrem no navegador, a fonte LaTeX
 > num .zip e os tópicos de cada questão. Escolher um tópico destaca onde ele cai em todos
 > os simulados. Simulado novo entra **só pela carga**
 > (`scripts/carregar_simulados_produzidos.py`), a partir de `livros-rag/simulados/catalogo.json`;
-> a tela só lê (decisão de 14/12). Verificado em stack descartável e no Chrome; falta o
-> Safari, a carga em produção e as grafias de quatro tópicos (51 §9).
+> a tela só lê (decisão de 14/12). Verificado em stack descartável, no Chrome e, sem
+> login, em produção. Aberto: o Safari, a tela logada em produção, as grafias de quatro
+> tópicos e o lugar do card na reorganização da Administração (51 §7.3 e §9).
 
 ---
 
