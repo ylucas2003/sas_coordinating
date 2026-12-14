@@ -1,10 +1,10 @@
 # 51 · Simulados produzidos
 
-> **Estado (14/12/2026): PR #150 (branch `feat/simulados-produzidos`), fora de
-> produção.** Migration **0092**. Verificado em testes, numa stack
-> descartável com os 13 simulados de verdade e no browser (§7). O que não foi
-> verificado está em §7.3. A carga dos 13 está pronta em pacote, mas não rodou
-> em produção (§8).
+> **Estado (14/12/2026): EM PRODUÇÃO desde 14/12** (PR #150, deploy do merge
+> `eb681ce` com `--migrar`, 0092 aplicada), **com a carga gravada no mesmo
+> dia**: 13 simulados, 130 questões, 39 arquivos. Verificado em testes, numa
+> stack descartável e no browser (§7.1 e §7.2) e em produção sem login (§7.4).
+> O que não foi verificado está em §7.3.
 
 Os simulados que a coordenação monta e aprova pelo pipeline de `livros-rag/`
 (ver `livros-rag/README.md`, §Simulados, fora do git) ganham um lugar
@@ -13,7 +13,7 @@ com a prova, a resolução, a fonte LaTeX e os tópicos de cada questão.
 
 Até aqui eles existiam **só num computador**, em `livros-rag/simulados/`, pasta
 fora do git, sem Time Machine e sem sincronização com nuvem (levantamento de
-14/12/2026). A carga põe uma segunda cópia no servidor (§9).
+14/12/2026). Desde a carga de 14/12, o servidor tem uma segunda cópia (§9).
 
 ## 1 · O pedido e as decisões
 
@@ -207,12 +207,34 @@ Uma stack própria do compose, com portas e projeto separados, banco do zero:
 
 - **Safari e iPhone**: abrir o PDF `inline` numa aba nova. O Chrome abre; o
   Safari não foi testado.
-- Produção: nem a migration, nem a carga, nem a tela.
-- A carga com o pacote passando por `ssh` e stdin no servidor de verdade. O
-  caminho é o mesmo da carga de notas SAS ([47 §13](47-alunos-sas.md)), que já
-  rodou assim.
+- **A tela logada em produção.** Não há conta de teste, e o deploy não entra
+  como ninguém: o que se provou lá foi a rota, os dados e os downloads (§7.4).
+
+### 7.4 · Em produção (14/12)
+
+- **Antes do deploy:** o rsync em ensaio, comparando conteúdo, ia enviar
+  exatamente os 23 arquivos do PR, sem apagar nada no servidor. O smoke test
+  (`deploy.sh --verificar`) estava verde, e `GET /api/simulados-produzidos`
+  dava 404.
+- **O deploy** (`deploy.sh --migrar`, de um clone limpo no merge): portões
+  verdes, 0092 aplicada (a única pendente), PostgREST reiniciado, smoke test
+  verde. A mesma rota sem token passou a dar **401**.
+- **A carga**, pelo pacote em stdin: o ensaio listou 13 "novo" e nenhum
+  conflito; `--aplicar` gravou 13 simulados e 39 arquivos. No banco, 13 linhas
+  e 130 questões; no Storage, 39 arquivos.
+- **Os downloads**, pelos links que a rota monta, baixados de fora pelo
+  endereço público:
+  - a prova da Física 08 vem com `application/pdf` e `inline`, e tem os
+    mesmos bytes do original;
+  - o .zip vem com `attachment` e 9 arquivos dentro;
+  - um token adulterado dá 403.
+- **O front:** o card e a rota estão no pedaço `AppCoordenacao` servido pelo
+  site.
 
 ## 8 · Subida para produção
+
+**Feita em 14/12, nesta ordem** (o que se conferiu em cada passo está no §7.4).
+Fica como registro; para acrescentar um simulado, o caminho é o §5.
 
 1. Merge do PR #150.
 2. Deploy de um clone limpo no commit do merge, **com `--migrar`** (aplica a
