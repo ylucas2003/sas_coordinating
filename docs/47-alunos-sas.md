@@ -591,7 +591,7 @@ Tudo o que o usuário disser sobre o assunto, na ordem em que foi dito.
 | 11/12/2026 | Com o desenho no main (PR #145): "merjei. implemente". Perguntado sobre o que o §15.8 deixava em aberto: o primeiro acesso pede "nome e foto (opcional)", sem trocar a senha; a turma aparece "como coluna e filtro"; a entrada vai para a auditoria (§15.5, §15.7). |
 | 11/12/2026 | Com o observador em produção: "assim como tem para o aluno, o coordenador deve conseguir ver como observador também" (§15.11). |
 | 11/12/2026 | Com uma captura da folha de uma aula: "quero fazer um plano de implementacao para possibilitar o aluno sas assistir a aula direto na pagina sas", e "atribuir de maneira justa ao aluno se ele assistiu ou nao a aula". Decidiu: "quero fazer essa diferenciacao entre assistido ao vivo e assistido gravado". Pediu um teste de carga do envio de progresso, que rodou em stack descartável ([docs/50 §9](50-plano-gravacao-no-site.md)). Depois, "implemente": fases 1 a 3 em branch, fora de produção ([docs/50 §12](50-plano-gravacao-no-site.md)). |
-| 14/12/2026 | Pediu que a regra da gravação fosse explicada "de maneira simples" (docs/50 §4–§5). Com o PR #155 aprovado: "merjei. suba o deploy". Depois, "sim, abre o PR de docs". |
+| 14/12/2026 | Pediu que a regra da gravação fosse explicada "de maneira simples" (docs/50 §4–§5). Com o PR #155 aprovado: "merjei. suba o deploy". Depois, "sim, abre o PR de docs". Vendo a folha pela visualização: "retire esse aviso para o aluno" (a frase da meta e a da visualização) e "tira a do topo também" ([docs/50 §1](50-plano-gravacao-no-site.md)). |
 
 ## 8 · O que o código faz
 

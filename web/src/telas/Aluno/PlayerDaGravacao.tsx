@@ -113,16 +113,15 @@ function Player({
         })}
       </p>
       {/* A regra do que conta só aparece quando algo conta: sem duração medida
-          o texto acima já diz que não, e repetir a regra soaria como promessa. */}
-      {progresso.visualizacao ? (
-        <p className="alu-aulas__gravacao-nota">
-          Na visualização da coordenação, o que você assistir aqui não conta para o aluno.
-        </p>
-      ) : duracao != null ? (
+          o texto acima já diz que não, e repetir a regra soaria como promessa.
+          Na visualização da coordenação é a mesma nota do aluno: o aviso
+          próprio dela saiu a pedido do usuário em 14/12, e a faixa da
+          visualização já diz que é só leitura. */}
+      {duracao != null && (
         <p className="alu-aulas__gravacao-nota">
           Conta o que você assistir aqui, com a aba aberta e o som ligado, até 2x. No Canvas ou no YouTube não conta.
         </p>
-      ) : null}
+      )}
     </div>
   );
 }

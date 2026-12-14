@@ -196,9 +196,11 @@ describe('o texto do progresso', () => {
     );
   });
 
-  it('antes de começar, diz o tamanho da meta', () => {
-    expect(textoDoProgresso({ ...base, segundosVistos: 0 })).toBe(
-      'Assistindo 72 min dos 90 min (80%), a aula conta na sua presença.',
+  it('antes do primeiro minuto, não diz nada (pedido de 14/12)', () => {
+    expect(textoDoProgresso({ ...base, segundosVistos: 0 })).toBe('');
+    expect(textoDoProgresso({ ...base, segundosVistos: 59 })).toBe('');
+    expect(textoDoProgresso({ ...base, segundosVistos: 60 })).toBe(
+      'Você viu 1 min de 90 min. Faltam 71 min para contar na sua presença.',
     );
   });
 

@@ -131,17 +131,12 @@ describe('a nota da situação (docs/50)', () => {
     expect(diaCurto('2026-12-03T01:00:00+00:00')).toBe('02/12');
   });
 
-  it('quem não entrou e tem gravação ouve que ela conta, sem cobrança', () => {
-    expect(notaDaSituacao(aula({ entrou: false, gravacao }))).toBe(
-      'Assistindo à gravação aqui, a aula conta na sua presença.',
-    );
+  it('quem não entrou não leva frase, com gravação ou sem (pedido de 14/12)', () => {
+    const semDuracao = { ...gravacao, duracaoSegundos: null };
+    expect(notaDaSituacao(aula({ entrou: false, gravacao }))).toBeNull();
+    expect(notaDaSituacao(aula({ entrou: false, gravacao: semDuracao }))).toBeNull();
     expect(notaDaSituacao(aula({ entrou: false }))).toBeNull();
     expect(notaDaSituacao(aula({ entrou: true, gravacao }))).toBeNull();
-  });
-
-  it('sem a duração medida, não promete que conta', () => {
-    const semDuracao = { ...gravacao, duracaoSegundos: null };
-    expect(notaDaSituacao(aula({ entrou: false, gravacao: semDuracao }))).toBeNull();
   });
 
   it('o tira-dúvidas continua dizendo que não conta', () => {
