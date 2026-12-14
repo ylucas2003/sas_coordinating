@@ -134,8 +134,44 @@ def salvar_arquivo_simulado(*, canvas_file_id: str, nome_arquivo: str, conteudo:
     return _salvar(caminho, conteudo, content_type="application/pdf", upsert=True)
 
 
+#: Os três arquivos de um simulado produzido (docs/51), pelo nome com que
+#: ficam no Storage. O nome é fixo, e não o da pasta de origem, para a chave
+#: não depender de como o arquivo se chamava no computador de quem montou.
+ARQUIVOS_DE_SIMULADO_PRODUZIDO: dict[str, str] = {
+    "prova.pdf": "application/pdf",
+    "resolucao.pdf": "application/pdf",
+    "fonte-latex.zip": "application/zip",
+}
+
+_IDENTIFICADOR_DE_SIMULADO_PRODUZIDO = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
+
+
+def salvar_arquivo_de_simulado_produzido(
+    *, identificador: str, nome_arquivo: str, conteudo: bytes
+) -> str:
+    """Grava um dos arquivos de um simulado produzido e devolve a chave.
+
+    `simulados-produzidos/<identificador>/<nome>`: determinístico, para a carga
+    poder rodar de novo e SUBSTITUIR o arquivo (uma resolução corrigida), em
+    vez de deixar a versão velha órfã ao lado. O identificador passa pela
+    mesma regra do CHECK da 0092, e o nome tem de ser um dos três: é o que
+    impede uma carga malformada de escrever fora da pasta.
+    """
+    if not _IDENTIFICADOR_DE_SIMULADO_PRODUZIDO.match(identificador):
+        raise ValueError(f"Identificador de simulado inválido: {identificador!r}")
+    content_type = ARQUIVOS_DE_SIMULADO_PRODUZIDO.get(nome_arquivo)
+    if content_type is None:
+        raise ValueError(f"Arquivo de simulado desconhecido: {nome_arquivo!r}")
+    caminho = f"simulados-produzidos/{identificador}/{nome_arquivo}"
+    return _salvar(caminho, conteudo, content_type=content_type, upsert=True)
+
+
 def gerar_url_download_arquivo(
-    caminho_storage: str, *, nome_download: str, expira_em_segundos: int = 3600
+    caminho_storage: str,
+    *,
+    nome_download: str,
+    expira_em_segundos: int = 3600,
+    abrir_no_navegador: bool = False,
 ) -> str:
     """URL de curta duração pro aluno baixar o PDF.
 
@@ -143,27 +179,44 @@ def gerar_url_download_arquivo(
     própria API com um JWT assinado no lugar da assinatura do Supabase — mesma
     propriedade: quem tem o link baixa, o link expira, e o path do arquivo não
     trafega em claro para o browser adivinhar outro.
+
+    `abrir_no_navegador` troca o "salvar como" pelo visualizador de PDF do
+    navegador (`Content-Disposition: inline`). Existe para os simulados
+    produzidos (docs/51): a coordenação abre a prova para LER, e um download
+    a cada olhada enche a pasta de cópias. O nome continua no cabeçalho, e é
+    ele que o navegador usa se a pessoa salvar dali.
     """
     settings = get_settings()
 
     if _raiz_local() is not None:
-        token = jwt.encode(
-            {
-                "tipo": _TIPO_TOKEN_DOWNLOAD,
-                "caminho": caminho_storage,
-                "nome": nome_download,
-                "exp": datetime.now(UTC) + timedelta(seconds=expira_em_segundos),
-            },
-            _segredo_download(),
-            algorithm=_ALGORITMO_TOKEN,
-        )
+        payload = {
+            "tipo": _TIPO_TOKEN_DOWNLOAD,
+            "caminho": caminho_storage,
+            "nome": nome_download,
+            "exp": datetime.now(UTC) + timedelta(seconds=expira_em_segundos),
+        }
+        # Só quando pedido: um token sem a chave é o de sempre, e os links já
+        # emitidos continuam valendo do mesmo jeito.
+        if abrir_no_navegador:
+            payload["no_navegador"] = True
+        token = jwt.encode(payload, _segredo_download(), algorithm=_ALGORITMO_TOKEN)
         base = settings.api_base_url.rstrip("/")
         return f"{base}/arquivos/download?token={quote(token)}"
 
+    # No Supabase, é a opção `download` que força o "salvar como"; sem ela, o
+    # bucket serve o PDF para o navegador mostrar.
+    opcoes = {} if abrir_no_navegador else {"download": nome_download}
     resposta = get_supabase().storage.from_(settings.storage_bucket).create_signed_url(
-        caminho_storage, expira_em_segundos, options={"download": nome_download}
+        caminho_storage, expira_em_segundos, options=opcoes
     )
     return resposta["signedURL"]
+
+
+def _payload_do_token_download(token: str) -> dict:
+    payload = jwt.decode(token, _segredo_download(), algorithms=[_ALGORITMO_TOKEN])
+    if payload.get("tipo") != _TIPO_TOKEN_DOWNLOAD:
+        raise ValueError("Token não é de download de arquivo.")
+    return payload
 
 
 def ler_token_download(token: str) -> tuple[str, str]:
@@ -171,10 +224,14 @@ def ler_token_download(token: str) -> tuple[str, str]:
 
     Levanta `jose.JWTError` se o token for inválido/expirado.
     """
-    payload = jwt.decode(token, _segredo_download(), algorithms=[_ALGORITMO_TOKEN])
-    if payload.get("tipo") != _TIPO_TOKEN_DOWNLOAD:
-        raise ValueError("Token não é de download de arquivo.")
+    payload = _payload_do_token_download(token)
     return payload["caminho"], payload["nome"]
+
+
+def token_abre_no_navegador(token: str) -> bool:
+    """Se o link foi emitido com `abrir_no_navegador`. Mesma validação de
+    `ler_token_download`: um token que não passaria lá não decide nada aqui."""
+    return _payload_do_token_download(token).get("no_navegador") is True
 
 
 # ─── Foto de perfil (SPRINT FOTO) ──────────────────────────────────────────

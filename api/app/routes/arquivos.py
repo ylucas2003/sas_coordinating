@@ -11,7 +11,7 @@ from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import FileResponse
 from jose import JWTError
 
-from ..storage import ler_token_download, resolver_caminho_local
+from ..storage import ler_token_download, resolver_caminho_local, token_abre_no_navegador
 
 router = APIRouter(prefix="/arquivos", tags=["arquivos"])
 
@@ -20,6 +20,7 @@ router = APIRouter(prefix="/arquivos", tags=["arquivos"])
 async def baixar_arquivo(token: str = Query(..., description="JWT emitido por gerar_url_download_arquivo")):
     try:
         caminho_storage, nome_download = ler_token_download(token)
+        no_navegador = token_abre_no_navegador(token)
     except (JWTError, ValueError, KeyError):
         # `from None` de propósito: o 403 é deliberadamente genérico, e encadear
         # a causa contaria ao portador do link por que o token falhou.
@@ -33,4 +34,11 @@ async def baixar_arquivo(token: str = Query(..., description="JWT emitido por ge
     if not destino.is_file():
         raise HTTPException(status_code=404, detail="Arquivo não encontrado no Storage.")
 
-    return FileResponse(destino, filename=nome_download)
+    # `inline` só quando o link pediu (os PDFs dos simulados produzidos,
+    # docs/51): o navegador mostra em vez de salvar. O nome vai junto nos dois
+    # casos, e é o que aparece se a pessoa salvar a partir do visualizador.
+    return FileResponse(
+        destino,
+        filename=nome_download,
+        content_disposition_type="inline" if no_navegador else "attachment",
+    )

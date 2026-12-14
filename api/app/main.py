@@ -61,6 +61,7 @@ from .routes import (
     push,
     push_eventos,
     simulados,
+    simulados_produzidos,
     uploads,
     visualizacao,
 )
@@ -254,6 +255,9 @@ def create_app() -> FastAPI:
     app.include_router(cantina.router_aluno)
     app.include_router(cantina.router_admin)
     app.include_router(captacao.router)
+    # Os simulados que a coordenação produz (docs/51): só leitura, para a
+    # coordenação do Ari de Sá. O que entra, entra pela carga.
+    app.include_router(simulados_produzidos.router)
     app.include_router(dimensoes.router)
     app.include_router(uploads.router)
     if settings.storage_dir:
