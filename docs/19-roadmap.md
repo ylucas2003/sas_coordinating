@@ -1065,6 +1065,10 @@ reescrever o histórico de um repositório já empurrado é decisão do dono.
 >   chave;
 > - as rotas novas dão 401 sem token, e o CSP tem o `media-src` do bucket.
 >
+> **PR #157, em produção desde 14/12** (sem migration): a folha perdeu a frase da meta
+> ("Assistindo 72 min dos 90 min (80%)…"), a promessa do topo e o aviso próprio da
+> visualização, a pedido do usuário. A barra com a marca do limiar ficou (50 §12.6).
+>
 > **Aberto:** nenhum aluno tinha assistido no dia do deploy. O fluxo logado em produção,
 > com som e no Safari, se prova com o primeiro uso real.
 ---

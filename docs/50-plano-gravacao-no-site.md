@@ -1,11 +1,11 @@
 # 50 · A gravação da aula dentro do SAS, e quem assistiu
 
 > **Estado (14/12/2026): fases 1 a 3 EM PRODUÇÃO desde 14/12 (PR #155), com
-> as durações medidas (§12.5).** Verificadas com testes e no
+> as durações medidas (§12.5).** A folha sem frase de meta nem de promessa
+> (§1) está em produção desde 14/12, PR #157 (§12.6). Verificadas com testes e no
 > browser, em stack descartável (§12). A migration é a 0091. Ficaram de fora a
 > correção à mão (§5.7) e a fase 4. As propostas do §11 entraram como padrão:
-> S3, 80%, gravação nas faixas e sem prazo. **O que falta para subir está no
-> §12.4.** Responde à pendência "ao vivo × gravada" do
+> S3, 80%, gravação nas faixas e sem prazo. Responde à pendência "ao vivo × gravada" do
 > [docs/47 §14.1 e §15.1](47-alunos-sas.md).
 
 Hoje o aluno SAS abre a aula na aba Aulas e o botão "Assistir gravação" leva
@@ -37,7 +37,7 @@ O pedido, de 11/12/2026, em três mensagens:
 | A coordenação pode marcar à mão, com motivo e auditoria (§5.7) | Proposta do Claude, a confirmar |
 | O tira-dúvidas continua fora da conta, com ou sem gravação | Herdado de [47 §12.2](47-alunos-sas.md) |
 | Na visualização da coordenação ([docs/49](49-entrar-como-aluno.md)), o vídeo toca e o progresso **não** é gravado | Consequência da trava de [49 §3.1](49-entrar-como-aluno.md) |
-| **Sem frase de meta nem de promessa na folha**: saíram "Assistindo à gravação aqui, a aula conta na sua presença" (topo), "Assistindo 72 min dos 90 min (80%)…" (antes do primeiro minuto) e o aviso próprio da visualização. A barra com a marca do limiar fica | Pedido explícito, 14/12 |
+| **Sem frase de meta nem de promessa na folha**: saíram "Assistindo à gravação aqui, a aula conta na sua presença" (topo), "Assistindo 72 min dos 90 min (80%)…" (antes do primeiro minuto) e o aviso próprio da visualização. A barra com a marca do limiar fica. Em produção desde 14/12, PR #157 (§12.6) | Pedido explícito, 14/12 |
 
 ## 2 · O que existe hoje
 
@@ -463,7 +463,8 @@ repositório. Na fase 2, o teste se repete com a rota de verdade.
 ## 12 · O que foi feito (11/12/2026)
 
 Fases 1 a 3 do §10, num branch só, porque a fase 1 sozinha punha o vídeo na
-folha sem medir nada. Nada está em produção.
+folha sem medir nada. Quando esta seção foi escrita, nada estava em produção:
+o deploy está no §12.5, e o ajuste da folha no §12.6.
 
 ### 12.1 · Fase 0: o que se mediu antes
 
@@ -611,3 +612,30 @@ arquivos novos e os 30 alterados do git, sem nada a apagar.
 conta de teste, e não se grava dado de aluno para testar), o som ligado e o
 Safari do iPhone. Os três se provam com o primeiro uso real. O primeiro
 `progresso_gravacao_aula` com `assistida_em` em produção fecha a prova.
+
+### 12.6 · A folha sem frase de meta (PR #157, 14/12/2026)
+
+Pedido do usuário no mesmo dia, vendo a folha pela visualização (§1). Saíram:
+
+- **No topo**, "Assistindo à gravação aqui, a aula conta na sua presença.";
+- **embaixo do player**, "Assistindo 72 min dos 90 min (80%), a aula conta na sua
+  presença.", que aparecia antes do primeiro minuto. Até 1 min a linha fica vazia,
+  e o elemento continua na página porque é a região `aria-live`. Depois disso
+  aparece "Você viu X min de Y min. Faltam Z min…";
+- **na visualização**, "Na visualização da coordenação, o que você assistir aqui não
+  conta para o aluno." A coordenação vê a mesma nota de regra que o aluno, e a faixa
+  de cima já diz "só leitura". A trava do §6.3 não mudou: o progresso continua sem
+  ser enviado.
+
+Ficaram a barra com a marca do limiar, a nota de regra do rodapé e as frases de quando
+a aula já conta e de quando a gravação ainda não é medida.
+
+**O deploy** foi de um clone limpo no merge `08566a7`, sem `--migrar`, porque não há
+migration. O rsync em dry-run tinha exatamente os 10 arquivos alterados do git, sem
+nada novo nem a apagar. Os portões e o smoke test passaram, o script disse "schema em
+dia", e os logs da API não têm erro. O `AppAluno-*.js` servido não tem mais
+"Assistindo", "(80%)" nem "Na visualização da coordenação", e tem o que ficou.
+
+**Não verificado**: a folha no browser depois do ajuste. A stack descartável já tinha
+sido desmontada, e a prova foi o pacote servido e os testes (`vitest` com os casos de
+0 s, 59 s e 60 s).
