@@ -1688,3 +1688,108 @@ $x^y=y^x, y=ax$ que antes estava vazio.
 **Ainda não subiu pra produção** — só no Postgres local. Falta: revisão
 humana (principalmente da Física Q4 e Matemática Q9) e rodar o mesmo comando
 com o túnel SSH da VPS quando for a hora do deploy.
+
+## 23 · As provas aplicadas em 2026 — ITA 2027 e IME 2026 (14/12)
+
+Pedido: "acrescente na base as provas do ITA e do IME desse ano". **136
+questões novas**, todas com recorte, assunto e (nas objetivas) gabarito da
+banca. No Postgres LOCAL: **5.325 → 5.461**. Produção não foi tocada.
+
+### 23.1 O ano no banco não é o mesmo para as duas bancas
+
+Isto não estava escrito em lugar nenhum e quase entrou errado:
+
+| Banca | Convenção do banco | A prova aplicada em 2026 vira |
+|---|---|---|
+| ITA | ano do **vestibular** (o de ingresso) | `ita_2027_*` |
+| IME | **1º ano do concurso** (o de aplicação) | `ime_2026_*` (CA 2026/2027) |
+
+Conferido três vezes: o lote B mapeou a pasta `provas18_19` do `.rar` oficial
+para `ime_2018` (§3); `resolucao.py` leva `IME 2025` à página "IME 2025/2026" do
+Ari; e a q16 do nosso `ime_2024_fase1` ("Cinco discos A, B, C, D e E") é a do
+concurso 2024/2025 na imagem do próprio Ari, que chama essa prova de "IME 2025".
+O Poliedro e a imprensa usam a convenção do ITA para as duas ("IME 2027"); quem
+for comparar com fonte de fora precisa somar 1 ao ano do IME.
+
+### 23.2 O que entrou e de onde
+
+Tudo de fonte oficial, baixado em 14/12/2026 e conferido como PDF de verdade:
+
+| Prova | Fonte | Questões |
+|---|---|---|
+| ITA 2027 · 1ª fase (27/09/2026) | `vestibular.ita.br/provas/2027_fase1.pdf` + `gabarito_2027.pdf` | 36 (Mat 1–12, Fís 13–24, Quí 25–36; Inglês fica fora, como sempre) |
+| ITA 2027 · 2ª fase | `…/provas/{matematica,fisica,quimica}_2027_2f.pdf` | 30 |
+| IME 2026 · objetiva | `inscricoes.ime.eb.br/documentos/Prova_Objetiva.pdf` + `Gabarito_Final.pdf` | 40 (Mat 1–15, Fís 16–30, Quí 31–40) |
+| IME 2026 · discursivas | `inscricoes.ime.eb.br/documentos/{MATEMÁTICA,FISÍCA,QUÍMICA}_-_DISCURSIVA.pdf` | 30 |
+
+O site do ITA **não lista** as provas de 2027 na página `provas.htm` (ela para em
+2026), mas os arquivos estão no servidor com o nome de sempre. O `gabarito_2027_2f.pdf`
+não existe: no lugar dele o ITA publicou `2027_gabaritos_e_criterios_de_pontuacao.pdf`
+(76 págs., resolução oficial da 2ª fase). Ficou em `pdfs_originais/ita_fase2/`, sem
+uso — o schema não tem onde pôr resolução da banca (§23.5).
+
+`ime.eb.mil.br` tem a cadeia de certificado incompleta e recusa cliente
+automatizado; o portal de inscrições (`inscricoes.ime.eb.br/cfg`) tem certificado
+válido e os mesmos cadernos.
+
+Os gabaritos extraídos batem **40/40 e 35/35** com os oficiais. A q26 do ITA foi
+anulada ("considerada correta para todos") e entra sem gabarito, como as outras
+anuladas do acervo.
+
+### 23.3 Quatro defeitos que a rodada achou — os quatro corrigidos
+
+1. **`resolucao.py` mandaria o ITA 2027 para a resolução do ITA 2024.** O
+   `reference_id` do ITA era `ano - 2024`, que acertava 2025 (1) e 2026 (2) por
+   coincidência. Lendo o título de `comentarios.aridesa.com.br/ita?reference_id=1…12`:
+   3 é o ITA 2024, 4 o 2023, 5 o 2022, e o **2027 é o 6**. Virou tabela. O IME
+   2026/2027 é o id **9**. Ano fora da tabela agora não ganha link.
+2. **A ordem da 2ª fase do ITA muda de ano para ano.** 2025: Mat · Quí · Fís;
+   2027: Mat · **Fís · Quí**. O fallback para a régua de 2025 mandaria a Física de
+   2027 para os slides da Química, sem erro. Saiu. O valor de 2026 que estava no
+   código também não batia com a página (a Física de 2026 não tem a Q04 no Ari); como
+   o banco não tem o ITA 2026, foi tirado em vez de chutado.
+3. **A Matemática da 2ª fase do ITA 2027 escreve "Questão 01."** O recortador só
+   procurava "Questão 1." e achou 2 de 10; o extrator punha todas na página 1. As
+   duas buscas aceitam o zero à esquerda agora.
+4. **A última questão de cada matéria perdia o fim.** O recorte parava a 80 pt do
+   pé da página para fugir do número da página, e a alternativa (E) da q40 do IME
+   ficava nessa faixa. Em página com texto o corte agora é onde o conteúdo acaba
+   (ignorando o bloco que é só número); página escaneada mantém a regra antiga. Os
+   9 recortes de última questão das provas nativas foram refeitos e conferidos lado
+   a lado com os antigos: mesmo conteúdo, sem o branco, e a q40 com a (E).
+
+E uma coisa que **não** é defeito: o recorte da 2ª fase vem com a página inteira,
+espaço de resposta e número de página — igual ao de 2025.
+
+### 23.4 Classificação
+
+Três agentes Claude (Sonnet), um por matéria, lendo **a imagem** de cada recorte
+(o texto da 1ª fase do ITA veio de OCR, a prova é escaneada) e aplicados pelo
+`classificar.py aplicar`, que valida código e limite de blocos. 125 com confiança
+alta, 10 média, 1 baixa:
+
+- **baixa** — ITA 2027 q33 (Química): vidraria de laboratório; a taxonomia não tem
+  tópico, ficou em 12.1.
+- **média** — ITA 2027 q20, q21, q24 (Física), q09 (Mat), q35 (Quí), 2ª fase q06
+  (Quí); IME 2026 q18, q29 (Física), q37 (Quí), 2ª fase q10 (Mat). Quase todas pelo
+  mesmo motivo: o assunto está fora do edital (física nuclear, metamaterial,
+  bioquímica, casa dos pombos) e foi para o tópico mais próximo.
+
+`revisado` continua `false`, como nas outras 5.325.
+
+### 23.5 O que ficou de fora
+
+- **Produção.** Pede, nesta ordem: deploy da correção do `resolucao.py` (senão o
+  import em produção grava os links do ITA 2027 apontando para 2024) e depois o
+  import com a raiz mínima das 12 pastas novas, como em 01/10.
+- **ITA 2026 e a 1ª fase do IME 2025** (aplicadas em 2025) continuam fora: o banco
+  pula de `ita_2025` para `ita_2027`, e o `ime_2025` só tem a 2ª fase. Os PDFs do
+  ITA 2026 estão no site oficial; a objetiva do IME 2025 está no `.rar` de
+  `ime.eb.mil.br` (o do certificado incompleto).
+- **Resolução da 2ª fase do IME de 2023 a 2025.** O Ari passou a publicá-la
+  (`&stage=2`, mesma ordem Mat · Fís · Quí); só 2026 foi ligado, porque ligar os
+  outros muda 90 questões que já estão em produção.
+- **A resolução oficial da 2ª fase do ITA** (o PDF de critérios de pontuação). O
+  check de `resolucao_origem` só aceita `ari` e `sugerida`.
+- O topo da q06 da Matemática do ITA 2027 sai levemente cortado (frações acima da
+  linha do "Questão 6."), legível. É a margem fixa de 5 pt sobre o OCR.

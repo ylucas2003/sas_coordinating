@@ -85,6 +85,10 @@ VARIANTES_QUESTAO_ITA = [
     "Quest˜ao {n}.",   # com til combinante
     "Quest˜ao {n} .",
     "Questao {n}.",    # sem acento
+    # Matemática da 2ª fase de 2027 numera com zero à esquerda ("Questão 01.").
+    # Ficam no fim da lista para não mudar o que os anos anteriores já acham.
+    "Questão {n:02d}.",
+    "Quest˜ao {n:02d}.",
 ]
 
 VARIANTES_QUESTAO_IME = [
@@ -98,6 +102,25 @@ VARIANTES_QUESTAO_IME = [
 
 # retrocompatibilidade
 VARIANTES_QUESTAO = VARIANTES_QUESTAO_ITA
+
+
+def _fim_do_conteudo(page: fitz.Page, y_inicio: float) -> Optional[float]:
+    """Onde o conteúdo da página acaba abaixo de `y_inicio`, ou None se ela não tem texto.
+
+    Usado só na última questão da matéria, que não tem "Questão N+1" para dizer
+    onde parar. Ignora o bloco que é só número (o número da página), que é o que
+    a margem fixa de 80 pt tentava evitar. Página escaneada não tem bloco de
+    texto: devolve None e quem chama fica com a margem antiga.
+    """
+    fundos = [
+        b[3] for b in page.get_text("blocks")
+        if b[1] >= y_inicio and not b[4].strip().isdigit()
+    ]
+    fundos += [
+        info["bbox"][3] for info in page.get_image_info()
+        if info["bbox"][1] >= y_inicio
+    ]
+    return max(fundos) if fundos else None
 
 
 def localizar_questoes_pagina_nativa(
@@ -398,8 +421,14 @@ def processar_recortes(prova_id: str):
             # provas de 2ª fase em que a última questão está no fim da página).
             altura_pag = doc[pag_inicio - 1].rect.height
             if i + 1 == len(numeros_ordenados):
+                # Página com texto: corta onde o conteúdo acaba. A margem fixa de
+                # 80 pt comia a alternativa (E) da q40 do IME 2026, que fica a
+                # 60 pt do pé da página (docs/23 §23).
+                fim = _fim_do_conteudo(doc[pag_inicio - 1], y_inicio)
                 candidato = altura_pag - 80
-                if candidato > y_inicio + 20:
+                if fim is not None:
+                    y_fim = min(altura_pag - 2, fim + 6)
+                elif candidato > y_inicio + 20:
                     y_fim = min(y_fim, candidato)
                 else:
                     y_fim = altura_pag - 2
