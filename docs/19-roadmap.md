@@ -1034,7 +1034,7 @@ reescrever o histórico de um repositório já empurrado é decisão do dono.
 
 ### 🔨 A gravação da aula dentro do SAS, e quem assistiu *(11/12)* — [50](50-plano-gravacao-no-site.md)
 
-> **IMPLEMENTADA no branch `feat/gravacao-no-site` (fases 1 a 3), FORA de produção.**
+> **PR #155, FORA de produção** (fases 1 a 3, branch `feat/gravacao-no-site`).
 > O aluno SAS assiste à gravação na folha da aula, em vez de ir para o YouTube, e o SAS
 > mede quanto ele viu. **Decidido pelo usuário:** a aula distingue "assistiu ao vivo" de
 > "assistiu à gravação", para o aluno e para a coordenação. É a pendência "ao vivo ×

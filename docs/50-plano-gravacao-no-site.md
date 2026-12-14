@@ -1,7 +1,7 @@
 # 50 · A gravação da aula dentro do SAS, e quem assistiu
 
-> **Estado (11/12/2026): fases 1 a 3 implementadas no branch
-> `feat/gravacao-no-site`, FORA de produção.** Verificadas com testes e no
+> **Estado (14/12/2026): fases 1 a 3 implementadas no PR #155 (branch
+> `feat/gravacao-no-site`), FORA de produção.** Verificadas com testes e no
 > browser, em stack descartável (§12). A migration é a 0091. Ficaram de fora a
 > correção à mão (§5.7) e a fase 4. As propostas do §11 entraram como padrão:
 > S3, 80%, gravação nas faixas e sem prazo. **O que falta para subir está no
