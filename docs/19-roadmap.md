@@ -1034,9 +1034,10 @@ reescrever o histórico de um repositório já empurrado é decisão do dono.
 > sem login: os textos e o CSS novos no que o site serve, e a CSP liberando o bucket.
 > Falta o Safari e a tela logada em produção.
 
-### 🔨 A gravação da aula dentro do SAS, e quem assistiu *(11/12)* — [50](50-plano-gravacao-no-site.md)
+### ✅ A gravação da aula dentro do SAS, e quem assistiu *(14/12, em produção)* — [50](50-plano-gravacao-no-site.md)
 
-> **PR #155, FORA de produção** (fases 1 a 3, branch `feat/gravacao-no-site`).
+> **PR #155, em produção desde 14/12** (0091 aplicada), **com as durações medidas no
+> mesmo dia**: as 68 gravações publicadas, de 51 a 175 min (50 §12.5). Fases 1 a 3.
 > O aluno SAS assiste à gravação na folha da aula, em vez de ir para o YouTube, e o SAS
 > mede quanto ele viu. **Decidido pelo usuário:** a aula distingue "assistiu ao vivo" de
 > "assistiu à gravação", para o aluno e para a coordenação. É a pendência "ao vivo ×
@@ -1051,17 +1052,21 @@ reescrever o histórico de um repositório já empurrado é decisão do dono.
 > - **Banco**: migration **0091**. Coordenação e observador ganham a marca "pela
 >   gravação" e a linha "medida desde".
 > - **Verificado** com `pytest`, `vitest` e no browser, em stack descartável (50 §12.3).
->   Não verificado: com som, S3 de verdade, Safari do iPhone e carga com a rota final.
+>   O S3 de verdade se provou no deploy. Não verificado: com som, Safari do iPhone e
+>   carga com a rota final.
 > - **Fase 0**: os vídeos têm 0,30 GB em média. Com isso a banda sai por ~US$ 165/mês se
 >   todos assistirem a tudo, e ~US$ 50/mês se forem 30% (50 §12.1).
 > - **Fora**: a correção à mão (50 §5.7) e a fase 4.
 >
-> **Para subir** (50 §12.4, pede autorização):
+> **O deploy** (50 §12.5):
 >
-> 1. conferir que nenhuma gravação publicada está sem chave no S3;
-> 2. `deploy.sh --migrar`;
-> 3. `medir_duracao_gravacoes.py --aplicar`;
-> 4. `curl -I` no link assinado e no CSP.
+> - nenhuma gravação publicada estava sem chave no S3;
+> - o `ffprobe` leu os 68 vídeos pelo link assinado, o que prova o `s3:GetObject` da
+>   chave;
+> - as rotas novas dão 401 sem token, e o CSP tem o `media-src` do bucket.
+>
+> **Aberto:** nenhum aluno tinha assistido no dia do deploy. O fluxo logado em produção,
+> com som e no Safari, se prova com o primeiro uso real.
 ---
 
 ## 3.9 · A área do aluno · front escrito, backend pendente *(30/08)*

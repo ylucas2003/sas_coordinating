@@ -1,7 +1,7 @@
 # 50 · A gravação da aula dentro do SAS, e quem assistiu
 
-> **Estado (14/12/2026): fases 1 a 3 implementadas no PR #155 (branch
-> `feat/gravacao-no-site`), FORA de produção.** Verificadas com testes e no
+> **Estado (14/12/2026): fases 1 a 3 EM PRODUÇÃO desde 14/12 (PR #155), com
+> as durações medidas (§12.5).** Verificadas com testes e no
 > browser, em stack descartável (§12). A migration é a 0091. Ficaram de fora a
 > correção à mão (§5.7) e a fase 4. As propostas do §11 entraram como padrão:
 > S3, 80%, gravação nas faixas e sem prazo. **O que falta para subir está no
@@ -561,15 +561,15 @@ folha sem medir nada. Nada está em produção.
   - **Com som ligado.** O Chrome do MCP não tem saída de áudio, e o vídeo com
     áudio não avança nele. A prova foi com uma cópia sem faixa de áudio. A
     regra "mudo não conta" está coberta por teste, não pelo browser.
-  - **S3 de verdade e Safari do iPhone.** O primeiro é o §12.4. O segundo
-    depende do Xcode (§7.5).
+  - **S3 de verdade e Safari do iPhone.** O primeiro se provou no deploy
+    (§12.5). O segundo depende do Xcode (§7.5).
   - **O teste de carga com a rota de verdade** (§9). A rota faz as mesmas
     cinco idas ao PostgREST por envio da versão medida (presença, aula,
     gravação do curso, progresso, upsert), e o balde é conta sobre a linha
     lida, sem ida a mais.
   - **O observador**, só por teste. A tela é a mesma da coordenação.
 
-### 12.4 · Para subir (pede autorização)
+### 12.4 · Para subir (feito em 14/12, §12.5)
 
 1. **Conferir, em produção e só lendo**, que nenhuma gravação publicada ficou
    sem chave no S3. Uma assim perderia o link que o aluno tinha:
@@ -583,3 +583,30 @@ folha sem medir nada. Nada está em produção.
 5. `curl -I https://portalsas.online` e conferir o `media-src` no CSP (§6.5).
 6. A "medida desde" da coordenação passa a ser o dia do deploy. O que foi visto
    no YouTube antes disso não aparece, e a linha diz isso.
+
+### 12.5 · O deploy (14/12/2026)
+
+O deploy foi feito de um clone limpo no merge do #155 (`8779b14`), com
+`deploy.sh --migrar`. O rsync conferido em dry-run tinha exatamente os 11
+arquivos novos e os 30 alterados do git, sem nada a apagar.
+
+1. **Gravação sem chave no S3**: nenhuma. Das 68 gravações publicadas, todas
+   têm `s3_chave_composto`, e ninguém perdeu o link.
+2. **A 0091 foi aplicada**, e o PostgREST foi reiniciado pelo script. O smoke
+   test passou inteiro, e os logs da API não têm erro.
+3. **A duração**: `medir_duracao_gravacoes.py` mediu as 68 gravações no
+   ensaio e gravou com `--aplicar`. Vão de 51 a 175 min, com média de 93.
+4. **O `s3:GetObject` da chave está provado** pelo próprio passo 3: o
+   `ffprobe` leu cada vídeo pelo link assinado. O CSP tem
+   `media-src 'self' https://sas-gravacoes-aula.s3.amazonaws.com`.
+5. **As rotas** `GET /me/aulas/{id}/video` e `POST …/progresso` dão 401 sem
+   token. Uma rota inventada no mesmo caminho dá 404. O front tem "pela
+   gravação" no pedaço do aluno (`AppAluno-*.js`) e no da coordenação SAS
+   (`RailSas-*.js`).
+6. **Progresso**: zero linhas no deploy. A "medida desde" da coordenação será
+   o primeiro envio de verdade.
+
+**O que o deploy não provou**: o fluxo com um aluno logado em produção (não há
+conta de teste, e não se grava dado de aluno para testar), o som ligado e o
+Safari do iPhone. Os três se provam com o primeiro uso real. O primeiro
+`progresso_gravacao_aula` com `assistida_em` em produção fecha a prova.
