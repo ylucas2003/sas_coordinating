@@ -78,7 +78,7 @@
 | **Desafiar, Acompanhar e Intervir são só para notas.** A frequência não usa essas palavras: as faixas dela se chamam "abaixo de 50%", "de 50% a 69%" e "70% ou mais" (§14.6) | Correção explícita | Usuário, 10/12 |
 | **A recomendação de cada aluno na coordenação é a faixa da nota do último simulado** (7,0 e 5,0, a régua da aba Notas). Lido como o último que ele **fez**, que é o que a capa da aba Notas dele abre (§14.6) | Escolhido pelo usuário | Usuário, 10/12 |
 | **Listas de atividades e classificação por assunto ficam fora, por enquanto; ao vivo × gravada fica para decidir** (§14.1) | Pedido explícito | Usuário, 09/12 |
-| **A aula distingue "assistiu ao vivo" de "assistiu à gravação"**, com a gravação vista dentro da folha da aula. Implementado no branch `feat/gravacao-no-site`, fora de produção ([docs/50 §12](50-plano-gravacao-no-site.md)); as propostas de lá entraram como padrão | Pedido explícito | Usuário, 11/12 |
+| **A aula distingue "assistiu ao vivo" de "assistiu à gravação"**, com a gravação vista dentro da folha da aula. Em produção desde 14/12, PR #155 ([docs/50 §12](50-plano-gravacao-no-site.md)); as propostas de lá entraram como padrão | Pedido explícito | Usuário, 11/12 |
 | O desenho da coordenação é o "Coordenação SAS" do Claude Design, que o usuário montou e mandou implementar; os desvios estão no §14.5 | Pedido explícito | Usuário, 10/12 |
 | **O SAS ganha um terceiro perfil, o observador**: o ponto focal de cada escola parceira, que acompanha os alunos dela. O Ari de Sá não tem (§15) | Pedido explícito | Usuário, 11/12 |
 | **A escola de cada aluno e os observadores vêm da planilha "Relação Escola X Alunos"** (Estudante, Escola, Email), como a turma vem da planilha das turmas (§15.2) | Pedido explícito | Usuário, 11/12 |
@@ -591,6 +591,7 @@ Tudo o que o usuário disser sobre o assunto, na ordem em que foi dito.
 | 11/12/2026 | Com o desenho no main (PR #145): "merjei. implemente". Perguntado sobre o que o §15.8 deixava em aberto: o primeiro acesso pede "nome e foto (opcional)", sem trocar a senha; a turma aparece "como coluna e filtro"; a entrada vai para a auditoria (§15.5, §15.7). |
 | 11/12/2026 | Com o observador em produção: "assim como tem para o aluno, o coordenador deve conseguir ver como observador também" (§15.11). |
 | 11/12/2026 | Com uma captura da folha de uma aula: "quero fazer um plano de implementacao para possibilitar o aluno sas assistir a aula direto na pagina sas", e "atribuir de maneira justa ao aluno se ele assistiu ou nao a aula". Decidiu: "quero fazer essa diferenciacao entre assistido ao vivo e assistido gravado". Pediu um teste de carga do envio de progresso, que rodou em stack descartável ([docs/50 §9](50-plano-gravacao-no-site.md)). Depois, "implemente": fases 1 a 3 em branch, fora de produção ([docs/50 §12](50-plano-gravacao-no-site.md)). |
+| 14/12/2026 | Pediu que a regra da gravação fosse explicada "de maneira simples" (docs/50 §4–§5). Com o PR #155 aprovado: "merjei. suba o deploy". Depois, "sim, abre o PR de docs". |
 
 ## 8 · O que o código faz
 
@@ -1158,6 +1159,8 @@ dado inventado). PR #142, **em produção desde 09/12** (merge `7686b9d`, sem mi
 - **A folha da aula** (`Folha`: de baixo no celular, painel à direita no desktop): matéria,
   título do Canvas, dia, horário, tipo, "Você entrou" ou "Você não entrou", e "Assistir
   gravação" (YouTube, em nova aba) ou "Esta aula não tem gravação publicada."
+  **Desde 14/12** o link do YouTube saiu: a gravação toca na própria folha, e a aula
+  pode ficar "Viu a gravação" ([docs/50](50-plano-gravacao-no-site.md)).
 - **Mês vazio** diz por quê: "Nenhuma aula em {mês}", com atalho para o mês da última (ou
   da primeira) aula. Sem aula nenhuma: "Você ainda não tem aulas aqui".
 - **Teclado**: a grade segue o padrão de grade de datas da APG (`<table role="grid">`):
@@ -1170,6 +1173,9 @@ dado inventado). PR #142, **em produção desde 09/12** (merge `7686b9d`, sem mi
   (§11.4). Sem linha, ele não estava no curso quando a sala foi criada: a aula não aparece
   e não conta como falta. O laboratório de redação de outro aluno nunca aparece, e o
   título dele leva o nome de quem foi atendido.
+- **Desde 14/12, a conta é "assistiu"**: entrou ao vivo OU viu 80% da gravação no SAS.
+  As duas contam na faixa, e a tela diz "X ao vivo · Y pela gravação"
+  ([docs/50 §5](50-plano-gravacao-no-site.md)).
 - **O tira-dúvidas fica fora da conta** (veio do desenho): é opcional, e contá-lo puniria
   quem não precisou de ajuda. Ele aparece no calendário e tem contagem própria.
 - **Só aula encerrada conta.** Aula sem hora de fim não entra na conta.
@@ -1393,7 +1399,7 @@ As decisões do usuário, de 09/12 e 10/12:
 | **A recomendação por aluno é a faixa da nota do último simulado** (10/12) | `notasDoAluno().recomendacao`, no Painel, na lista de Alunos e na ficha (§14.6) |
 | **Listas de atividades: fora**, por enquanto | — |
 | **Classificação por assunto: fora**, por enquanto | — |
-| ~~**Ao vivo × gravada: a decidir**~~. **Decidido em 11/12: a aula distingue "assistiu ao vivo" de "assistiu à gravação"** | Implementado em branch, fora de produção: [docs/50 §12](50-plano-gravacao-no-site.md) |
+| ~~**Ao vivo × gravada: a decidir**~~. **Decidido em 11/12: a aula distingue "assistiu ao vivo" de "assistiu à gravação"** | Em produção desde 14/12 (PR #155): [docs/50 §12](50-plano-gravacao-no-site.md) |
 
 A conta da frequência é a da aba Aulas do aluno (§12.2): o tira-dúvidas e a aula que não
 terminou ficam fora (`entra_na_conta`, em `api/app/aulas_ao_vivo.py`, usado pelas duas). A
@@ -1561,7 +1567,7 @@ Como ficou:
    2027 é preciso ter o ano no banco e cargas que rodem de novo.
 3. **`/coordenacao-sas/alunos`** pode sair (§14.3).
 4. Listas de atividades e assuntos continuam fora (§14.1). Ao vivo × gravada está
-   implementada em branch desde 11/12, fora de produção ([docs/50 §12](50-plano-gravacao-no-site.md)).
+   em produção desde 14/12, PR #155 ([docs/50 §12](50-plano-gravacao-no-site.md)).
 
 ## 15 · O observador: o ponto focal da escola (11/12/2026)
 
@@ -1577,7 +1583,8 @@ O documento de requisitos que o usuário colou em 11/12 tem três perfis. O do g
 com a recomendação, e as abas Aulas (§12) e Notas (§13) já cobrem quase tudo. Falta uma
 coisa só: saber **se o aluno assistiu à gravação**. A aba dá o link do YouTube, mas o
 YouTube não diz quem assistiu, e essa é a pendência de "ao vivo × gravada" (§14.1). O
-plano para resolvê-la, com o vídeo dentro da folha da aula, é o [docs/50](50-plano-gravacao-no-site.md).
+plano para resolvê-la, com o vídeo dentro da folha da aula, é o [docs/50](50-plano-gravacao-no-site.md),
+em produção desde 14/12.
 
 O perfil do observador pede:
 
