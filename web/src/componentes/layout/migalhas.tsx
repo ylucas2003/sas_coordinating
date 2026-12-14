@@ -179,7 +179,7 @@ export function useMigalhas(): Migalha[] {
           if (campo === 'simulados-produzidos') return [ADMIN, { texto: 'Simulados produzidos' }];
           if (campo === 'cadastro-canvas') return [ADMIN, { texto: 'Cadastro no Canvas' }];
           if (campo === 'entrar-como-aluno') return [ADMIN, { texto: 'Entrar como um aluno' }];
-          return temId ? [ADMIN, { texto: 'Quem tem acesso' }] : [{ texto: 'Administração' }];
+          return temId ? [ADMIN, { texto: 'Contas da coordenação' }] : [{ texto: 'Administração' }];
         }
         // `/conectar-ia` (o consentimento do OAuth) não tem caso aqui, e não é
         // esquecimento: desde 26/10 é página pública, desenhada fora do casco
@@ -187,13 +187,13 @@ export function useMigalhas(): Migalha[] {
         case 'auditoria':
           return [ADMIN, { texto: 'Auditoria' }];
         case 'calibracao':
-          return [ADMIN, { texto: 'Calibração' }];
+          return [ADMIN, { texto: 'Calibração do banco' }];
         case 'importar':
           return [ADMIN, { texto: 'Importar planilha' }];
         case 'integracoes':
           return temId
-            ? [ADMIN, { texto: 'Integrações', para: '/integracoes' }, folha('Sincronização')]
-            : [ADMIN, { texto: 'Integrações' }];
+            ? [ADMIN, { texto: 'Aulas gravadas', para: '/integracoes' }, folha('Sincronização')]
+            : [ADMIN, { texto: 'Aulas gravadas' }];
         // A CANTINA não tinha caso nenhum e caía no `default`: as seis rotas dela
         // anunciavam "Painel" na topbar — a trilha dizia que a pessoa estava numa
         // tela em que ela não estava. Achado na verificação no browser da fase 6.

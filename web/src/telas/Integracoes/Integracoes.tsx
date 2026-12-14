@@ -38,12 +38,12 @@ export function Integracoes() {
 
   return (
     <div className="tela">
-      <CabecaDeCampo titulo="O Canvas está de pé?" para="/administracao" destino="Administração" />
+      <CabecaDeCampo titulo="As aulas chegaram ao YouTube?" para="/administracao" destino="Administração" />
 
       <div className="tela-cabecalho">
         <div>
           <p className="tela-subtitulo">
-            O que o SAS troca com sistemas de fora, e se está funcionando.
+            A gravação de cada aula sai do Canvas e vai para o canal do YouTube. Aqui se vê se chegou.
           </p>
         </div>
       </div>

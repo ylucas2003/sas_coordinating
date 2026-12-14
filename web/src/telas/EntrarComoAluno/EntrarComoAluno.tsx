@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 
 import { CabecaDeCampo, CartaoDeCampo } from '../../componentes/ui/Campo';
+import { ILUSTRACOES_DA_ADMINISTRACAO } from '../../dados/ilustracoes';
 import { Avatar } from '../../componentes/ui/Avatar';
 import { Esqueleto } from '../../componentes/ui/Esqueleto';
 import { BarraFiltros, Busca, Pills } from '../../componentes/ui/filtros/BarraFiltros';
@@ -220,7 +221,11 @@ export function EntrarComoAluno() {
  * da coordenação SAS, em que ele é o único.
  *
  * Subtítulo fixo: o dado vivo (quantos alunos podem ser vistos) custaria a lista
- * inteira a cada visita ao hub.
+ * inteira a cada visita ao hub. Por isso o título é verbo, não pergunta — a
+ * regra de nome do hub (`HubAdministracao.tsx`).
+ *
+ * A ilustração vem com o card, e por isso aparece também no hub da coordenação
+ * SAS: são as mesmas três cores do resto da Administração.
  *
  * Quem decide se ele aparece é o catálogo de capacidades (docs/47 §9.1), a
  * mesma linha que abre a rota no servidor — não um "é do Ari de Sá?" aqui.
@@ -233,13 +238,8 @@ export function CartaoEntrarComoAluno() {
       titulo="Entrar como um aluno"
       para="/administracao/entrar-como-aluno"
       subtitulo="A plataforma do jeito que ele vê · só para olhar, por uma hora"
+      imagem={ILUSTRACOES_DA_ADMINISTRACAO.entrarComoAluno}
       vazio=""
-      glifo={
-        <>
-          <path d="M8 34c6-11 14-17 24-17s18 6 24 17c-6 11-14 17-24 17S14 45 8 34z" />
-          <circle cx="32" cy="34" r="7" />
-        </>
-      }
     />
   );
 }

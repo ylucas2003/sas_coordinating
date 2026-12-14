@@ -247,6 +247,66 @@
   color: var(--sas-dado);
 }
 
+/* A ilustração ocupa o canto do glifo, maior: 96px contra 70. É o que faz o
+   card ser achado de longe — e a razão de ela existir (ver `imagem` em
+   `Campo.tsx`, inclusive por que só tem três cores). */
+.campo-cartao__imagem {
+  flex: none;
+  align-self: flex-end;
+  margin-top: auto;
+  width: 96px;
+  height: 96px;
+}
+
+/* O inerte apaga a ilustração pelo mesmo motivo que apaga o glifo: um card
+   que não leva a lugar nenhum não pode ter o desenho mais vivo da tela. */
+.campo-cartao--inerte .campo-cartao__imagem {
+  opacity: 0.4;
+  filter: grayscale(1);
+}
+
+.campo-cartao--compacto .campo-cartao__imagem {
+  width: 64px;
+  height: 64px;
+}
+
+/* ─── Grupos de campos ───────────────────────────────────────────────────
+   Quando um hub passa de meia dúzia de cards, a grade única vira lista de
+   compras: dez perguntas sem relação nenhuma lado a lado (a Administração em
+   14/12/2026). O grupo dá a cada fileira um nome curto, no corpo do olho do
+   card, e o olho passa a achar a fileira antes do card.
+
+   As colunas têm piso de 320px, e não os 260 da grade solta: com a ilustração
+   de 96px no canto, 260 deixava ~110px para um título de 27px. A 1440px isso
+   dá três colunas, e as fileiras de dois cards alinham com as de três.
+   ─────────────────────────────────────────────────────────────────────── */
+
+.campo-grupos {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.campo-grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.campo-grupo__titulo {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  line-height: 1.4;
+  color: var(--sas-texto-2);
+}
+
+.campo-grupo .campo-grade {
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+}
+
 @media (prefers-reduced-motion: reduce) {
   .campo-cartao {
     transition: border-color 150ms;
@@ -385,6 +445,22 @@
   .campo-cartao__glifo {
     width: 48px;
     height: 48px;
+  }
+
+  /* 56px: o tamanho em que as ilustrações foram conferidas antes de entrar.
+     Abaixo disso a balança da Calibração deixa de ser balança. */
+  .campo-cartao__imagem,
+  .campo-cartao--compacto .campo-cartao__imagem {
+    width: 56px;
+    height: 56px;
+  }
+
+  .campo-grupo .campo-grade {
+    grid-template-columns: 1fr;
+  }
+
+  .campo-grupos {
+    gap: 22px;
   }
 
   .campo-cabeca__titulo {

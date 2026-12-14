@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
@@ -67,6 +68,20 @@ interface PropsCartao {
   /** O `<path>` do glifo de 70×70, em traço fino. Decorativo: quem nomeia o destino é o texto. */
   glifo?: ReactNode;
   /**
+   * A ilustração do card, no lugar do glifo — quando as duas vêm, ela ganha.
+   *
+   * Nasceu no hub de Administração (14/12/2026), onde dez cards de traço fino
+   * numa grade só não se distinguiam de longe. Continua decorativa (`alt=""`):
+   * quem nomeia o destino é o texto, como no glifo.
+   *
+   * ⚠️ UM arquivo serve aos dois temas, e é por isso que a ilustração só pode
+   * ter três cores: o azul DADO (#2E6BE6), o azul claro (#7FB6FF) e branco.
+   * Os dois azuis leem sobre a superfície clara e sobre a escura; navy some no
+   * tema escuro e preto mancha o claro. É também o que mantém a regra de cor
+   * como papel — a ilustração é DADO, nunca ouro (o ouro é a régua).
+   */
+  imagem?: string;
+  /**
    * O dado vivo (C2). Os três estados são explícitos de propósito, porque é
    * neles que o padrão costuma ser implementado errado:
    *   `carregando`  → esqueleto, sem número
@@ -126,7 +141,7 @@ interface PropsCartao {
 }
 
 export function CartaoDeCampo({
-  olho, titulo, para, glifo, carregando = false, subtitulo = null, vazio,
+  olho, titulo, para, glifo, imagem, carregando = false, subtitulo = null, vazio,
   magnitude, magnitudeLegenda, aviso = null, marca = null, inerte = false,
   compacto = false, acao = null,
 }: PropsCartao) {
@@ -175,7 +190,11 @@ export function CartaoDeCampo({
           </>
         )}
       </span>
-      {glifo && (
+      {imagem ? (
+        // `width`/`height` no HTML reservam o vão antes de o arquivo chegar: sem
+        // eles o título pula quando a imagem carrega. O tamanho real é do CSS.
+        <img className="campo-cartao__imagem" src={imagem} alt="" width={96} height={96} decoding="async" />
+      ) : glifo && (
         <svg
           className="campo-cartao__glifo"
           width="70"
@@ -224,6 +243,24 @@ interface PropsCabeca {
   destino: string;
   /** Ações à direita do título, quando a tela tiver. */
   acoes?: ReactNode;
+}
+
+/**
+ * Uma fileira de cards com nome — para o hub que passou de meia dúzia.
+ *
+ * O nome do grupo é substantivo curto ("Pessoas", "Rotina"), e não pergunta:
+ * a pergunta é do card (C1), e o grupo só diz em que prateleira procurar.
+ * `<section>` rotulada pelo `<h2>` porque quem navega por título no leitor de
+ * tela pula de grupo em grupo — o mesmo atalho que o olho ganhou.
+ */
+export function GrupoDeCampos({ titulo, children }: { titulo: string; children: ReactNode }) {
+  const id = useId();
+  return (
+    <section className="campo-grupo" aria-labelledby={id}>
+      <h2 id={id} className="campo-grupo__titulo">{titulo}</h2>
+      <div className="campo-grade">{children}</div>
+    </section>
+  );
 }
 
 /**
