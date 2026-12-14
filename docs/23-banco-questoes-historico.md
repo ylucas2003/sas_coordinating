@@ -1693,7 +1693,9 @@ com o túnel SSH da VPS quando for a hora do deploy.
 
 Pedido: "acrescente na base as provas do ITA e do IME desse ano". **136
 questões novas**, todas com recorte, assunto e (nas objetivas) gabarito da
-banca. No Postgres LOCAL: **5.325 → 5.461**. Produção não foi tocada.
+banca. No Postgres LOCAL: **5.325 → 5.461**. Em **produção desde 14/12** (PR #159):
+**4.050 → 4.186** — o grupo 5 de 30/10 continua só no local, por isso os dois
+totais não batem. O deploy e o import estão no §23.6.
 
 ### 23.1 O ano no banco não é o mesmo para as duas bancas
 
@@ -1779,9 +1781,6 @@ alta, 10 média, 1 baixa:
 
 ### 23.5 O que ficou de fora
 
-- **Produção.** Pede, nesta ordem: deploy da correção do `resolucao.py` (senão o
-  import em produção grava os links do ITA 2027 apontando para 2024) e depois o
-  import com a raiz mínima das 12 pastas novas, como em 01/10.
 - **ITA 2026 e a 1ª fase do IME 2025** (aplicadas em 2025) continuam fora: o banco
   pula de `ita_2025` para `ita_2027`, e o `ime_2025` só tem a 2ª fase. Os PDFs do
   ITA 2026 estão no site oficial; a objetiva do IME 2025 está no `.rar` de
@@ -1793,3 +1792,35 @@ alta, 10 média, 1 baixa:
   check de `resolucao_origem` só aceita `ari` e `sugerida`.
 - O topo da q06 da Matemática do ITA 2027 sai levemente cortado (frações acima da
   linha do "Questão 6."), legível. É a margem fixa de 5 pt sobre o OCR.
+
+### 23.6 Produção (14/12)
+
+A ordem importava: o `resolucao.py` corrigido tinha de estar no ar **antes** do
+import, senão as 66 questões do ITA 2027 seriam gravadas com o link da prova de 2024.
+
+1. **PR #159** mergeado (`8013b11`) e deployado de um clone limpo nesse commit
+   (`deploy.sh --sem-confirmar`, sem `--migrar`: não havia migration). O dry-run do
+   rsync mostrou só os arquivos do PR e três docs já mergeados, nenhuma deleção.
+   Portões e smoke verdes. Conferido dentro do container: `url_da_resolucao("ITA",
+   2027, 1, "Física", 13)` → `reference_id=6`.
+2. **Backup** das três tabelas do banco de questões antes de escrever:
+   `/home/sas/backups-banco/banco-questoes-antes-provas-2026-20261214.sql` (7,3 MB).
+3. **Import com raiz mínima** — só as 12 pastas novas e as 3 taxonomias, em
+   `/home/sas/para_producao_2026` (fora de `/opt/sas`, para o `--delete` do próximo
+   deploy não ter o que discutir), montada só leitura num container avulso:
+   `docker compose run --rm -T -v /home/sas/para_producao_2026:/raiz:ro api python -m
+   scripts.importar_banco_questoes --raiz /raiz </dev/null`. A mesma raiz foi
+   ensaiada antes contra o Postgres local com o código do `main`. O relatório mostra
+   sete `!`: com `--raiz` ele compara só o escopo da rodada com a fotografia inteira,
+   e é esperado.
+4. **Conferido por contagem direta**, não pelo relatório: questões 4.050 → **4.186**,
+   ligações a tópico 5.958 → 6.193 e alternativas 12.019 → 12.334 — os aumentos
+   (+136, +235, +315) são exatamente as linhas das provas novas, então nada do
+   acervo antigo foi tocado. As 136 têm tópico e link de resolução; 75 das 76
+   objetivas têm gabarito (a q26 do ITA, anulada, não). A recorrência calculada
+   no container sobre os dados de produção já mostra o ITA até 2027 e o IME até
+   2026.
+
+O que **não** foi verificado: a tela do banco logada em produção, com o botão de
+resolução abrindo o slide certo no site do Ari — os links foram conferidos contra as
+páginas, não clicados no site.
