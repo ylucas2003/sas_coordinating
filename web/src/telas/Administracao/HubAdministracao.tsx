@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 
-import { CartaoDeCampo, EloQuieto } from '../../componentes/ui/Campo';
+import { CartaoDeCampo, EloQuieto, GrupoDeCampos } from '../../componentes/ui/Campo';
+import { ILUSTRACOES_DA_ADMINISTRACAO as ILUSTRACAO } from '../../dados/ilustracoes';
 import {
   useAlunos, useAuditoria, useConexoesDeIa, useCoordenadores, useDisponibilidadeDoMcp,
   usePainelGravacoes, useSimuladosProduzidos,
@@ -15,7 +16,7 @@ import { resumoDasConexoes, vazioDasConexoes } from '../../dominio/conexoesDeIa'
 import { resumoDoAcervo } from '../../dominio/simuladosProduzidos';
 import { CartaoEntrarComoAluno } from '../EntrarComoAluno/EntrarComoAluno';
 
-// ADMINISTRAÇÃO — quatro campos, e nada além deles.
+// ADMINISTRAÇÃO — os bastidores, em quatro grupos.
 //
 // Era QUATRO ABAS de ferramentas sem relação nenhuma entre si: contas,
 // auditoria, integrações e calibração empilhadas num seletor, que é
@@ -23,10 +24,37 @@ import { CartaoEntrarComoAluno } from '../EntrarComoAluno/EntrarComoAluno';
 // a primeira tela a migrar porque é o caso mais limpo do brief — e porque é
 // ela que ensina o padrão ao resto do código.
 //
-// A divisão é por PERGUNTA (C1). "Contas" vira "Quem tem acesso"; "Integrações"
-// vira "O Canvas está de pé?" — que é o que a pessoa quer saber quando abre.
+// ── Os grupos (14/12/2026) ────────────────────────────────────────────────
+// Os quatro campos viraram onze numa grade só, e a grade virou lista de
+// compras: ninguém achava nada de longe. Agora são quatro fileiras com nome —
 //
-// ⚠️ O subtítulo de Integrações é o que mais justifica a regra C2: hoje, para
+//   PESSOAS     quem entra e com que olhos: contas, cadastro no Canvas, ver
+//               como aluno
+//   ROTINA      o que precisa funcionar todo dia: cantina, aulas gravadas e o
+//               programa do estúdio que as grava
+//   SEGURANÇA   quem lê e quem mexeu: conexões de IA e auditoria
+//   DECISÕES    o que se escolhe: o peso da prova antiga, que simulado aplicar
+//               e quem convidar
+//
+// — e cada card ganhou uma ilustração (no S3: `dados/ilustracoes.ts`; três cores
+// e um arquivo para os dois temas, o porquê está na prop `imagem` do card).
+//
+// ── A regra de nome, para o próximo card não bagunçar de novo ──────────────
+//   OLHO    o nome da área como se fala no corredor, e ÚNICO no hub. Eram dois
+//           "Canvas" (o cadastro e as gravações) e um "Contas" igual ao da
+//           cantina.
+//   TÍTULO  PERGUNTA quando o card vigia alguma coisa (tem dado vivo, C2);
+//           VERBO no infinitivo quando é ferramenta (subtítulo fixo). A
+//           pergunta diz "olhe aqui", o verbo diz "vá fazer" — e a diferença
+//           fica visível de longe.
+//
+// A divisão é por PERGUNTA (C1), e a pergunta tem de ser a que a tela de
+// destino RESPONDE. "O Canvas está de pé?" não era: a tela de Integrações é
+// Canvas → YouTube, as gravações das aulas, e quem tinha problema com nota
+// vinda do Canvas clicava ali e não achava nada. Virou "As aulas chegaram ao
+// YouTube?".
+//
+// ⚠️ O subtítulo das aulas gravadas é o que mais justifica a regra C2: hoje, para
 // descobrir que uma aula travou, é preciso ENTRAR na aba. Com o dado vivo no
 // card, a falha aparece na tela de entrada — que é onde uma falha precisa
 // aparecer.
@@ -102,7 +130,7 @@ function useResumoDaCantina() {
       (d) => d.estado === 'aberto' || d.estado === 'fechado' || d.estado === 'sem-refeicao',
     ).length;
     if (dias && publicados === 0) partes.push('cardápio de amanhã não lançado');
-    if (comDireito) partes.push(`${comDireito} alunos com direito`);
+    if (comDireito) partes.push(`${comDireito} ${comDireito === 1 ? 'aluno' : 'alunos'} com direito`);
     return partes.length ? partes.join(' · ') : null;
   }, [comDireito, dias]);
 
@@ -210,7 +238,7 @@ function useResumoDeCaptacao() {
   const texto = useMemo(() => {
     if (!todos) return null;
     const partes = [`${todos.total.toLocaleString('pt-BR')} candidatos`];
-    if (fortes && fortes.total > 0) partes.push(`${fortes.total} com 4+ conquistas`);
+    if (fortes && fortes.total > 0) partes.push(`${fortes.total.toLocaleString('pt-BR')} com 4+ conquistas`);
     return partes.join(' · ');
   }, [todos, fortes]);
   return {
@@ -273,209 +301,173 @@ export function HubAdministracao() {
         <div>
           <h1 className="tela-titulo">Administração</h1>
           <p className="tela-subtitulo">
-            As ferramentas de manutenção do sistema. Cada uma responde a uma pergunta.
+            Os bastidores: pessoas, rotina, segurança e decisões.
           </p>
         </div>
       </div>
 
-      <div className="campo-grade">
-        {/* Vai para o HUB da cantina, e não direto para o calendário: de lá
-            saem as três portas (cardápios, direitos e — só para administrador —
-            as contas). Apontar para uma delas foi o que deixou as outras duas
-            alcançáveis só pela URL, e é o motivo de o hub existir. */}
-        <CartaoDeCampo
-          olho="Cantina"
-          titulo="A cantina está em dia?"
-          para="/cantina"
-          carregando={cantina.carregando}
-          subtitulo={cantina.texto}
-          vazio="Nenhuma cantina cadastrada ainda."
-          glifo={
-            <>
-              <path d="M16 20v14a8 8 0 0 0 16 0V20" />
-              <path d="M24 20v34" />
-              <path d="M48 54V20c-6 0-9 5-9 12s3 10 9 10" />
-            </>
-          }
-        />
-
-        <CartaoDeCampo
-          olho="Contas"
-          titulo="Quem tem acesso"
-          para="/administracao/contas"
-          carregando={contas.carregando}
-          subtitulo={contas.texto}
-          vazio="Nenhuma conta de coordenação cadastrada ainda."
-          glifo={
-            <>
-              <circle cx="27" cy="24" r="9" />
-              <path d="M12 54c0-8.3 6.7-15 15-15s15 6.7 15 15" />
-              <path d="M46 26h12M52 20v12" />
-            </>
-          }
-        />
-
-        {/* CADASTRO NO CANVAS (docs/46) — criar a conta do ALUNO no Canvas e
-            matricular nos cursos da série. Logo depois de "Quem tem acesso"
-            porque é a outra metade da mesma pergunta: lá, quem entra no SAS;
-            aqui, quem existe no Canvas. Só administrador vê, como a Troca de
-            Telas, e a tela se guarda sozinha. Subtítulo fixo de propósito: o
-            dado vivo dele (os lotes enviados) custaria duas chamadas ao Canvas
-            a cada visita ao hub. */}
-        {sessao.ehAdministrador() && (
+      <div className="campo-grupos">
+        <GrupoDeCampos titulo="Pessoas">
+          {/* "Contas da coordenação", e não só "Contas": a cantina também tem
+              contas (a porta de administrador do hub dela), e dois olhos iguais
+              no mesmo hub mandam a pessoa para a tela errada. */}
           <CartaoDeCampo
-            olho="Canvas"
-            titulo="Cadastrar alunos"
-            para="/administracao/cadastro-canvas"
-            subtitulo="Um por vez ou por planilha · conta e matrícula nos cursos da série"
-            vazio=""
-            glifo={
-              <>
-                <circle cx="25" cy="24" r="9" />
-                <path d="M10 54c0-8.3 6.7-15 15-15s15 6.7 15 15" />
-                <rect x="42" y="30" width="18" height="22" rx="2" />
-                <path d="M46 38h10M46 44h10" />
-              </>
-            }
+            olho="Contas da coordenação"
+            titulo="Quem tem acesso?"
+            para="/administracao/contas"
+            imagem={ILUSTRACAO.contas}
+            carregando={contas.carregando}
+            subtitulo={contas.texto}
+            vazio="Nenhuma conta de coordenação cadastrada ainda."
           />
-        )}
 
-        {/* CONEXÕES DE IA — o MCP da coordenação (docs/43 §5.3). Logo depois
-            de "Quem tem acesso" porque é a mesma pergunta feita de fora: que
-            IA lê o SAS, em nome de quem. O card é de TODA a coordenação —
-            cada um vê e revoga as conexões em nome dele, e o administrador vê
-            todas; quem pode criar, a tela de destino diz. */}
-        <CartaoDeCampo
-          olho="Conexões de IA"
-          titulo="Que IA lê o SAS?"
-          para="/administracao/conexoes-de-ia"
-          carregando={conexoesDeIa.carregando}
-          subtitulo={conexoesDeIa.texto}
-          vazio={vazioDasConexoes(conexoesDeIa.falhou, sessao.ehAdministrador())}
-          glifo={
-            <>
-              <path d="M27 12v12M43 12v12" />
-              <path d="M19 24h32v9a16 16 0 0 1-32 0z" />
-              <path d="M35 49v9" />
-            </>
-          }
-        />
+          {/* CADASTRO NO CANVAS (docs/46) — criar a conta do ALUNO no Canvas e
+              matricular nos cursos da série. Logo depois de "Quem tem acesso?"
+              porque é a outra metade da mesma pergunta: lá, quem entra no SAS;
+              aqui, quem existe no Canvas. Só administrador vê, como o Estúdio,
+              e a tela se guarda sozinha. Subtítulo fixo de propósito — e por
+              isso o título é VERBO, não pergunta: o dado vivo dele (os lotes
+              enviados) custaria duas chamadas ao Canvas a cada visita ao hub.
+              O título não repete "no Canvas" porque o olho já diz: os dois
+              juntos davam três linhas e uma fileira mais alta que as outras. */}
+          {sessao.ehAdministrador() && (
+            <CartaoDeCampo
+              olho="Cadastro no Canvas"
+              titulo="Cadastrar alunos"
+              para="/administracao/cadastro-canvas"
+              imagem={ILUSTRACAO.cadastroCanvas}
+              subtitulo="Um por vez ou por planilha · conta e matrícula nos cursos da série"
+              vazio=""
+            />
+          )}
 
-        {/* ENTRAR COMO UM ALUNO (docs/49) — a plataforma do jeito que um aluno a
-            vê, só leitura. De TODA a coordenação, como as conexões: é ferramenta
-            de conferência, e cada entrada vai para a auditoria, que é o card
-            logo abaixo. O card é o mesmo do hub da coordenação SAS. */}
-        <CartaoEntrarComoAluno />
+          {/* ENTRAR COMO UM ALUNO (docs/49) — a plataforma do jeito que um aluno
+              a vê, só leitura. De TODA a coordenação: é ferramenta de
+              conferência, e cada entrada vai para a auditoria. O card é o mesmo
+              do hub da coordenação SAS, e a ilustração vem com ele. */}
+          <CartaoEntrarComoAluno />
+        </GrupoDeCampos>
 
-        <CartaoDeCampo
-          olho="Auditoria"
-          titulo="O que aconteceu"
-          para="/auditoria"
-          carregando={auditoria.carregando}
-          subtitulo={auditoria.texto}
-          vazio="Nenhum evento hoje. O registro guarda tudo desde o começo."
-          glifo={
-            <>
-              <path d="M16 12h27l11 11v35H16z" />
-              <path d="M43 12v11h11" />
-              <path d="M24 36h22M24 45h14" />
-            </>
-          }
-        />
-
-        <CartaoDeCampo
-          olho="Integrações"
-          titulo="O Canvas está de pé?"
-          para="/integracoes"
-          carregando={integracoes.carregando}
-          subtitulo={integracoes.texto}
-          vazio="Nenhuma aula sincronizada ainda."
-          glifo={
-            <>
-              <path d="M28 42a10 10 0 0 1 0-14l7-7a10 10 0 0 1 14 14l-3 3" />
-              <path d="M42 28a10 10 0 0 1 0 14l-7 7a10 10 0 0 1-14-14l3-3" />
-            </>
-          }
-        />
-
-        <CartaoDeCampo
-          olho="Calibração"
-          titulo="Quanto vale cada assunto"
-          para="/calibracao"
-          carregando={calibracao.carregando}
-          subtitulo={calibracao.texto}
-          vazio="O índice de importância ainda não foi ajustado."
-          glifo={
-            <>
-              <path d="M12 50h46" />
-              <path d="M20 50V32M32 50V20M44 50V38M56 50V26" />
-              <circle cx="32" cy="20" r="3.5" />
-            </>
-          }
-        />
-
-        {/* SIMULADOS PRODUZIDOS (docs/51) — as provas que a coordenação montou
-            e aprovou, prontas para aplicar. Logo depois da Calibração porque as
-            duas são sobre o CONTEÚDO, e não sobre gente ou sistema. De toda a
-            coordenação do Ari: é leitura. O glifo é o caderno de prova, com a
-            folha de baixo aparecendo. */}
-        <CartaoDeCampo
-          olho="Simulados"
-          titulo="Que simulados já temos prontos?"
-          para="/administracao/simulados-produzidos"
-          carregando={simuladosProduzidos.carregando}
-          subtitulo={simuladosProduzidos.texto}
-          vazio="Nenhum simulado produzido carregado ainda."
-          glifo={
-            <>
-              <rect x="14" y="12" width="34" height="44" rx="3" />
-              <path d="M48 18h6v44H20v-6" />
-              <path d="M22 24h18M22 32h18M22 40h11" />
-            </>
-          }
-        />
-
-        {/* CAPTAÇÃO — gente de FORA do colégio, achada cruzando resultado
-            público de olimpíada/vestibular (docs/41). Não é `/alunos`: quem
-            aparece aqui nunca colocou os pés na escola. */}
-        <CartaoDeCampo
-          olho="Captação"
-          titulo="Quem merece um convite?"
-          para="/administracao/captacao"
-          carregando={captacao.carregando}
-          subtitulo={captacao.texto}
-          vazio="Nenhum candidato externo cruzado ainda."
-          glifo={
-            <>
-              <circle cx="35" cy="27" r="14" />
-              <path d="M28 39l-6 19 13-7 13 7-6-19" />
-            </>
-          }
-        />
-
-        {/* TROCA DE TELAS AUTOMÁTICA — o AutoSwift OBS (repositório `obs`), que
-            troca a cena do OBS conforme o professor se move na sala. O card
-            leva a uma tela com o DOWNLOAD e o TUTORIAL (`TrocaDeTelas.tsx`), e
-            não direto ao arquivo: sem o passo a passo, o erro mais comum do
-            programa ("Failed to load Python DLL", de quem roda de dentro do
-            zip) é o primeiro que a pessoa vê. Só administrador vê o card, e a
-            tela se guarda sozinha. Detalhes do arquivo e do servidor, lá. */}
-        {sessao.ehAdministrador() && (
+        <GrupoDeCampos titulo="Rotina">
+          {/* Vai para o HUB da cantina, e não direto para o calendário: de lá
+              saem as três portas (cardápios, direitos e — só para administrador —
+              as contas). Apontar para uma delas foi o que deixou as outras duas
+              alcançáveis só pela URL, e é o motivo de o hub existir. */}
           <CartaoDeCampo
-            olho="Ferramentas"
-            titulo="Troca de Telas Automática"
-            para="/administracao/troca-de-telas"
-            subtitulo="Programa para Windows · download e passo a passo"
-            vazio=""
-            glifo={
-              <>
-                <rect x="10" y="16" width="34" height="24" rx="3" />
-                <rect x="26" y="30" width="34" height="24" rx="3" />
-                <path d="M35 60h16" />
-              </>
-            }
+            olho="Cantina"
+            titulo="A cantina está em dia?"
+            para="/cantina"
+            imagem={ILUSTRACAO.cantina}
+            carregando={cantina.carregando}
+            subtitulo={cantina.texto}
+            vazio="Nenhuma cantina cadastrada ainda."
           />
-        )}
+
+          {/* Era "Integrações · O Canvas está de pé?", e a tela não responde
+              isso: ela é Canvas → YouTube, as gravações das aulas. O olho também
+              deixou de ser "Integrações", que é palavra de quem programa. */}
+          <CartaoDeCampo
+            olho="Aulas gravadas"
+            titulo="As aulas chegaram ao YouTube?"
+            para="/integracoes"
+            imagem={ILUSTRACAO.aulasGravadas}
+            carregando={integracoes.carregando}
+            subtitulo={integracoes.texto}
+            vazio="Nenhuma aula sincronizada ainda."
+          />
+
+          {/* ESTÚDIO — a Troca de Telas Automática, o AutoSwift OBS (repositório
+              `obs`), que troca a cena do OBS conforme o professor se move na
+              sala. Mora ao lado das aulas gravadas porque é o programa que as
+              grava. O card leva a uma tela com o DOWNLOAD e o TUTORIAL
+              (`TrocaDeTelas.tsx`), e não direto ao arquivo: sem o passo a passo,
+              o erro mais comum do programa ("Failed to load Python DLL", de quem
+              roda de dentro do zip) é o primeiro que a pessoa vê. Só
+              administrador vê o card, e a tela se guarda sozinha. */}
+          {sessao.ehAdministrador() && (
+            <CartaoDeCampo
+              olho="Estúdio"
+              titulo="Baixar a troca de telas"
+              para="/administracao/troca-de-telas"
+              imagem={ILUSTRACAO.estudio}
+              subtitulo="Programa para Windows · download e passo a passo"
+              vazio=""
+            />
+          )}
+        </GrupoDeCampos>
+
+        <GrupoDeCampos titulo="Segurança">
+          {/* CONEXÕES DE IA — o MCP da coordenação (docs/43 §5.3). Ao lado da
+              auditoria porque as duas respondem a mesma desconfiança: que IA lê
+              o SAS, em nome de quem; e quem mexeu no quê. O card é de TODA a
+              coordenação — cada um vê e revoga as conexões em nome dele, e o
+              administrador vê todas; quem pode criar, a tela de destino diz. */}
+          <CartaoDeCampo
+            olho="Conexões de IA"
+            titulo="Que IA lê o SAS?"
+            para="/administracao/conexoes-de-ia"
+            imagem={ILUSTRACAO.conexoesDeIa}
+            carregando={conexoesDeIa.carregando}
+            subtitulo={conexoesDeIa.texto}
+            vazio={vazioDasConexoes(conexoesDeIa.falhou, sessao.ehAdministrador())}
+          />
+
+          {/* "Quem mexeu em quê?", e não "O que aconteceu": a auditoria responde
+              AUTORIA, e "o que aconteceu" serviria de título a qualquer card. */}
+          <CartaoDeCampo
+            olho="Auditoria"
+            titulo="Quem mexeu em quê?"
+            para="/auditoria"
+            imagem={ILUSTRACAO.auditoria}
+            carregando={auditoria.carregando}
+            subtitulo={auditoria.texto}
+            vazio="Nenhum evento hoje. O registro guarda tudo desde o começo."
+          />
+        </GrupoDeCampos>
+
+        <GrupoDeCampos titulo="Decisões">
+          {/* "Quanto vale a prova antiga?" é exatamente o que a meia-vida regula
+              — e o card e a tela diziam coisas diferentes ("Quanto vale cada
+              assunto" × "Quanto o passado ainda conta"). O olho diz que é do
+              BANCO, porque reordena o que o aluno vê lá. */}
+          <CartaoDeCampo
+            olho="Calibração do banco"
+            titulo="Quanto vale a prova antiga?"
+            para="/calibracao"
+            imagem={ILUSTRACAO.calibracao}
+            carregando={calibracao.carregando}
+            subtitulo={calibracao.texto}
+            vazio="O índice de importância ainda não foi ajustado."
+          />
+
+          {/* SIMULADOS PRODUZIDOS (docs/51) — as provas que a coordenação montou
+              e aprovou, prontas para aplicar. Logo depois da Calibração porque as
+              duas são sobre o CONTEÚDO, e não sobre gente ou sistema; e em
+              Decisões porque é daqui que a coordenação escolhe o que aplicar,
+              pelos tópicos. De toda a coordenação do Ari: é leitura. */}
+          <CartaoDeCampo
+            olho="Simulados"
+            titulo="Que simulados já temos prontos?"
+            para="/administracao/simulados-produzidos"
+            imagem={ILUSTRACAO.simulados}
+            carregando={simuladosProduzidos.carregando}
+            subtitulo={simuladosProduzidos.texto}
+            vazio="Nenhum simulado produzido carregado ainda."
+          />
+
+          {/* CAPTAÇÃO — gente de FORA do colégio, achada cruzando resultado
+              público de olimpíada/vestibular (docs/41). Não é `/alunos`: quem
+              aparece aqui nunca colocou os pés na escola. */}
+          <CartaoDeCampo
+            olho="Captação"
+            titulo="Quem merece um convite?"
+            para="/administracao/captacao"
+            imagem={ILUSTRACAO.captacao}
+            carregando={captacao.carregando}
+            subtitulo={captacao.texto}
+            vazio="Nenhum candidato externo cruzado ainda."
+          />
+        </GrupoDeCampos>
       </div>
 
       {/*

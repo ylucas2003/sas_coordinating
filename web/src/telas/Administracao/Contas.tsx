@@ -80,7 +80,7 @@ export function Contas() {
 
   return (
     <div className="tela">
-      <CabecaDeCampo titulo="Quem tem acesso" para="/administracao" destino="Administração" />
+      <CabecaDeCampo titulo="Quem tem acesso?" para="/administracao" destino="Administração" />
 
       <div className="tela-cabecalho">
         <div>

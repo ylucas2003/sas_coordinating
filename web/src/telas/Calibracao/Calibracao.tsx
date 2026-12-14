@@ -41,7 +41,7 @@ export function Calibracao() {
     setJanela(String(data.janelaTendenciaAnos));
   }, [data]);
 
-  if (isLoading) return <div className="tela"><CabecaDeCampo titulo="Quanto vale cada assunto" para="/administracao" destino="Administração" /><p>Carregando…</p></div>;
+  if (isLoading) return <div className="tela"><CabecaDeCampo titulo="Quanto vale a prova antiga?" para="/administracao" destino="Administração" /><p>Carregando…</p></div>;
 
   // ⚠️ Falha NUNCA vira tela vazia: sem o parâmetro, o índice continua saindo
   // com o valor de fábrica (o servidor garante isso), e é isso que a mensagem
@@ -49,7 +49,7 @@ export function Calibracao() {
   if (isError || !data) {
     return (
       <div className="tela">
-        <CabecaDeCampo titulo="Quanto vale cada assunto" para="/administracao" destino="Administração" />
+        <CabecaDeCampo titulo="Quanto vale a prova antiga?" para="/administracao" destino="Administração" />
         <div className="card">
           <p className="empty-state">
             Não consegui ler a calibração agora. O ranking de assuntos continua
@@ -69,7 +69,7 @@ export function Calibracao() {
 
   return (
     <div className="tela">
-      <CabecaDeCampo titulo="Quanto vale cada assunto" para="/administracao" destino="Administração" />
+      <CabecaDeCampo titulo="Quanto vale a prova antiga?" para="/administracao" destino="Administração" />
 
       <div className="card">
         <div className="tela-cabecalho">

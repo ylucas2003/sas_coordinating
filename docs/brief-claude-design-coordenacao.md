@@ -514,6 +514,18 @@ primário, porque um card do tamanho de uma tela inteira afundando 3px parece
 solto. O ícone é SVG em traço fino de 1.4, na cor DADO, decorativo: quem nomeia
 o destino é o texto.
 
+> **Atualização de 14/12/2026 — a ilustração.** O canto do glifo pode levar uma
+> ILUSTRAÇÃO no lugar do SVG de traço (prop `imagem` de `CartaoDeCampo`): 96px no
+> computador, 56px no celular, decorativa (`alt=""`). Nasceu no hub de
+> Administração, onde dez glifos de traço fino não se distinguiam de longe. A
+> régua dela é a mesma da cor: só três cores — azul DADO `#2E6BE6`, azul claro
+> `#7FB6FF` e branco —, chapada, sem gradiente, sombra, texto, marca de terceiro
+> ou pessoa. Com essas três, UM arquivo lê nos dois temas (navy some no escuro,
+> preto mancha o claro) e a ilustração continua sendo DADO, nunca ouro. Os
+> arquivos moram no S3, no bucket público das imagens do banco (endereços em
+> `web/src/dados/ilustracoes.ts`); os prompts que os geraram, o tratamento e o
+> envio estão em `docs/prompts-ilustracoes-administracao.md`.
+
 ## Onde ele entra, e onde NÃO entra
 
 Entra onde a tela junta perguntas diferentes numa rolagem só: **Administração**
@@ -689,6 +701,28 @@ precisa aparecer.
 Elo quieto (C5): a importação por planilha foi aposentada, mas a rota continua
 existindo para explicar o que mudou. Ela é elo quieto, nunca um quinto card —
 oferecer o card seria oferecer um caminho de escrita que o produto não tem mais.
+
+> **Atualização de 14/12/2026 — quatro grupos.** Os quatro campos acima viraram
+> onze, e a grade única virou lista de compras. O hub passou a ter quatro fileiras
+> com nome, e cada card uma ilustração (ver "Anatomia do card de campo"):
+>
+>     PESSOAS     Contas da coordenação · Quem tem acesso?
+>                 Cadastro no Canvas · Cadastrar alunos          (administrador)
+>                 Visão do aluno · Entrar como um aluno
+>     ROTINA      Cantina · A cantina está em dia?
+>                 Aulas gravadas · As aulas chegaram ao YouTube?
+>                 Estúdio · Baixar a troca de telas              (administrador)
+>     SEGURANÇA   Conexões de IA · Que IA lê o SAS?
+>                 Auditoria · Quem mexeu em quê?
+>     DECISÕES    Calibração do banco · Quanto vale a prova antiga?
+>                 Simulados · Que simulados já temos prontos?
+>                 Captação · Quem merece um convite?
+>
+> A regra de nome que sai disso: o OLHO é o nome da área como se fala no
+> corredor, único no hub; o TÍTULO é pergunta quando o card vigia alguma coisa
+> (dado vivo) e verbo no infinitivo quando é ferramenta (subtítulo fixo).
+> "Integrações · O Canvas está de pé?" saiu porque a tela não respondia isso: ela
+> é Canvas → YouTube, as gravações das aulas.
 
 ## 8 · LOGIN — redesenho
 

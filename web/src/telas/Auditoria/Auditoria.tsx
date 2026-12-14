@@ -168,7 +168,7 @@ export function Auditoria() {
 
   return (
     <div className="tela">
-      <CabecaDeCampo titulo="O que aconteceu" para="/administracao" destino="Administração" />
+      <CabecaDeCampo titulo="Quem mexeu em quê?" para="/administracao" destino="Administração" />
 
       <BarraFiltros
         tela="auditoria"
