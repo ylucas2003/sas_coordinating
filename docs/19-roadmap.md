@@ -1015,12 +1015,12 @@ reescrever o histórico de um repositório já empurrado é decisão do dono.
 > (`scripts/carregar_simulados_produzidos.py`), a partir de `livros-rag/simulados/catalogo.json`;
 > a tela só lê (decisão de 14/12). Verificado em stack descartável, no Chrome e, sem
 > login, em produção. As grafias de quatro tópicos foram corrigidas e recarregadas no
-> mesmo dia. Aberto: o Safari, a tela logada em produção e o lugar do card na
-> reorganização da Administração (51 §7.3 e §9).
+> mesmo dia. Aberto: o Safari e a tela logada em produção (51 §7.3). O card já tem
+> lugar: Decisões, com ilustração (PR #152, abaixo).
 
-### 🔨 Administração em quatro grupos, com ilustração *(14/12)* — [brief §7](brief-claude-design-coordenacao.md)
+### ✅ Administração em quatro grupos, com ilustração *(14/12, em produção)* — [brief §7](brief-claude-design-coordenacao.md)
 
-> **PR #152, fora de produção.** Sem migration:
+> **PR #152, em produção desde 14/12.** Sem migration:
 > é só o front. Os onze cards do hub viraram quatro fileiras com nome — Pessoas, Rotina,
 > Segurança, Decisões —, e cada um ganhou uma ilustração em três cores que serve aos
 > dois temas. As imagens moram no S3 (`ita-por-assunto/imagens/interface/administracao/`,
@@ -1028,9 +1028,11 @@ reescrever o histórico de um repositório já empurrado é decisão do dono.
 > e envio em [prompts-ilustracoes-administracao](prompts-ilustracoes-administracao.md).
 > Nomes revistos pela regra "olho = área, título = pergunta se vigia, verbo se é
 > ferramenta": "Integrações · O Canvas está de pé?" virou "Aulas gravadas · As aulas
-> chegaram ao YouTube?", que é o que a tela responde. Verificado no Chrome a 1440 e
-> 390, nos dois temas; falta o Safari. O card dos simulados produzidos (#150) entra em
-> Decisões, entre a Calibração e a Captação — é o lugar que o 51 §9 deixou em aberto.
+> chegaram ao YouTube?", que é o que a tela responde. O card dos simulados produzidos
+> (#150) entrou em Decisões, entre a Calibração e a Captação, fechando o que o 51 §9
+> deixava em aberto. Verificado no Chrome a 1440 e 390, nos dois temas; em produção,
+> sem login: os textos e o CSS novos no que o site serve, e a CSP liberando o bucket.
+> Falta o Safari e a tela logada em produção.
 
 ---
 

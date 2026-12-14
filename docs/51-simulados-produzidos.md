@@ -276,10 +276,10 @@ Fica como registro; para acrescentar um simulado, o caminho é o §5.
   `/opt/sas/dados/storage`, e a pasta original continua só no computador. São
   duas cópias, e nenhuma é backup.
 - Quem vê: os dois papéis do Ari de Sá. A coordenação SAS fica de fora (§1).
-- **O lugar no hub.** Em 14/12 foi aprovada, e ainda não implementada, a
-  reorganização da Administração em quatro grupos (Pessoas, Rotina, Segurança,
-  Decisões), com imagem em vez de glifo. Ela conta dez cards, e este é o 11º:
-  falta dizer em que grupo entra e fazer a imagem dele. Hoje ele fica logo
-  depois de Calibração, com glifo SVG. O nome já segue a regra combinada: olho
+- ~~**O lugar no hub.**~~ **Fechado em 14/12.** A reorganização da
+  Administração em quatro grupos (PR #152, em produção desde 14/12) pôs este
+  card em **Decisões**, entre a Calibração e a Captação — a coordenação escolhe
+  o que aplicar pelos tópicos —, com ilustração no lugar do glifo
+  (`simulados.webp`, no S3). O nome não mudou: já seguia a regra combinada, olho
   único no hub ("Simulados") e título em pergunta, porque o subtítulo é dado
   vivo.
