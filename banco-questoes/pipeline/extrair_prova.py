@@ -76,6 +76,9 @@ FAIXAS_MATERIA_ITA_ANOS: dict[int, dict[str, tuple]] = {
     2020: {"Física": (1, 15), "Matemática": (41, 55), "Química": (56, 70)},
     2021: {"Física": (1, 15), "Matemática": (41, 55), "Química": (56, 70)},
     2025: {"Física": (13, 24), "Matemática": (1, 12), "Química": (25, 36)},
+    # 2027 repete a ordem de 2025 (Mat 1-12, Fís 13-24, Quí 25-36, Ing 37-48) —
+    # conferido no gabarito oficial (vestibular.ita.br/provas/gabarito_2027.pdf).
+    2027: {"Física": (13, 24), "Matemática": (1, 12), "Química": (25, 36)},
 }
 
 FAIXAS_POR_VESTIBULAR = {
@@ -492,7 +495,9 @@ def processar_pdf(
         if is_ime:
             padrao_num = re.compile(rf"{num}[ªºao]?\s*QUEST\s*[ÃA]O", re.IGNORECASE)
         else:
-            padrao_num = re.compile(rf"Quest(?:ão|ao|˜ao)\s*{num}\s*\.", re.IGNORECASE)
+            # `0?`: a Matemática da 2ª fase de 2027 escreve "Questão 01.", e sem
+            # o zero opcional a questão caía no offset 0 e ganhava a página 1.
+            padrao_num = re.compile(rf"Quest(?:ão|ao|˜ao)\s*0?{num}\s*\.", re.IGNORECASE)
         m = padrao_num.search(texto_completo)
         offset = m.start() if m else 0
         pagina = descobrir_pagina(offset)

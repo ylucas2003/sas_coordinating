@@ -125,18 +125,44 @@ def _indice_f1_do_ita(ano: int, sufixo: str, numero: int) -> int | None:
 # 2ª fase, 2022–2023 (servicos): galerias próprias, separadas das da 1ª fase.
 _ITA_F2_GALERIA_2022_2023 = {"_mat": 6, "_qui": 7, "": 8}
 
-# 2ª fase, 2025+ (comentarios): Matemática Q1 no slide 1, Química Q1 no 11.
-# Onde Física começa depende de quantas de Química foram comentadas naquele ano
-# — por isso 2026 difere de 2025 em uma unidade.
+# Plataforma nova (comentarios), 2025+: o `reference_id` de cada ITA.
+# ⚠️ NÃO é `ano - 2024`. Até 14/12/2026 este módulo usava essa fórmula, que
+# acertava 2025 (1) e 2026 (2) por coincidência: a plataforma numera na ordem em
+# que o Ari cadastrou, e 3 e 4 são o ITA 2024 e o 2023, 5 é o 2022 (sem
+# questões) e o 2027 é o 6. Com a fórmula, as 66 questões do ITA 2027 abririam a
+# resolução do ITA 2024. Conferido em 14/12/2026 lendo o título de
+# `comentarios.aridesa.com.br/ita?reference_id=1…12`.
+_ITA_REFERENCE_ID = {2025: 1, 2026: 2, 2027: 6}
+
+# 2ª fase, 2025+ (comentarios): o slide da Q1 de cada matéria. A ordem das
+# matérias muda de ano para ano — por isso é tabela, não regra:
+#   2025: Mat 1–10 · Quí 11–20 · Fís 21–30 (docs/35 §2)
+#   2027: Mat 1–10 · Fís 11–20 · Quí 21–30 (página lida em 14/12/2026)
+# 2026 fica de fora de propósito. O valor que estava aqui ({"_qui": 10, "": 19})
+# não confere com a página, que em 14/12/2026 tinha Mat 1–10 · Fís 11–19 ·
+# Quí 20–29 — e a Física SEM a Q04 (FIS-2_Q01, Q02, Q03, Q05…Q10), o que pede
+# desconto de buraco como o da Química do ITA 2022, não offset fixo. O banco não
+# tem o ITA 2026; quem trouxer a prova traz o buraco junto.
 _ITA_F2_OFFSET_2025_MAIS = {
     2025: {"_mat": 0, "_qui": 10, "": 20},
-    2026: {"_mat": 0, "_qui": 10, "": 19},
+    2027: {"_mat": 0, "": 10, "_qui": 20},
 }
 
 # ─── IME ────────────────────────────────────────────────────────────────
 
 # Sem fórmula: a plataforma numera as provas na ordem em que foram cadastradas.
-_IME_REFERENCE_ID = {2023: 3, 2024: 2, 2025: 4}
+# O ano aqui é o do banco, que para o IME é o 1º ano do concurso: `IME 2026` é o
+# CA 2026/2027, aplicado em 2026 — a página do Ari chama de "IME 2026/2027".
+# 2026 → 9 conferido em 14/12/2026 lendo `ime?reference_id=1…12`.
+_IME_REFERENCE_ID = {2023: 3, 2024: 2, 2025: 4, 2026: 9}
+
+# 2ª fase do IME: o Ari passou a comentá-la. Em 14/12/2026 a página com
+# `&stage=2` existia para 2023/2024, 2024/2025, 2025/2026 e 2026/2027, todas na
+# mesma ordem: Mat 1–10 · Fís 11–20 · Quí 21–30 · Português e Inglês depois.
+# Só 2026 está ligado: ligar 2023–2025 muda o link de 90 questões que já estão
+# em produção sem botão, e isso pede a releitura delas, não só desta.
+_IME_F2_COM_RESOLUCAO = {2026}
+_IME_F2_OFFSET = {"_mat": 0, "": 10, "_qui": 20}
 
 # 1ª fase, 2021–2022 (servicos): galeria 1 = Matemática (1–15),
 # 2 = Física (16–30), 3 = Química (31–40).
@@ -197,12 +223,17 @@ def _fase1(sufixo: str, vestibular: str, ano: int, numero: int) -> str:
         return ""
 
     if ano >= 2025:
+        if ano not in _ITA_REFERENCE_ID:
+            # Ano que o Ari ainda não cadastrou (ou que ninguém conferiu): sem
+            # link, em vez de chutar o id e abrir a prova de outro ano.
+            return ""
         # Galeria única na plataforma nova, indexada pelo número absoluto da
         # prova — sem offset por matéria, ao contrário de 2022–2024. Conferido
-        # em 04/09 contra a página: índice 36 → `QUI-1_Q36.gif`, rótulo `36 - C`.
+        # em 04/09 contra a página: índice 36 → `QUI-1_Q36.gif`, rótulo `36 - C`;
+        # e em 14/12 na de 2027: índice 25 → `QUI-1_Q25.gif`, rótulo `25 - A`.
         return (
             f"https://comentarios.aridesa.com.br/ita"
-            f"?reference_id={ano - 2024}#gallery-stage-1-{numero}"
+            f"?reference_id={_ITA_REFERENCE_ID[ano]}#gallery-stage-1-{numero}"
         )
     if ano >= 2022:
         indice = _indice_f1_do_ita(ano, sufixo, numero)
@@ -219,21 +250,34 @@ def _fase1(sufixo: str, vestibular: str, ano: int, numero: int) -> str:
 
 
 def _fase2(sufixo: str, vestibular: str, ano: int, numero: int) -> str:
-    # O IME não publica resolução comentada da 2ª fase — 210 questões sem link,
-    # e é assim mesmo, não dado faltando.
+    if vestibular == "IME":
+        # Até 2025 o banco não liga a 2ª fase do IME (ver `_IME_F2_COM_RESOLUCAO`).
+        if ano not in _IME_F2_COM_RESOLUCAO:
+            return ""
+        slide = numero + _IME_F2_OFFSET.get(sufixo, 0)
+        return (
+            f"https://comentarios.aridesa.com.br/ime"
+            f"?reference_id={_IME_REFERENCE_ID[ano]}&stage=2#gallery-stage-2-{slide}"
+        )
     if vestibular != "ITA":
         return ""
 
     if ano >= 2025:
-        offsets = _ITA_F2_OFFSET_2025_MAIS.get(ano, _ITA_F2_OFFSET_2025_MAIS[2025])
+        # Ano sem a ordem das matérias conferida não ganha link: o fallback para
+        # a régua de 2025 que existia aqui mandaria a Física de 2027 para a
+        # Química (a ordem mudou), sem erro nenhum.
+        offsets = _ITA_F2_OFFSET_2025_MAIS.get(ano)
+        if offsets is None or ano not in _ITA_REFERENCE_ID:
+            return ""
         slide = numero + offsets.get(sufixo, 0)
         # O nome da galeria acompanha o `stage` da query — `gallery-stage-2` na
-        # 2ª fase, `gallery-stage-1` na 1ª. Conferido em 04/09 contra a página:
-        # 46 âncoras na ordem Mat 1–10 · Quí 11–20 · Fís 21–30 · Port 31–45 ·
-        # Redação 46, que é exatamente o que os offsets acima assumem (docs/35 §2).
+        # 2ª fase, `gallery-stage-1` na 1ª. Conferido em 04/09 contra a página
+        # de 2025 (46 âncoras: Mat 1–10 · Quí 11–20 · Fís 21–30 · Port 31–45 ·
+        # Redação 46) e em 14/12 contra a de 2027 (46 âncoras: Mat · Fís · Quí
+        # · Port · Redação), que é o que os offsets acima assumem.
         return (
             f"https://comentarios.aridesa.com.br/ita"
-            f"?reference_id={ano - 2024}&stage=2#gallery-stage-2-{slide}"
+            f"?reference_id={_ITA_REFERENCE_ID[ano]}&stage=2#gallery-stage-2-{slide}"
         )
     if ano == 2024:
         # Mesmas galerias da 1ª fase, mas a Q1 da 2ª começa no slide 13.
