@@ -8,6 +8,8 @@ O que se tranca aqui é o que erraria calado na tela:
 * "não foi chamado" virar falta — o aluno que entrou no curso depois, e o
   laboratório de redação de outro aluno;
 * o tira-dúvidas entrar na conta da frequência (a regra é a da aba do aluno);
+* a gravação assistida no SAS (docs/50) passar por cima do ao vivo, perder a
+  data em que contou, ou a tela quebrar numa base sem a 0091;
 * a média das duas turmas misturar aluno inativo, e a falta virar nota zero.
 
 Dados inventados — nenhum nome, título ou id daqui existe no Canvas.
@@ -43,9 +45,12 @@ def _aula(id_: str, dia: str, *, tipo: str = "aula", materia: str | None = "Fís
     }
 
 
-def _presenca(aluno: str, turma: int, entrou: list[str], nao: list[str]) -> dict[str, Any]:
-    """Uma linha da view da 0089, como o Postgres a devolve."""
-    return {"aluno_id": aluno, "turma_sas": turma, "entrou_em": entrou, "nao_entrou_em": nao}
+def _presenca(aluno: str, turma: int, entrou: list[str], nao: list[str],
+              gravacao: dict[str, str] | None = None) -> dict[str, Any]:
+    """Uma linha da view da 0091 (a da 0089 com `gravacao_em`), como o Postgres
+    a devolve."""
+    return {"aluno_id": aluno, "turma_sas": turma, "entrou_em": entrou, "nao_entrou_em": nao,
+            "gravacao_em": gravacao or {}}
 
 
 ALUNOS = {
@@ -141,7 +146,70 @@ def test_turma_sem_aluno_nao_tem_aula():
     banco = _banco_de_aulas()
     banco.db["aluno"]["b1"]["ativo"] = False
     resultado = frequencia_da_turma(banco, 2)
-    assert resultado == {"aulas": [], "alunos": []}
+    assert resultado == {"aulas": [], "alunos": [], "gravacaoMedidaDesde": None}
+
+
+# ─── A gravação assistida no SAS (docs/50) ───────────────────────────────
+
+
+def test_gravacao_vira_a_marca_g_com_a_data_em_que_contou():
+    banco = _banco_de_aulas()
+    # A Ana não entrou na au1 e viu a gravação dela duas semanas depois.
+    banco.db["v_presenca_aula_ao_vivo_sas_por_aluno"]["a2"] = _presenca(
+        "a2", 1, ["au2", "td1"], ["au1", "au3"], {"au1": "2026-08-18T15:00:00+00:00"}
+    )
+    resultado = frequencia_da_turma(banco, 1)
+    ana = next(a for a in resultado["alunos"] if a["nome"] == "Ana")
+    zeca = next(a for a in resultado["alunos"] if a["nome"] == "Zeca")
+    #                  au1 au2 td1 au3 lab
+    assert ana["presencas"] == "g110-"
+    assert ana["gravacoes"] == {"0": "2026-08-18T15:00:00+00:00"}
+    assert zeca["gravacoes"] == {}
+
+
+def test_ao_vivo_vence_a_gravacao_na_marca():
+    """A view só põe em `gravacao_em` quem não entrou; se um dia vier as duas
+    coisas, o ao vivo vence, como na aba do aluno."""
+    banco = _banco_de_aulas()
+    banco.db["v_presenca_aula_ao_vivo_sas_por_aluno"]["a1"]["gravacao_em"] = {"au1": "2026-08-18T15:00:00+00:00"}
+    marcas = {a["nome"]: a["presencas"] for a in frequencia_da_turma(banco, 1)["alunos"]}
+    assert marcas["Zeca"][0] == "1"
+
+
+def test_gravacao_medida_desde_e_o_primeiro_envio_de_qualquer_aluno():
+    banco = _banco_de_aulas()
+    banco.db["progresso_gravacao_aula"] = {
+        "b1|t2": {"aluno_id": "b1", "aula_id": "t2", "primeiro_envio_em": "2026-12-15T10:00:00+00:00"},
+        "a2|au1": {"aluno_id": "a2", "aula_id": "au1", "primeiro_envio_em": "2026-12-14T20:00:00+00:00"},
+    }
+    assert frequencia_da_turma(banco, 1)["gravacaoMedidaDesde"] == "2026-12-14T20:00:00+00:00"
+
+
+def test_base_sem_a_0091_mostra_so_o_ao_vivo_em_vez_de_quebrar():
+    from postgrest.exceptions import APIError
+
+    class SemA0091(FakeCliente):
+        def table(self, nome: str):
+            if nome == "progresso_gravacao_aula":
+                raise APIError({"message": "relation does not exist", "code": "42P01"})
+            tabela = super().table(nome)
+            if nome != "v_presenca_aula_ao_vivo_sas_por_aluno":
+                return tabela
+            original = tabela.select
+
+            def select(campos: str, *a: Any, **kw: Any):
+                if "gravacao_em" in campos:
+                    raise APIError({"message": "column gravacao_em does not exist", "code": "42703"})
+                return original(campos, *a, **kw)
+
+            tabela.select = select
+            return tabela
+
+    banco = _banco_de_aulas()
+    resultado = frequencia_da_turma(SemA0091(banco.db), 1)
+    marcas = {a["nome"]: a["presencas"] for a in resultado["alunos"]}
+    assert marcas["Zeca"] == "10011"
+    assert resultado["gravacaoMedidaDesde"] is None
 
 
 # ─── Simulados ───────────────────────────────────────────────────────────

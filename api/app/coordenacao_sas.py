@@ -27,6 +27,12 @@ PROGRAMA inteiro, e só o número (decisão de 11/12/2026): cada aula leva quant
 alunos SAS foram chamados e quantos entraram, sem nome nem id, e cada simulado a
 média de todos os alunos SAS (a mesma `mediaDasDuasTurmas` da coordenação).
 
+**A gravação assistida no SAS** (docs/50) entra como uma quarta marca, `"g"`:
+o aluno não entrou na sala e viu pelo menos 80% da gravação dentro do SAS. Conta
+na presença como o ao vivo, mas a coordenação vê os dois separados, e a data em
+que cada gravação passou a contar (`gravacoes`), porque ela pode chegar depois
+do mês da aula (docs/50 §5.4).
+
 As faixas de frequência (abaixo de 50%, de 50% a 69%, 70% ou mais) NÃO são
 calculadas aqui: dependem do período e da matéria que a pessoa escolhe na tela,
 e moram em `web/src/dominio/frequenciaSas.ts`, com teste. Elas não têm nome de
@@ -46,6 +52,9 @@ from .notas_sas import ORDEM_DAS_MATERIAS as ORDEM_DAS_MATERIAS_DO_SIMULADO
 #: Um caractere por aula, na ordem de `aulas`: compacto o bastante para ~150
 #: alunos × ~200 aulas não pesarem na resposta (são ~30 mil marcas).
 ENTROU = "1"
+#: Não entrou ao vivo e assistiu à gravação no SAS (docs/50). Ao vivo vence:
+#: quem entrou é "1" mesmo que depois veja a gravação.
+GRAVACAO = "g"
 NAO_ENTROU = "0"
 NAO_CHAMADO = "-"
 
@@ -108,18 +117,61 @@ def _alunos_da_turma(cliente: Any, turma: int) -> list[dict[str, Any]]:
     return alunos
 
 
+def _ler_presenca(cliente: Any, turma: int | None = None) -> list[dict[str, Any]]:
+    """A view da presença, uma linha por aluno; de uma turma, ou de todos.
+
+    Base sem a 0091 não tem `gravacao_em`: a frequência sai só com o ao vivo,
+    como antes, em vez de a tela da coordenação quebrar.
+    """
+
+    def ler(campos: str) -> list[dict[str, Any]]:
+        consulta = cliente.table(_VIEW_DA_PRESENCA).select(campos)
+        if turma is not None:
+            consulta = consulta.eq("turma_sas", turma)
+        return consulta.execute().data or []
+
+    try:
+        return ler("aluno_id,entrou_em,nao_entrou_em,gravacao_em")
+    except APIError:
+        log.warning("gravacao_em indisponivel (a 0091 nao esta aplicada?)", exc_info=True)
+        return ler("aluno_id,entrou_em,nao_entrou_em")
+
+
+def _gravacao_medida_desde(cliente: Any) -> str | None:
+    """O primeiro envio de progresso de gravação de qualquer aluno: a partir de
+    quando a gravação passou a ser medida (docs/50 §5.5). Antes disso, quem viu
+    no YouTube não é conhecido, e a tela avisa para não comparar um mês medido
+    com um não medido. None: ninguém assistiu ainda, ou base sem a 0091."""
+    try:
+        linhas = (
+            cliente.table("progresso_gravacao_aula")
+            .select("primeiro_envio_em")
+            .order("primeiro_envio_em")
+            .limit(1)
+            .execute()
+            .data
+        )
+    except APIError:
+        return None
+    return str(linhas[0]["primeiro_envio_em"]) if linhas else None
+
+
 def _presenca_por_aluno(
     agregados: list[dict[str, Any]], ids: set[str]
-) -> tuple[dict[str, set[str]], dict[str, set[str]]]:
+) -> tuple[dict[str, set[str]], dict[str, set[str]], dict[str, dict[str, str]]]:
+    """(entrou, não entrou, gravação) por aluno; a gravação é aula → quando
+    passou a contar, e só existe entre as de "não entrou" (a view garante)."""
     entrou: dict[str, set[str]] = {}
     nao_entrou: dict[str, set[str]] = {}
+    gravacao: dict[str, dict[str, str]] = {}
     for linha in agregados:
         aluno = str(linha["aluno_id"])
         if aluno not in ids:
             continue
         entrou[aluno] = {str(a) for a in linha.get("entrou_em") or []}
         nao_entrou[aluno] = {str(a) for a in linha.get("nao_entrou_em") or []}
-    return entrou, nao_entrou
+        gravacao[aluno] = {str(a): str(em) for a, em in (linha.get("gravacao_em") or {}).items()}
+    return entrou, nao_entrou, gravacao
 
 
 def _montar_frequencia(
@@ -128,17 +180,18 @@ def _montar_frequencia(
     agregados: list[dict[str, Any]],
     *,
     campos_do_aluno: tuple[str, ...] = (),
-    programa: dict[str, tuple[int, int]] | None = None,
+    programa: dict[str, tuple[int, int, int]] | None = None,
 ) -> dict[str, Any]:
     """A resposta da frequência para uma lista de alunos já escolhida.
 
     A aula entra se algum aluno da lista foi chamado para ela. `campos_do_aluno`
     são os que vão junto de cada aluno (a escola, na coordenação; a turma, no
-    observador). `programa`, quando vem, é `aula_id → (chamados, entraram)` de
-    todos os alunos SAS ativos: a referência do observador, só o número.
+    observador). `programa`, quando vem, é `aula_id → (chamados, entraram,
+    gravação)` de todos os alunos SAS ativos: a referência do observador, só o
+    número.
     """
     ids = {str(a["id"]) for a in alunos}
-    entrou, nao_entrou = _presenca_por_aluno(agregados, ids)
+    entrou, nao_entrou, gravacao = _presenca_por_aluno(agregados, ids)
 
     do_recorte = set().union(*entrou.values(), *nao_entrou.values()) if ids else set()
     todas = cliente.table("aula_ao_vivo_sas").select(_CAMPOS_DA_AULA).execute().data or []
@@ -147,12 +200,23 @@ def _montar_frequencia(
         key=lambda a: (str(a["iniciada_em"]), str(a["id"])),
     )
 
+    def marca(aluno: str, aula_id: str) -> str:
+        if aula_id in entrou.get(aluno, set()):
+            return ENTROU
+        if aula_id in gravacao.get(aluno, {}):
+            return GRAVACAO
+        if aula_id in nao_entrou.get(aluno, set()):
+            return NAO_ENTROU
+        return NAO_CHAMADO
+
     def marcas(aluno: str) -> str:
-        sim, nao = entrou.get(aluno, set()), nao_entrou.get(aluno, set())
-        return "".join(
-            ENTROU if str(a["id"]) in sim else NAO_ENTROU if str(a["id"]) in nao else NAO_CHAMADO
-            for a in aulas
-        )
+        return "".join(marca(aluno, str(a["id"])) for a in aulas)
+
+    def gravacoes(aluno: str) -> dict[str, str]:
+        """Índice da aula em `aulas` → quando a gravação passou a contar. Só as
+        marcas "g": a maioria dos alunos leva um objeto vazio."""
+        do_aluno = gravacao.get(aluno, {})
+        return {str(i): do_aluno[str(a["id"])] for i, a in enumerate(aulas) if str(a["id"]) in do_aluno}
 
     def aula(a: dict[str, Any]) -> dict[str, Any]:
         saida = {
@@ -163,8 +227,8 @@ def _montar_frequencia(
             "naConta": entra_na_conta(a["tipo"], a.get("encerrada_em")),
         }
         if programa is not None:
-            chamados, entraram = programa.get(str(a["id"]), (0, 0))
-            saida["programa"] = {"chamados": chamados, "entraram": entraram}
+            chamados, entraram, pela_gravacao = programa.get(str(a["id"]), (0, 0, 0))
+            saida["programa"] = {"chamados": chamados, "entraram": entraram, "gravacao": pela_gravacao}
         return saida
 
     return {
@@ -174,10 +238,12 @@ def _montar_frequencia(
                 "id": str(a["id"]),
                 "nome": a.get("nome") or "",
                 "presencas": marcas(str(a["id"])),
+                "gravacoes": gravacoes(str(a["id"])),
                 **{campo: a.get(campo) for campo in campos_do_aluno},
             }
             for a in alunos
         ],
+        "gravacaoMedidaDesde": _gravacao_medida_desde(cliente),
     }
 
 
@@ -190,14 +256,7 @@ def frequencia_da_turma(cliente: Any, turma: int) -> dict[str, Any]:
     de `aulas_do_aluno`, que também evita 200 uuids na URL do PostgREST.
     """
     alunos = _alunos_da_turma(cliente, turma)
-    agregados = (
-        cliente.table(_VIEW_DA_PRESENCA)
-        .select("aluno_id,entrou_em,nao_entrou_em")
-        .eq("turma_sas", turma)
-        .execute()
-        .data
-        or []
-    )
+    agregados = _ler_presenca(cliente, turma)
     return _montar_frequencia(cliente, alunos, agregados, campos_do_aluno=("escola",))
 
 
@@ -288,15 +347,20 @@ def _ids_sas_ativos(cliente: Any) -> set[str]:
     return {str(a["id"]) for a in linhas}
 
 
-def _presenca_do_programa(agregados: list[dict[str, Any]], ativos: set[str]) -> dict[str, tuple[int, int]]:
-    """aula_id → (chamados, entraram), somando todos os alunos SAS ativos.
+def _presenca_do_programa(
+    agregados: list[dict[str, Any]], ativos: set[str]
+) -> dict[str, tuple[int, int, int]]:
+    """aula_id → (chamados, entraram ao vivo, viram a gravação), somando todos
+    os alunos SAS ativos.
 
     É a referência do observador: a taxa de presença do programa numa aula, ou
-    num conjunto de aulas, é entraram ÷ chamados. Só contagem — nenhum id nem
-    nome de aluno de fora sai daqui.
+    num conjunto de aulas, é (entraram + gravação) ÷ chamados — a mesma conta da
+    presença de cada aluno (docs/50 §5.1). Só contagem — nenhum id nem nome de
+    aluno de fora sai daqui.
     """
     chamados: dict[str, int] = {}
     entraram: dict[str, int] = {}
+    gravacao: dict[str, int] = {}
     for linha in agregados:
         if str(linha["aluno_id"]) not in ativos:
             continue
@@ -305,7 +369,9 @@ def _presenca_do_programa(agregados: list[dict[str, Any]], ativos: set[str]) -> 
             entraram[str(aula)] = entraram.get(str(aula), 0) + 1
         for aula in linha.get("nao_entrou_em") or []:
             chamados[str(aula)] = chamados.get(str(aula), 0) + 1
-    return {aula: (n, entraram.get(aula, 0)) for aula, n in chamados.items()}
+        for aula in linha.get("gravacao_em") or {}:
+            gravacao[str(aula)] = gravacao.get(str(aula), 0) + 1
+    return {aula: (n, entraram.get(aula, 0), gravacao.get(aula, 0)) for aula, n in chamados.items()}
 
 
 def frequencia_do_observador(cliente: Any, observador_id: str, escola_id: str) -> dict[str, Any] | None:
@@ -319,13 +385,7 @@ def frequencia_do_observador(cliente: Any, observador_id: str, escola_id: str) -
     alunos = _alunos_do_observador_na_escola(cliente, observador_id, escola_id)
     if alunos is None:
         return None
-    agregados = (
-        cliente.table(_VIEW_DA_PRESENCA)
-        .select("aluno_id,entrou_em,nao_entrou_em")
-        .execute()
-        .data
-        or []
-    )
+    agregados = _ler_presenca(cliente)
     programa = _presenca_do_programa(agregados, _ids_sas_ativos(cliente))
     return _montar_frequencia(
         cliente, alunos, agregados, campos_do_aluno=("turma",), programa=programa

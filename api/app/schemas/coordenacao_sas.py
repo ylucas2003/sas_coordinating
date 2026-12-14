@@ -16,9 +16,12 @@ from .notas_sas import ResultadoNaMateria
 class PresencaDoPrograma(BaseModel):
     # Todos os alunos SAS ativos, sem nome nem id: a referência do observador
     # (docs/47 §15.4). A taxa do programa num conjunto de aulas é a soma de
-    # `entraram` ÷ a soma de `chamados`.
+    # `entraram` + `gravacao` ÷ a soma de `chamados` (docs/50 §5.1).
     chamados: int
+    # Entraram ao vivo.
     entraram: int
+    # Não entraram e viram a gravação no SAS.
+    gravacao: int = 0
 
 
 class AulaDaTurmaSas(BaseModel):
@@ -39,10 +42,15 @@ class AulaDaTurmaSas(BaseModel):
 class PresencaDoAlunoSas(BaseModel):
     id: str
     nome: str
-    # Uma marca por aula, na ordem de `aulas`: "1" entrou, "0" foi chamado e não
-    # entrou, "-" não foi chamado (ainda não estava no curso, ou a aula era de
+    # Uma marca por aula, na ordem de `aulas`: "1" entrou, "g" não entrou e
+    # assistiu à gravação no SAS (docs/50), "0" foi chamado e não fez nenhum
+    # dos dois, "-" não foi chamado (ainda não estava no curso, ou a aula era de
     # outro aluno, como o laboratório de redação).
     presencas: str
+    # Só das marcas "g": índice da aula em `aulas` (como texto, que é chave de
+    # JSON) → quando a gravação passou a contar. Pode ser depois do mês da aula
+    # (docs/50 §5.4), e a dica da célula mostra a data.
+    gravacoes: dict[str, str] = {}
     # A escola do aluno — só na resposta da coordenação (o filtro por escola,
     # docs/47 §15.6). Nula se o aluno ainda não tem escola.
     escola: str | None = None
@@ -56,6 +64,10 @@ class FrequenciaDaTurmaSas(BaseModel):
     aulas: list[AulaDaTurmaSas]
     # Os alunos ativos da turma, em ordem alfabética.
     alunos: list[PresencaDoAlunoSas]
+    # O primeiro progresso de gravação registrado no SAS, de qualquer aluno:
+    # antes disso, quem viu a gravação no YouTube não é conhecido (docs/50
+    # §5.5). Nulo enquanto ninguém assistiu.
+    gravacaoMedidaDesde: str | None = None
 
 
 class SimuladoDaTurmaSas(BaseModel):
