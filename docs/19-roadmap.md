@@ -1005,7 +1005,7 @@ reescrever o histórico de um repositório já empurrado é decisão do dono.
 
 ### 🔨 Simulados produzidos · o acervo das provas que a coordenação monta *(14/12)* — [51](51-simulados-produzidos.md)
 
-> **No branch `feat/simulados-produzidos`, fora de produção.** Migration **0092**. Um card
+> **PR #150, fora de produção.** Migration **0092**. Um card
 > na Administração do Ari de Sá ("Que simulados já temos prontos?") abre os simulados
 > aprovados do pipeline de `livros-rag/`: hoje 13, todos ITA 2ª fase (8 de Física, 5 de
 > Matemática). Cada um com a prova e a resolução, que abrem no navegador, a fonte LaTeX

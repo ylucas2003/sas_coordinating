@@ -1,7 +1,7 @@
 # 51 · Simulados produzidos
 
-> **Estado (14/12/2026): no branch `feat/simulados-produzidos`, não commitado,
-> fora de produção.** Migration **0092**. Verificado em testes, numa stack
+> **Estado (14/12/2026): PR #150 (branch `feat/simulados-produzidos`), fora de
+> produção.** Migration **0092**. Verificado em testes, numa stack
 > descartável com os 13 simulados de verdade e no browser (§7). O que não foi
 > verificado está em §7.3. A carga dos 13 está pronta em pacote, mas não rodou
 > em produção (§8).
@@ -214,7 +214,7 @@ Uma stack própria do compose, com portas e projeto separados, banco do zero:
 
 ## 8 · Subida para produção
 
-1. Commit, PR e merge.
+1. Merge do PR #150.
 2. Deploy de um clone limpo no commit do merge, **com `--migrar`** (aplica a
    0092; o deploy já reinicia o PostgREST depois):
 
