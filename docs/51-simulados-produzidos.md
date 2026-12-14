@@ -258,16 +258,19 @@ Fica como registro; para acrescentar um simulado, o caminho é o §5.
 
 ## 9 · Aberto
 
-- **Grafias diferentes do mesmo tópico.** O destaque trata como tópicos
-  diferentes, e cada lado acende só a sua parte. São quatro lugares, todos no
-  `fontes.md`:
+- ✅ **Grafias diferentes do mesmo tópico (resolvido em 14/12).** O destaque
+  tratava como tópicos diferentes, e cada lado acendia só a sua parte. Eram
+  quatro lugares, todos no `fontes.md`:
   - Física 08, Q7: "Quântica" (nas outras, "Física Quântica");
   - Física 14, Q10, e Física 15, Q10: "Relatividade" (na 12 e na 13,
     "Relatividade Restrita");
   - Matemática 05, Q9: "Matrizes" (nas outras, "Matrizes e Determinantes").
 
-  Corrigir no `fontes.md` e carregar de novo resolve. A carga não normaliza de
-  propósito, para o banco dizer o que o arquivo diz.
+  Os quatro foram corrigidos no `fontes.md` e a carga rodou de novo em produção
+  no mesmo dia: 13 "atualiza", nenhum novo, e os tópicos distintos caíram de 28
+  para 25. A carga não normaliza de propósito, para o banco dizer o que o
+  arquivo diz; a regra de escrever o tópico sempre igual está no README de
+  `livros-rag/`.
 - **Backup.** Depois da carga, o servidor tem uma cópia da prova, da resolução e
   da fonte de cada simulado. Mas nenhum script de `infra/vps/` faz backup de
   `/opt/sas/dados/storage`, e a pasta original continua só no computador. São

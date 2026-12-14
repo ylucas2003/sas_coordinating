@@ -1014,8 +1014,9 @@ reescrever o histórico de um repositório já empurrado é decisão do dono.
 > os simulados. Simulado novo entra **só pela carga**
 > (`scripts/carregar_simulados_produzidos.py`), a partir de `livros-rag/simulados/catalogo.json`;
 > a tela só lê (decisão de 14/12). Verificado em stack descartável, no Chrome e, sem
-> login, em produção. Aberto: o Safari, a tela logada em produção, as grafias de quatro
-> tópicos e o lugar do card na reorganização da Administração (51 §7.3 e §9).
+> login, em produção. As grafias de quatro tópicos foram corrigidas e recarregadas no
+> mesmo dia. Aberto: o Safari, a tela logada em produção e o lugar do card na
+> reorganização da Administração (51 §7.3 e §9).
 
 ---
 
