@@ -535,3 +535,22 @@ export function usePainelGravacoes() {
     staleTime: 0,
   });
 }
+
+/**
+ * Os simulados produzidos pela coordenação (docs/51).
+ *
+ * Os links da prova, da resolução e do LaTeX vêm ASSINADOS na lista e valem
+ * duas horas (`api/app/simulados_produzidos.py`). Por isso a lista vence em
+ * 30 minutos, e não nos 5 do padrão nem "nunca": reconsultar a cada meia hora
+ * com a tela aberta, e ao voltar para a aba depois disso, mantém todo link
+ * que se pode clicar longe do vencimento.
+ */
+export function useSimuladosProduzidos() {
+  return useQuery({
+    queryKey: ['simulados-produzidos'],
+    queryFn: api.simuladosProduzidos,
+    staleTime: 30 * 60_000,
+    refetchInterval: 30 * 60_000,
+    refetchOnWindowFocus: true,
+  });
+}

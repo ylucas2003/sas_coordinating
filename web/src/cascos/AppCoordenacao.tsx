@@ -26,6 +26,7 @@ import { Calibracao } from '../telas/Calibracao/Calibracao';
 import { HubAdministracao } from '../telas/Administracao/HubAdministracao';
 import { Contas } from '../telas/Administracao/Contas';
 import { TrocaDeTelas } from '../telas/Administracao/TrocaDeTelas';
+import { SimuladosProduzidos } from '../telas/Administracao/SimuladosProduzidos';
 import { CadastroCanvas } from '../telas/Administracao/CadastroCanvas';
 import { Captacao } from '../telas/Administracao/Captacao';
 import { CaptacaoPerfil } from '../telas/Administracao/CaptacaoPerfil';
@@ -141,6 +142,10 @@ export default function AppCoordenacao() {
         <Route path="/administracao/contas" element={<Contas />} />
         <Route path="/administracao/captacao" element={<Captacao />} />
         <Route path="/administracao/troca-de-telas" element={<TrocaDeTelas />} />
+        {/* Os simulados que a coordenação produz (docs/51): de toda a coordenação
+            do Ari, sem `SoAdministrador` — é leitura, e a rota da API já recusa
+            quem não é daqui. */}
+        <Route path="/administracao/simulados-produzidos" element={<SimuladosProduzidos />} />
         <Route path="/administracao/cadastro-canvas" element={<CadastroCanvas />} />
         {/* CONEXÕES DE IA — os tokens do MCP da coordenação e os e-mails da IA
             (docs/43 §5.3).

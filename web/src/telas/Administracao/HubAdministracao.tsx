@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { CartaoDeCampo, EloQuieto } from '../../componentes/ui/Campo';
 import {
   useAlunos, useAuditoria, useConexoesDeIa, useCoordenadores, useDisponibilidadeDoMcp,
-  usePainelGravacoes,
+  usePainelGravacoes, useSimuladosProduzidos,
 } from '../../hooks/consultas';
 import { useCandidatos } from '../../hooks/captacao';
 import { useCalendarioNaCoordenacao } from '../../hooks/cantina';
@@ -12,6 +12,7 @@ import { useParametroDeImportancia } from '../../hooks/banco';
 import * as sessao from '../../servicos/sessao';
 import { resumoAndamento, situacaoDe } from '../../dominio/gravacoes';
 import { resumoDasConexoes, vazioDasConexoes } from '../../dominio/conexoesDeIa';
+import { resumoDoAcervo } from '../../dominio/simuladosProduzidos';
 import { CartaoEntrarComoAluno } from '../EntrarComoAluno/EntrarComoAluno';
 
 // ADMINISTRAÇÃO — quatro campos, e nada além deles.
@@ -243,12 +244,26 @@ function useResumoDeConexoesDeIa() {
   };
 }
 
+/**
+ * "13 simulados · 5 de Matemática, 8 de Física" (docs/51).
+ *
+ * A mesma consulta da tela de destino, e não uma contagem à parte: são treze
+ * linhas, e o cache do React Query faz a tela abrir já preenchida depois do
+ * clique no card.
+ */
+function useResumoDosSimuladosProduzidos() {
+  const { data, isLoading, isError } = useSimuladosProduzidos();
+  // Falha de consulta NÃO vira "nenhum simulado": um número errado é pior que nenhum.
+  return { texto: isError ? null : resumoDoAcervo(data?.simulados), carregando: isLoading };
+}
+
 export function HubAdministracao() {
   const cantina = useResumoDaCantina();
   const contas = useResumoDeContas();
   const auditoria = useResumoDeAuditoria();
   const integracoes = useResumoDeIntegracoes();
   const calibracao = useResumoDeCalibracao();
+  const simuladosProduzidos = useResumoDosSimuladosProduzidos();
   const captacao = useResumoDeCaptacao();
   const conexoesDeIa = useResumoDeConexoesDeIa();
 
@@ -395,6 +410,27 @@ export function HubAdministracao() {
               <path d="M12 50h46" />
               <path d="M20 50V32M32 50V20M44 50V38M56 50V26" />
               <circle cx="32" cy="20" r="3.5" />
+            </>
+          }
+        />
+
+        {/* SIMULADOS PRODUZIDOS (docs/51) — as provas que a coordenação montou
+            e aprovou, prontas para aplicar. Logo depois da Calibração porque as
+            duas são sobre o CONTEÚDO, e não sobre gente ou sistema. De toda a
+            coordenação do Ari: é leitura. O glifo é o caderno de prova, com a
+            folha de baixo aparecendo. */}
+        <CartaoDeCampo
+          olho="Simulados"
+          titulo="Que simulados já temos prontos?"
+          para="/administracao/simulados-produzidos"
+          carregando={simuladosProduzidos.carregando}
+          subtitulo={simuladosProduzidos.texto}
+          vazio="Nenhum simulado produzido carregado ainda."
+          glifo={
+            <>
+              <rect x="14" y="12" width="34" height="44" rx="3" />
+              <path d="M48 18h6v44H20v-6" />
+              <path d="M22 24h18M22 32h18M22 40h11" />
             </>
           }
         />
