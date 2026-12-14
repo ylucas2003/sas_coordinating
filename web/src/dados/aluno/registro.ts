@@ -100,16 +100,20 @@ export const FONTES: Fonte[] = [
   {
     chave: 'aulasAoVivo',
     estado: 'real',
-    descricao: 'As aulas ao vivo do Canvas para as quais o aluno SAS foi chamado, se ele entrou, e a gravação publicada',
-    doc: 'docs/47-alunos-sas.md',
-    rotaFutura: 'GET /me/aulas',
+    descricao:
+      'As aulas ao vivo do Canvas para as quais o aluno SAS foi chamado, se ele entrou ao vivo ou viu a gravação no SAS, e o player da gravação',
+    doc: 'docs/50-plano-gravacao-no-site.md',
+    rotaFutura: 'GET /me/aulas · GET /me/aulas/{id}/video · POST /me/aulas/{id}/progresso',
     telas: ['Aulas'],
     observacao:
       'SÓ do aluno SAS (capacidade `aluno.aulas`). Vem da carga única do Canvas (migration 0087, '
       + 'docs/47 §11): sem a carga a aba mostra "Você ainda não tem aulas aqui", e o que acontecer '
       + 'depois dela não aparece até uma nova carga. Não existe aula futura — o Canvas só cria a sala '
       + 'quando a aula começa. A conta da presença vem pronta do servidor e deixa o tira-dúvidas '
-      + 'fora; o dia do calendário é o de America/Fortaleza, não o do aparelho.',
+      + 'fora; o dia do calendário é o de America/Fortaleza, não o do aparelho. Presença é ao vivo OU '
+      + 'pela gravação (migration 0091, docs/50): o vídeo toca do S3 na folha da aula, o navegador manda '
+      + 'os trechos que tocaram, e a aula conta com 80% do arquivo. Sem a duração medida '
+      + '(`scripts/medir_duracao_gravacoes.py`), o vídeo toca e o progresso não é registrado.',
   },
 
   {

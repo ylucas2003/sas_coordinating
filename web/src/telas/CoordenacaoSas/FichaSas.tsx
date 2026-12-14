@@ -10,8 +10,8 @@ import {
   dataCompleta,
   diaEMes,
   dicaDaCelula,
+  assistiu,
   distanciaDoMinimo,
-  ENTROU,
   FAIXAS_DE_FREQUENCIA,
   forca,
   frequencia,
@@ -20,6 +20,7 @@ import {
   presencaDoPrograma,
   recorteDoAno,
   textoDaDica,
+  textoDaMedidaDesde,
   textoDasAulas,
   ultimaAulaAssistida,
 } from '../../dominio/frequenciaSas';
@@ -66,7 +67,7 @@ import { NOME_DA_REFERENCIA, useFrequenciaDoRecorte, useRecorteSas, useSimulados
 
 function motivo(faixa: FaixaDeFrequencia, f: Frequencia, periodo: string): string {
   if (faixa === 'abaixo') {
-    return `Frequência de ${f.porcentagem}% ${periodo}, abaixo do mínimo de 50%. Entrou em ${f.entrou} das ${f.total} aulas.`;
+    return `Frequência de ${f.porcentagem}% ${periodo}, abaixo do mínimo de 50%. Assistiu a ${f.assistiu} das ${f.total} aulas.`;
   }
   if (faixa === 'entre') {
     return `Frequência de ${f.porcentagem}% ${periodo}: cumpre o mínimo de 50%, mas está abaixo de 70%.`;
@@ -109,7 +110,7 @@ export function FichaDoAlunoSas() {
         frequencia: frequencia(aluno.presencas, ix),
         mediaDaTurma: comPrograma
           ? presencaDoPrograma(preparada, ix)
-          : media(deTodos.map((f) => (f.entrou * 100) / f.total)),
+          : media(deTodos.map((f) => (f.assistiu * 100) / f.total)),
       };
     });
     const semanas = montarColunas(preparada, ano, 'semana');
@@ -124,11 +125,11 @@ export function FichaDoAlunoSas() {
       doAluno,
       mediaDaTurma: comPrograma
         ? presencaDoPrograma(preparada, indices)
-        : media(daTurma.map((f) => (f.entrou * 100) / f.total)),
+        : media(daTurma.map((f) => (f.assistiu * 100) / f.total)),
       porMateria,
       semanas,
       tiraDuvidas: {
-        entrou: tiraDuvidas.filter((a) => aluno.presencas[a.indice] === ENTROU).length,
+        assistiu: tiraDuvidas.filter((a) => assistiu(aluno.presencas[a.indice])).length,
         total: tiraDuvidas.length,
       },
       desde: primeiraChamada && primeiraChamada.dia > ano.de ? primeiraChamada.dia : null,
@@ -201,6 +202,7 @@ export function FichaDoAlunoSas() {
   }
 
   const { base, ano, doAluno, porMateria, semanas, tiraDuvidas, ultima, depois } = ficha;
+  const medidaDesde = textoDaMedidaDesde(base.gravacaoMedidaDesde);
   const periodo = `entre ${diaEMes(ano.de)} e ${diaEMes(ano.ate)}`;
   const mesesVistos = new Set<string>();
 
@@ -231,7 +233,7 @@ export function FichaDoAlunoSas() {
               onMouseOver={(e) => {
                 const alvo = alvoDaDica(e);
                 const coluna = alvo ? semanas[Number(alvo.dataset.coluna)] : undefined;
-                if (alvo && coluna) abrir(alvo, dicaDaCelula(base, aluno.presencas, coluna, 'semana', null));
+                if (alvo && coluna) abrir(alvo, dicaDaCelula(base, aluno, coluna, 'semana', null));
               }}
               onMouseLeave={fechar}
             >
@@ -241,8 +243,9 @@ export function FichaDoAlunoSas() {
                   let classe = `csas-celula--${cel.tipo}`;
                   let estilo: CSSProperties | undefined;
                   if (cel.tipo === 'valor') {
-                    const f = forca(cel.entrou, cel.total);
+                    const f = forca(cel.assistiu, cel.total);
                     classe = f.preenchida ? 'csas-celula--cheia' : 'csas-celula--vazada';
+                    if (cel.gravacao > 0) classe += ' csas-celula--com-gravacao';
                     estilo = (
                       f.preenchida
                         ? ({ '--csas-mistura': `${Math.round(f.quanto * 100)}%` } as CSSProperties)
@@ -257,7 +260,7 @@ export function FichaDoAlunoSas() {
                       style={estilo}
                       data-dica=""
                       data-coluna={i}
-                      aria-label={textoDaDica(dicaDaCelula(base, aluno.presencas, c, 'semana', null))}
+                      aria-label={textoDaDica(dicaDaCelula(base, aluno, c, 'semana', null))}
                     />
                   );
                 })}
@@ -432,10 +435,10 @@ export function FichaDoAlunoSas() {
             <div className="csas-ficha__grande">{ultima ? `${diaEMes(ultima.dia)} · ${ultima.materia}` : 'nenhuma'}</div>
             <p className="csas-texto-2">
               {!ultima
-                ? 'Não entrou em nenhuma aula do período.'
+                ? 'Não assistiu a nenhuma aula do período.'
                 : depois === 0
                   ? 'Foi a última aula do período.'
-                  : `Não entrou em nenhuma das ${depois} ${depois === 1 ? 'aula seguinte' : 'aulas seguintes'}.`}
+                  : `Não assistiu a nenhuma das ${depois} ${depois === 1 ? 'aula seguinte' : 'aulas seguintes'}.`}
             </p>
           </section>
           <section className="csas-secao csas-secao--lado">
@@ -444,8 +447,9 @@ export function FichaDoAlunoSas() {
             <p className="csas-texto-2">
               {`${doAluno.total} ${doAluno.total === 1 ? 'aula ao vivo contada' : 'aulas ao vivo contadas'}. `}
               {tiraDuvidas.total
-                ? `Tira-dúvidas fica fora da conta: foi a ${tiraDuvidas.entrou} de ${tiraDuvidas.total}.`
+                ? `Tira-dúvidas fica fora da conta: assistiu a ${tiraDuvidas.assistiu} de ${tiraDuvidas.total}.`
                 : 'Tira-dúvidas fica fora da conta.'}
+              {medidaDesde && ` ${medidaDesde}`}
             </p>
           </section>
         </div>

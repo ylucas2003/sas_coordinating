@@ -392,6 +392,23 @@
   border: 1.5px dashed var(--sas-borda);
 }
 
+/* Alguma aula da célula foi pela gravação no SAS (docs/50): um miolo no
+   centro, claro na cheia e da cor do dado na vazada. A intensidade continua
+   sendo a fração; o miolo só diz que teve gravação ali. Depois de --cheia e
+   --vazada, e com duas classes, para o `background` delas não apagá-lo. */
+.csas-celula--com-gravacao.csas-celula--cheia {
+  background-image: radial-gradient(circle, var(--sas-superficie) 0 3px, transparent 3.5px);
+}
+
+.csas-celula--com-gravacao.csas-celula--vazada {
+  background-image: radial-gradient(circle, var(--sas-dado) 0 3px, transparent 3.5px);
+}
+
+.csas-nota-da-gravacao {
+  margin: -6px 0 12px;
+  font-size: 13px;
+}
+
 /* ── O Painel ─────────────────────────────────────────────────────────── */
 
 .csas-cartoes {
