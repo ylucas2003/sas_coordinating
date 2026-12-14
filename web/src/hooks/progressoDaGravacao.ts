@@ -83,8 +83,6 @@ export interface ProgressoDaGravacao {
   mede: boolean;
   /** O vídeo falhou mesmo com link novo. */
   naoToca: boolean;
-  /** A coordenação vendo como o aluno (docs/49): o vídeo toca, nada é enviado. */
-  visualizacao: boolean;
 }
 
 export function useProgressoDaGravacao(
@@ -307,7 +305,6 @@ export function useProgressoDaGravacao(
     trocarVelocidade,
     mede,
     naoToca,
-    visualizacao,
   };
 }
 

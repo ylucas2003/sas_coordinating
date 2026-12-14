@@ -37,6 +37,7 @@ O pedido, de 11/12/2026, em três mensagens:
 | A coordenação pode marcar à mão, com motivo e auditoria (§5.7) | Proposta do Claude, a confirmar |
 | O tira-dúvidas continua fora da conta, com ou sem gravação | Herdado de [47 §12.2](47-alunos-sas.md) |
 | Na visualização da coordenação ([docs/49](49-entrar-como-aluno.md)), o vídeo toca e o progresso **não** é gravado | Consequência da trava de [49 §3.1](49-entrar-como-aluno.md) |
+| **Sem frase de meta nem de promessa na folha**: saíram "Assistindo à gravação aqui, a aula conta na sua presença" (topo), "Assistindo 72 min dos 90 min (80%)…" (antes do primeiro minuto) e o aviso próprio da visualização. A barra com a marca do limiar fica | Pedido explícito, 14/12 |
 
 ## 2 · O que existe hoje
 

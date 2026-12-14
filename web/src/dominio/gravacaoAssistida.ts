@@ -231,6 +231,10 @@ function minutosVistos(segundos: number): string {
 /**
  * A linha de progresso embaixo do player. Diz o que já viu e o quanto falta,
  * sem cobrança — o mesmo tom neutro da falta na aba (docs/47 §12.2).
+ *
+ * Antes do primeiro minuto não diz nada: a frase da meta ("Assistindo 72 min
+ * dos 90 min (80%), a aula conta…") saiu a pedido do usuário em 14/12. A
+ * barra, com a marca do limiar, já mostra a meta sem texto.
  */
 export function textoDoProgresso({
   segundosVistos,
@@ -255,8 +259,6 @@ export function textoDoProgresso({
   if (jaConta) return `Você viu ${minutosVistos(segundosVistos)} de ${total}. Esta aula já conta na sua presença.`;
   const falta = faltaParaContar(segundosVistos, duracao, limiar);
   if (falta === 0) return `Você viu ${minutosVistos(segundosVistos)} de ${total}. Conta na sua presença no próximo envio.`;
-  if (segundosVistos < 60) {
-    return `Assistindo ${minutosQueFaltam(limiar * duracao)} dos ${total} (${Math.round(limiar * 100)}%), a aula conta na sua presença.`;
-  }
+  if (segundosVistos < 60) return '';
   return `Você viu ${minutosVistos(segundosVistos)} de ${total}. Faltam ${minutosQueFaltam(falta)} para contar na sua presença.`;
 }

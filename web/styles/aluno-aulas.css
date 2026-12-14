@@ -819,6 +819,13 @@
   text-wrap: pretty;
 }
 
+/* Antes do primeiro minuto a linha fica vazia (pedido de 14/12). Ela continua
+   no DOM porque é a região `aria-live` — com `display: none` a primeira frase
+   pode não ser anunciada —, então a margem desfaz o `gap` da coluna. */
+.alu-aulas__gravacao-progresso:empty {
+  margin-block-start: -10px;
+}
+
 .alu-aulas__gravacao-nota {
   margin: 0;
   font-size: 13px;

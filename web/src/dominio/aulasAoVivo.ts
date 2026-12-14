@@ -245,6 +245,10 @@ export function diaCurto(instante: string): string {
  * cobrança: o desenho de 08/12 pede tom neutro, sem cor de alerta. A gravação
  * diz QUANDO contou, porque pode ter sido depois do mês da aula e a presença
  * daquele mês subiu (docs/50 §5.4).
+ *
+ * Quem não entrou e tem gravação também não leva frase: "Assistindo à gravação
+ * aqui, a aula conta na sua presença" saiu a pedido do usuário em 14/12, junto
+ * com a frase da meta embaixo do player (`textoDoProgresso`).
  */
 export function notaDaSituacao(aula: Pick<AulaAoVivo, 'tipo' | 'situacao' | 'gravacao'>): string | null {
   if (aula.tipo === 'tira_duvidas') return 'Tira-dúvidas é opcional e não entra na conta da sua presença.';
@@ -252,11 +256,6 @@ export function notaDaSituacao(aula: Pick<AulaAoVivo, 'tipo' | 'situacao' | 'gra
     return `Contou na sua presença em ${diaCurto(aula.gravacao.assistidaEm)}, no mês da aula.`;
   }
   if (aula.tipo === 'laboratorio_de_redacao') return 'Sessão individual, só sua.';
-  // Só promete quando a duração foi medida: sem ela o servidor recusa o envio
-  // (409) e a gravação toca sem contar — quem explica é o player.
-  if (aula.situacao === 'nao_assistiu' && aula.gravacao?.duracaoSegundos != null) {
-    return 'Assistindo à gravação aqui, a aula conta na sua presença.';
-  }
   return null;
 }
 
