@@ -1790,7 +1790,7 @@ alta, 10 média, 1 baixa:
 - **A resolução oficial da 2ª fase do ITA** (o PDF de critérios de pontuação). O
   check de `resolucao_origem` só aceita `ari` e `sugerida`.
 - ~~O topo da q06 da Matemática do ITA 2027 sai levemente cortado~~ — corrigido no
-  §24.3 (regra 5); o recorte novo só vai ao ar com o §24.8.
+  §24.3 (regra 5); o recorte novo está no ar desde 15/12 (§24.8).
 
 ### 23.6 Produção (14/12)
 
@@ -1828,8 +1828,9 @@ páginas, não clicados no site.
 
 Pedido: "acrescenta também o ITA 2026 e a 1ª fase do IME 2025" — o que o §23.5
 deixou de fora. **106 questões novas**, todas com recorte, assunto e (nas
-objetivas) gabarito da banca. No Postgres LOCAL: **5.461 → 5.567** (§24.7).
-Produção: pendente (§24.8).
+objetivas) gabarito da banca. No Postgres LOCAL: **5.461 → 5.567** (§24.7). Em
+**produção desde 15/12** (PR #161): **4.186 → 4.292**, e os recortes do ITA 2027 e
+do IME 2026 trocados pelos do §24.3 (§24.8).
 
 A rodada achou mais do que provas faltando: o recortador cortava errado toda
 prova do ITA (§24.3), e 25 objetivas do ITA — 15 delas já em produção — estavam
@@ -1874,7 +1875,7 @@ O §23.3 item 4 resolveu a última questão "em página com texto" e deixou a
 página escaneada na regra antiga. O que ninguém tinha visto: **os PDFs do ITA
 não têm camada de texto** — as letras são desenhadas como curvas, e o
 `_relatorio.json` chama essas páginas de "escaneada". O efeito, medido nos
-recortes do ITA 2027 que estão em produção:
+recortes do ITA 2027 que estavam em produção até 15/12:
 
 - a questão que vira a página leva o número da página e o branco até a borda,
   mais o topo da página seguinte;
@@ -1909,18 +1910,18 @@ vetorial do mesmo jeito (`_faixa_da_tinta`, a 72 dpi):
    (o defeito que o §23.5 registrou) e a q05 levava esse pedaço no pé.
 
 **Como foi conferido.** As 21 provas das duas rodadas (as 9 novas e as 12 que
-estão em produção) foram recortadas de novo numa cópia, sem S3, e comparadas
+estavam em produção) foram recortadas de novo numa cópia, sem S3, e comparadas
 com a versão atual por três censos automáticos e olho:
 
 - faixa com cara de número de página em qualquer ponto da imagem: 142 nos
-  recortes que estão em produção (ITA 2027 e IME 2026) → 0 nos novos (sobra o
+  recortes que estavam em produção (ITA 2027 e IME 2026) → 0 nos novos (sobra o
   rótulo "A" do eixo de um gráfico, que é conteúdo); traço solto no pé: 32 nos
   do IME → 0;
 - tinta que o recorte antigo tinha e o novo não, fora da moldura: em todos os
   casos, número de página, cabeçalho, borda e branco de caixa — conferido
   imagem a imagem nos que não eram óbvios;
-- nenhum recorte novo é mais alto que o de produção, ou seja, nenhum ganhou
-  branco; os do IME que estão no ar foram conferidos lado a lado e **não
+- nenhum recorte novo é mais alto que o antigo, ou seja, nenhum ganhou
+  branco; os do IME que estavam no ar foram conferidos lado a lado e **não
   perderam conteúdo** com a regra do §23.
 
 O que **não** foi conferido: prova escaneada de verdade (foto de papel, ITA
@@ -1932,9 +1933,9 @@ recorte desce mais — erra para o lado seguro, como a regra antiga.
 O treino só põe na fila questão com alternativa transcrita (`respondivel` →
 `letrasDaQuestao`): sem nenhuma, não há letra para oferecer, e inventar A–E foi
 recusado de propósito. O OCR do ITA não leu as alternativas de **25
-objetivas**: 10 do ITA 2026 e **15 do ITA 2027, que estão em produção desde
-14/12 fora do treino** — o import contou alternativas, não questões
-respondíveis, e ninguém viu.
+objetivas**: 10 do ITA 2026 e **15 do ITA 2027, que ficaram em produção fora
+do treino de 14/12 até o import do §24.8** — o import contou alternativas, não
+questões respondíveis, e ninguém viu.
 
 As 25 foram transcritas da imagem pelos mesmos agentes da classificação, em
 LaTeX, e conferidas contra o gabarito da banca; três do ITA 2027 (q15, q21,
@@ -1983,15 +1984,47 @@ Conferido por contagem direta:
 
 As 106 imagens no S3 são exatamente as conferidas no §24.3 (hash a hash).
 
-### 24.8 Produção — pendente
+### 24.8 Produção (15/12)
 
-A ordem importa, como no §23.6: o `resolucao.py` com o buraco da Q04 tem de estar
-no ar **antes** do import, senão a Física da 2ª fase do ITA 2026 é gravada sem o
-desconto e as Q05–Q10 abrem o slide da questão seguinte.
+A ordem importava, como no §23.6: o `resolucao.py` com o buraco da Q04 tinha de
+estar no ar **antes** do import, senão a Física da 2ª fase do ITA 2026 seria
+gravada sem o desconto e as Q05–Q10 abririam o slide da questão seguinte.
 
-1. Deploy do PR (sem migration).
-2. Import com raiz mínima: as 9 pastas novas **e** as 3 da 1ª fase do ITA 2027
-   (as alternativas do §24.4).
-3. Recortes do ITA 2027 e do IME 2026, que estão no ar com a regra antiga: subir
-   os novos por cima das mesmas chaves (§24.3). Não precisa de import — a URL não
-   muda —, mas troca a imagem que o aluno vê, então é decisão separada.
+1. **PR #161** mergeado (`6a5d857`) e deployado de um clone limpo nesse commit
+   (`deploy.sh --sem-confirmar`, sem `--migrar`: não havia migration). O dry-run do
+   rsync mostrou só os 6 arquivos do PR, nenhuma deleção. Portões e smoke verdes.
+   Conferido dentro do container: `url_da_resolucao("ITA", 2026, 2, "Física", 4)` →
+   `None`, a Q05 → slide 14, e o IME 2025 F1 → `reference_id=4`.
+2. **Backup** das três tabelas do banco de questões antes de escrever:
+   `/home/sas/backups-banco/banco-questoes-antes-provas-2025-20261215.sql` (7,7 MB).
+3. **Import com raiz mínima**, pelo mesmo caminho do §23.6 (`/home/sas/para_producao_2025`,
+   apagada depois): as 9 pastas novas **e** as 3 da 1ª fase do ITA 2027, por causa
+   das alternativas do §24.4 — 142 questões. A mesma raiz foi ensaiada antes contra
+   o Postgres local, onde tudo já estava: os totais ficaram idênticos, o que prova
+   que reimportar o ITA 2027 não duplica nada. O JSON dessas 36 difere do que subiu
+   em 14/12 só em `alternativas` e `status` de 15 questões. As alternativas são
+   apagadas e reinseridas por questão (`_sincronizar_alternativas`), e nenhuma tabela
+   aponta para `questao_vestibular_alternativa` — a chave é `(questao_id, letra)`.
+4. **Conferido por contagem direta**: questões 4.186 → **4.292** (+106),
+   alternativas 12.334 → 12.779 (+445, a mesma conta do §24.7), ligações a tópico
+   6.193 → 6.370 (+177); as alternativas da 1ª fase do ITA 2027 foram de 115 para
+   180. As 106 têm imagem e tópico; só a q04 da Física da 2ª fase do ITA 2026 não
+   tem link (Q03 → slide 13, Q05 → 14, Química Q01 → 20); as objetivas sem gabarito
+   são só as duas anuladas; nenhuma objetiva de 2025 a 2027 com outra quantidade de
+   alternativas que não cinco.
+5. **Recortes do ITA 2027 e do IME 2026** — os 136 que estavam no ar com a regra
+   antiga foram sobrescritos pelos do §24.3, nas mesmas chaves. Não precisa de
+   import: a URL não muda. Antes, a cópia local dos que estavam no ar foi conferida
+   por ETag (136 de 136 iguais) e guardada fora do git, em
+   `banco-questoes/_trabalho_pendentes/recortes_no_ar_antes_da_tinta_2026-12-15/`
+   — é o caminho de volta. O envio tirou a chave do JSON de cada questão, só
+   sobrescreveu objeto que já existia e conferiu o ETag de cada um. Depois, as 242
+   imagens das 21 provas, lidas pela URL pública, batem com os recortes novos.
+
+O S3 não manda `Cache-Control` e o service worker não guarda nada (`web/public/sw.js`):
+quem abriu uma dessas questões antes da troca pode ver a imagem antiga até o cache
+do navegador vencer — horas, não dias.
+
+O que **não** foi verificado: a tela logada em produção — o treino oferecendo as 25
+objetivas do §24.4 e o botão de resolução abrindo o slide certo no site do Ari. Os
+links foram conferidos contra as páginas, não clicados.
