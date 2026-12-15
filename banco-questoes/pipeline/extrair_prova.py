@@ -76,8 +76,10 @@ FAIXAS_MATERIA_ITA_ANOS: dict[int, dict[str, tuple]] = {
     2020: {"Física": (1, 15), "Matemática": (41, 55), "Química": (56, 70)},
     2021: {"Física": (1, 15), "Matemática": (41, 55), "Química": (56, 70)},
     2025: {"Física": (13, 24), "Matemática": (1, 12), "Química": (25, 36)},
-    # 2027 repete a ordem de 2025 (Mat 1-12, Fís 13-24, Quí 25-36, Ing 37-48) —
-    # conferido no gabarito oficial (vestibular.ita.br/provas/gabarito_2027.pdf).
+    # 2026 e 2027 repetem a ordem de 2025 (Mat 1-12, Fís 13-24, Quí 25-36, Ing
+    # 37-48) — conferido nos gabaritos oficiais (vestibular.ita.br/provas/
+    # gabarito_2026.pdf e gabarito_2027.pdf).
+    2026: {"Física": (13, 24), "Matemática": (1, 12), "Química": (25, 36)},
     2027: {"Física": (13, 24), "Matemática": (1, 12), "Química": (25, 36)},
 }
 

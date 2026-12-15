@@ -11,8 +11,9 @@ Estratégia:
        - Determinar a página e o Y inicial (topo do "Questão N.").
        - Determinar o Y final:
            * se a próxima questão está na MESMA página: topo de "Questão N+1"
-           * se a próxima questão está em OUTRA página: fim da página atual
-             + recortar também o topo da próxima página até "Questão N+1".
+           * se a próxima questão está em OUTRA página: onde o conteúdo da
+             página atual acaba (sem o número da página) + o topo da próxima
+             página até "Questão N+1", se ali houver tinta.
        - Renderizar o(s) recorte(s) em alta resolução e salvar como PNG.
   3. Atualizar o JSON da questão com o caminho da imagem.
 
@@ -104,23 +105,149 @@ VARIANTES_QUESTAO_IME = [
 VARIANTES_QUESTAO = VARIANTES_QUESTAO_ITA
 
 
-def _fim_do_conteudo(page: fitz.Page, y_inicio: float) -> Optional[float]:
-    """Onde o conteúdo da página acaba abaixo de `y_inicio`, ou None se ela não tem texto.
+# Leitura de tinta: a região é renderizada a 72 dpi, então 1 pixel = 1 ponto.
+_TINTA_LIMIAR = 160      # cinza abaixo disso é tinta; acima, papel ou sujeira clara
+_TINTA_MIN_PIXELS = 3    # linha com menos pixels escuros que isso é sujeira de scan
+_TINTA_FOLGA = 6         # linhas em branco que ainda contam como a mesma faixa
 
-    Usado só na última questão da matéria, que não tem "Questão N+1" para dizer
-    onde parar. Ignora o bloco que é só número (o número da página), que é o que
-    a margem fixa de 80 pt tentava evitar. Página escaneada não tem bloco de
-    texto: devolve None e quem chama fica com a margem antiga.
+
+def _faixa_da_tinta(
+    page: fitz.Page, y_top: float, y_bot: float, folga: float = 0
+) -> Optional[tuple[float, float]]:
+    """Primeira e última linha com tinta em [y_top, y_bot], ou None se está em branco.
+
+    `folga` estica o fim (respiro abaixo da última linha), mas nunca até o
+    número de página descartado: os 6 pt de folga deixavam o topo do "22" no pé
+    dos recortes do IME que viram a página.
+
+    Pela tinta, e não pelos blocos de texto: o PDF do ITA desenha as letras como
+    curvas e não tem camada de texto, e a figura (embutida ou vetorial) não é
+    bloco de texto — medir pelo texto e pelas imagens embutidas cortou a q14 do
+    ITA 2027 logo abaixo da figura, sem o fim do enunciado e sem as alternativas
+    (docs/23 §24). A faixa mais baixa sai quando tem cara de número de página:
+    baixa, estreita, centrada e longe do resto.
     """
-    fundos = [
-        b[3] for b in page.get_text("blocks")
-        if b[1] >= y_inicio and not b[4].strip().isdigit()
+    largura = page.rect.width
+    clip = fitz.Rect(MARGEM_LATERAL, y_top, largura - MARGEM_LATERAL, y_bot)
+    if clip.height < 1:
+        return None
+    pix = page.get_pixmap(dpi=72, clip=clip, colorspace=fitz.csGRAY, alpha=False)
+    amostras, passo = pix.samples, pix.stride
+    por_linha = [
+        [
+            x
+            for x, v in enumerate(amostras[y * passo : y * passo + pix.width])
+            if v < _TINTA_LIMIAR
+        ]
+        for y in range(pix.height)
     ]
-    fundos += [
-        info["bbox"][3] for info in page.get_image_info()
-        if info["bbox"][1] >= y_inicio
-    ]
-    return max(fundos) if fundos else None
+    # Moldura não é conteúdo. O IME põe cada questão numa caixa: as laterais
+    # descem até o fundo e o fundo é um traço de largura toda, e contá-los
+    # levaria o recorte até o fim da caixa com todo o branco de dentro. Coluna
+    # escura em 60% das linhas é lateral; linha escura em 80% da largura é traço.
+    lateral: set[int] = set()
+    if pix.height >= 40:
+        contagem = [0] * pix.width
+        for escuros in por_linha:
+            for x in escuros:
+                contagem[x] += 1
+        for x, c in enumerate(contagem):
+            if c >= 0.6 * pix.height:
+                lateral.update((x - 1, x, x + 1))
+    faixas: list[list[int]] = []  # [y0, y1, x0, x1], em pixels do recorte
+    for y, escuros in enumerate(por_linha):
+        escuros = [x for x in escuros if x not in lateral]
+        if len(escuros) < _TINTA_MIN_PIXELS or len(escuros) >= 0.8 * pix.width:
+            continue
+        if faixas and y - faixas[-1][1] <= _TINTA_FOLGA:
+            f = faixas[-1]
+            f[1], f[2], f[3] = y, min(f[2], escuros[0]), max(f[3], escuros[-1])
+        else:
+            faixas.append([y, y, escuros[0], escuros[-1]])
+    if not faixas:
+        return None
+    # O número da página pode vir partido em mais de uma faixa: a 72 dpi o traço
+    # fino do "3" só tem tinta bastante em duas linhas, 7 pt uma da outra (ITA
+    # 2026, Física da 2ª fase). Junta as faixas estreitas e próximas do pé antes
+    # de julgar.
+    def estreita(f: list[int]) -> bool:
+        return f[3] - f[2] <= 80
+
+    teto = y_bot
+    k = len(faixas) - 1
+    if estreita(faixas[k]):
+        while k > 0 and estreita(faixas[k - 1]) and faixas[k][0] - faixas[k - 1][1] < 16:
+            k -= 1
+    if k > 0 and estreita(faixas[k]):
+        pe = faixas[k:]
+        y0, y1 = pe[0][0], pe[-1][1]
+        x0, x1 = min(f[2] for f in pe), max(f[3] for f in pe)
+        centro = MARGEM_LATERAL + (x0 + x1) / 2
+        respiro = y0 - faixas[k - 1][1]
+        # No rodapé basta um respiro pequeno: na q09 de Matemática do ITA 2027 o
+        # "3" fica a 8 pt da última linha, que é a da questão que vira a página.
+        no_rodape = y_top + y0 >= page.rect.height - 72
+        if (
+            y1 - y0 <= 14
+            and x1 - x0 <= 80
+            and abs(centro - largura / 2) <= 0.08 * largura
+            and (respiro >= 24 or (no_rodape and respiro >= 4))
+        ):
+            teto = y_top + y0 - 5  # 5 pt: a 72 dpi a haste do "1" não conta como tinta
+            del faixas[k:]
+    return y_top + faixas[0][0], min(teto, y_top + faixas[-1][1] + 1 + folga)
+
+
+def _mesmo_desenho(a: fitz.Page, b: fitz.Page, y0: float, y1: float) -> bool:
+    """As duas páginas têm o mesmo desenho em [y0, y1]: o cabeçalho que se repete.
+
+    Página escaneada nunca coincide pixel a pixel, e aí a resposta é "não" — o
+    recorte fica como antes.
+    """
+    clip = fitz.Rect(MARGEM_LATERAL, y0, a.rect.width - MARGEM_LATERAL, y1)
+    pa = a.get_pixmap(dpi=72, clip=clip, colorspace=fitz.csGRAY, alpha=False)
+    pb = b.get_pixmap(dpi=72, clip=clip, colorspace=fitz.csGRAY, alpha=False)
+    if (pa.width, pa.height) != (pb.width, pb.height):
+        return False
+    diferentes = sum(1 for x, y in zip(pa.samples, pb.samples) if abs(x - y) > 64)
+    return diferentes <= 0.01 * len(pa.samples)
+
+
+def _topo_da_linha(page: fitz.Page, y_marcador: float) -> float:
+    """Fronteira acima do marcador "Questão N": a primeira linha sem tinta acima dele.
+
+    O retângulo do marcador é o da palavra "Questão", e uma fração ou raiz na
+    mesma linha sobe acima dela: com o corte fixo de 5 pt, a q06 de Matemática
+    do ITA 2027 perdia o topo dos numeradores e a q05 levava esse pedaço no pé
+    (docs/23 §24). Sobe até 24 pt procurando a linha em branco; quando não há
+    nada alto na linha do marcador, fica nos 5 pt de sempre.
+    """
+    padrao = max(0.0, y_marcador - MARGEM_TOPO)
+    topo = max(0.0, y_marcador - 24)
+    clip = fitz.Rect(MARGEM_LATERAL, topo, page.rect.width - MARGEM_LATERAL, y_marcador)
+    if clip.height < 1:
+        return padrao
+    # A 144 dpi e contando o cinza claro: a 72 dpi o traço fino do numerador
+    # quase não escurece pixel, e a linha no meio do "3" parecia em branco.
+    pix = page.get_pixmap(dpi=144, clip=clip, colorspace=fitz.csGRAY, alpha=False)
+    amostras, passo = pix.samples, pix.stride
+    for y in range(pix.height - 1, -1, -1):
+        linha = amostras[y * passo : y * passo + pix.width]
+        if sum(1 for v in linha if v < 200) < 2:
+            return min(padrao, topo + y / 2)
+    return padrao
+
+
+def _fim_na_pagina(page: fitz.Page, y_inicio: float) -> Optional[float]:
+    """Onde a tinta acaba abaixo de `y_inicio`, com 6 pt de respiro e sem o número da
+    página; None se não há tinta.
+
+    Para a questão que não tem outra embaixo na mesma página (a última da
+    matéria, ou a que vira a página). A margem fixa de 80 pt que vinha antes
+    comia a alternativa (E) da q40 do IME 2026, a 60 pt do pé (docs/23 §23).
+    """
+    tinta = _faixa_da_tinta(page, y_inicio, page.rect.height, folga=6)
+    return tinta[1] if tinta else None
 
 
 def localizar_questoes_pagina_nativa(
@@ -397,37 +524,38 @@ def processar_recortes(prova_id: str):
 
     for i, num in enumerate(numeros_ordenados):
         pag_inicio, rect_inicio = posicoes[num]
-        y_inicio = max(0, rect_inicio.y0 - MARGEM_TOPO)
+        y_inicio = _topo_da_linha(doc[pag_inicio - 1], rect_inicio.y0)
 
-        # Determina onde a questão termina
+        # Determina onde a questão termina. A fronteira com a seguinte é a mesma
+        # que ela usa para começar: o que sobe acima do marcador dela é dela.
         if i + 1 < len(numeros_ordenados):
             proximo = numeros_ordenados[i + 1]
             pag_prox, rect_prox = posicoes[proximo]
+            fronteira = _topo_da_linha(doc[pag_prox - 1], rect_prox.y0)
         else:
             # Última questão da matéria; termina no fim da sua página
             # (ou onde a próxima matéria começa — mas isso é mais complexo;
             #  por ora, cortamos no fim da página atual).
             pag_prox = pag_inicio
             rect_prox = fitz.Rect(0, doc[pag_inicio - 1].rect.height, 0, 0)
+            fronteira = rect_prox.y0 - 2
 
         pixmaps = []
 
         if pag_prox == pag_inicio:
             # Caso simples: mesma página.
-            y_fim = rect_prox.y0 - 2
+            y_fim = fronteira
             # Se não há questão seguinte na mesma página (última da matéria),
             # aplica margem inferior para evitar capturar rodapé/número de página —
             # mas só se isso não colidir com o início da própria questão (caso de
             # provas de 2ª fase em que a última questão está no fim da página).
             altura_pag = doc[pag_inicio - 1].rect.height
             if i + 1 == len(numeros_ordenados):
-                # Página com texto: corta onde o conteúdo acaba. A margem fixa de
-                # 80 pt comia a alternativa (E) da q40 do IME 2026, que fica a
-                # 60 pt do pé da página (docs/23 §23).
-                fim = _fim_do_conteudo(doc[pag_inicio - 1], y_inicio)
+                # Corta onde a tinta acaba (docs/23 §23 e §24).
+                fim = _fim_na_pagina(doc[pag_inicio - 1], y_inicio)
                 candidato = altura_pag - 80
                 if fim is not None:
-                    y_fim = min(altura_pag - 2, fim + 6)
+                    y_fim = min(altura_pag - 2, fim)
                 elif candidato > y_inicio + 20:
                     y_fim = min(y_fim, candidato)
                 else:
@@ -436,9 +564,13 @@ def processar_recortes(prova_id: str):
             pixmaps.append(pix)
         else:
             # Caso complexo: questão atravessa páginas.
-            # Corte 1: do Y_inicio até o fim da página de início.
+            # Corte 1: do Y_inicio até onde o conteúdo da página acaba — não até
+            # o pé, que trazia o número da página e o branco até a borda; na 2ª
+            # fase do ITA, o espaço de resposta inteiro (docs/23 §24).
             pag = doc[pag_inicio - 1]
-            pix1 = recortar_regiao_pagina(pag, y_inicio, pag.rect.height)
+            fim = _fim_na_pagina(pag, y_inicio)
+            y1 = fim if fim is not None else pag.rect.height
+            pix1 = recortar_regiao_pagina(pag, y_inicio, y1)
             pixmaps.append(pix1)
 
             # Corte(s) intermediário(s): se questão pula mais de uma página,
@@ -449,10 +581,22 @@ def processar_recortes(prova_id: str):
                 pixmaps.append(pix_m)
 
             # Corte final: do topo da última página até onde a próxima questão começa
+            # Se a questão não continua ali, o topo da página até a próxima
+            # questão é só margem, e fica de fora. Também não é continuação a
+            # tinta colada no marcador seguinte (a borda de cima da caixa em que
+            # o IME põe cada questão, que viraria um traço solto no pé) nem a
+            # que repete a página onde a questão começou (o "QUÍMICA" sublinhado
+            # no alto de cada página da 2ª fase do ITA 2026).
             pag_final = doc[pag_prox - 1]
-            y_fim = rect_prox.y0 - 2
-            pix_fim = recortar_regiao_pagina(pag_final, 0, y_fim)
-            pixmaps.append(pix_fim)
+            y_fim = fronteira
+            tinta = _faixa_da_tinta(pag_final, 0, y_fim)
+            if (
+                tinta is not None
+                and tinta[0] < y_fim - 12
+                and not _mesmo_desenho(pag_final, doc[pag_inicio - 1], *tinta)
+            ):
+                y0 = max(0, tinta[0] - MARGEM_TOPO)
+                pixmaps.append(recortar_regiao_pagina(pag_final, y0, y_fim))
 
         # Compõe PNG em memória
         nome_arquivo = f"{prova_id}_q{num:02d}.png"

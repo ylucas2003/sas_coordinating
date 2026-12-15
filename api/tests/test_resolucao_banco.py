@@ -129,6 +129,12 @@ from app.banco.resolucao import url_da_resolucao
         # 2027: reference_id 6, não 3 — o 3 é o ITA 2024 (a plataforma numera na
         # ordem de cadastro). Lido em 14/12/2026 em `ita?reference_id=6`: índice 1
         # → MAT-1_Q01.gif "1 - E", índice 25 → QUI-1_Q25.gif "25 - A".
+        # 2026: reference_id 2. Lido em 14/12/2026: índice 6 → MAT-1_Q06.gif "6 - A"
+        # (a q6 foi anulada pela banca, mas o Ari comenta), 36 → QUI-1_Q36.gif.
+        ("ITA", 2026, 1, "Matemática", 6,
+         "https://comentarios.aridesa.com.br/ita?reference_id=2#gallery-stage-1-6"),
+        ("ITA", 2026, 1, "Química", 36,
+         "https://comentarios.aridesa.com.br/ita?reference_id=2#gallery-stage-1-36"),
         ("ITA", 2027, 1, "Matemática", 1,
          "https://comentarios.aridesa.com.br/ita?reference_id=6#gallery-stage-1-1"),
         ("ITA", 2027, 1, "Química", 25,
@@ -150,6 +156,22 @@ from app.banco.resolucao import url_da_resolucao
         # 2027 inverte Física e Química: Mat 1–10 · Fís 11–20 · Quí 21–30. Lido em
         # 14/12/2026 em `ita?reference_id=6&stage=2`: índice 11 → FIS-3_Q01-1.gif,
         # 21 → QUI-2_Q01.gif, 30 → QUI-2_Q10.gif.
+        # 2026: Mat 1–10 · Fís 11–19 · Quí 20–29, e a Física SEM a Q04. Lido em
+        # 14/12/2026 em `ita?reference_id=2&stage=2`: 13 → FIS-2_Q03.gif,
+        # 14 → FIS-2_Q05.gif (o buraco), 19 → FIS-2_Q10.gif, 20 → QUI-2_Q01.gif,
+        # 29 → QUI-2_Q010.gif. A Q04 fica sem link (teste próprio abaixo).
+        ("ITA", 2026, 2, "Física", 3,
+         "https://comentarios.aridesa.com.br/ita?reference_id=2&stage=2#gallery-stage-2-13"),
+        ("ITA", 2026, 2, "Física", 5,
+         "https://comentarios.aridesa.com.br/ita?reference_id=2&stage=2#gallery-stage-2-14"),
+        ("ITA", 2026, 2, "Física", 10,
+         "https://comentarios.aridesa.com.br/ita?reference_id=2&stage=2#gallery-stage-2-19"),
+        ("ITA", 2026, 2, "Química", 1,
+         "https://comentarios.aridesa.com.br/ita?reference_id=2&stage=2#gallery-stage-2-20"),
+        ("ITA", 2026, 2, "Química", 10,
+         "https://comentarios.aridesa.com.br/ita?reference_id=2&stage=2#gallery-stage-2-29"),
+        ("ITA", 2026, 2, "Matemática", 10,
+         "https://comentarios.aridesa.com.br/ita?reference_id=2&stage=2#gallery-stage-2-10"),
         ("ITA", 2027, 2, "Física", 1,
          "https://comentarios.aridesa.com.br/ita?reference_id=6&stage=2#gallery-stage-2-11"),
         ("ITA", 2027, 2, "Química", 1,
@@ -191,6 +213,10 @@ from app.banco.resolucao import url_da_resolucao
          "https://comentarios.aridesa.com.br/ime?reference_id=3#gallery-stage-1-1"),
         ("IME", 2025, 1, "Química", 40,
          "https://comentarios.aridesa.com.br/ime?reference_id=4#gallery-stage-1-40"),
+        # A 1ª fase do IME 2025 só entrou no banco em 15/12/2026; a régua acima já
+        # a cobria. Lido em `ime?reference_id=4`: índice 16 → FIS-1_Q16, "16 - A".
+        ("IME", 2025, 1, "Física", 16,
+         "https://comentarios.aridesa.com.br/ime?reference_id=4#gallery-stage-1-16"),
         # 2026 = CA 2026/2027 (o ano do banco é o 1º do concurso) → reference_id 9.
         # Lido em 14/12/2026: índice 16 → FIS-1_Q16.gif "16 - E".
         ("IME", 2026, 1, "Física", 16,
@@ -316,9 +342,9 @@ def test_ano_novo_do_ita_nao_herda_o_id_de_outro_ano():
     assert url_da_resolucao("ITA", 2028, 2, "Física", 1) is None
     assert url_da_resolucao("IME", 2027, 1, "Física", 16) is None
     assert url_da_resolucao("IME", 2027, 2, "Física", 1) is None
-    # A 2ª fase do ITA 2026 tem um buraco na Física (sem a Q04) que offset fixo
-    # não descreve; até alguém trazer a prova, sem link em vez de link torto.
-    assert url_da_resolucao("ITA", 2026, 2, "Física", 5) is None
+    # A Física da 2ª fase do ITA 2026 não tem a Q04 na galeria do Ari: sem link
+    # para ela, em vez do slide da Q05 (que é o 14, testado acima).
+    assert url_da_resolucao("ITA", 2026, 2, "Física", 4) is None
     # E o fallback para a régua de 2025 não volta: ele mandaria a Física de
     # 2027 para o slide da Química.
     assert "gallery-stage-2-11" in url_da_resolucao("ITA", 2027, 2, "Física", 1)
