@@ -1088,27 +1088,30 @@ reescrever o histórico de um repositório já empurrado é decisão do dono.
 >   `ano - 2024`, e o ITA 2027 abriria a resolução do ITA 2024. Virou tabela lida nas
 >   páginas. A 2ª fase do IME 2026 ganhou link; 2023–2025 ficaram sem, de propósito
 >   (23 §23.3).
-> - **Fora:** o ITA 2026 e a 1ª fase do IME 2025 (as provas aplicadas em 2025) e o
->   grupo 5 de 30/10, que segue só no local (23 §23 e §23.5).
+> - **Fora:** o grupo 5 de 30/10, que segue só no local (23 §23.5). O ITA 2026 e a
+>   1ª fase do IME 2025 entraram em 15/12 (entrada abaixo).
 > - **Aberto:** a tela logada em produção, com o botão de resolução abrindo o slide
 >   certo.
 
-### 🟡 As provas aplicadas em 2025 no banco de questões · ITA 2026 e IME 2025 · 1ª fase *(15/12, só local)* — [23 §24](23-banco-questoes-historico.md)
+### ✅ As provas aplicadas em 2025 no banco de questões · ITA 2026 e IME 2025 · 1ª fase *(15/12, em produção)* — [23 §24](23-banco-questoes-historico.md)
 
-> **No Postgres local, fora de produção.** 106 questões: ITA 2026 1ª fase (36) e
-> 2ª fase (30), IME CA 2025/2026 objetiva (40), de fonte oficial (a do IME pela
-> captura do Wayback, porque o portal reaproveita o nome do arquivo). Local:
-> 5.461 → **5.567**. Tudo com recorte, tópico e link do Ari; a Q04 da Física da 2ª
-> fase do ITA 2026 fica sem link porque o Ari não a tem, e a régua desconta o buraco.
+> **PR #161, em produção desde 15/12**, **com o import gravado no mesmo dia**: o banco
+> foi de 4.186 para **4.292** questões. São 106: ITA 2026 1ª fase (36) e 2ª fase (30),
+> IME CA 2025/2026 objetiva (40), de fonte oficial (a do IME pela captura do Wayback,
+> porque o portal reaproveita o nome do arquivo). Tudo com recorte, tópico e link do
+> Ari; a Q04 da Física da 2ª fase do ITA 2026 fica sem link porque o Ari não a tem, e a
+> régua desconta o buraco. Sem migration.
 >
 > - **O recortador passou a medir pela tinta:** o ITA não tem camada de texto, e os
 >   recortes levavam número de página, espaço de resposta e cabeçalho; uma primeira
 >   correção cortou a q14 do ITA 2027 abaixo da figura (23 §24.3).
 > - **25 objetivas do ITA fora do treino:** o OCR não leu as alternativas, e o treino
->   tira da fila questão sem alternativa. 15 são do ITA 2027, em produção desde 14/12.
->   Transcritas da imagem (23 §24.4).
-> - **Para produção:** deploy antes do import, e decidir se os recortes do ITA 2027 e
->   do IME 2026 que estão no ar são trocados pelos novos (23 §24.8).
+>   tira da fila questão sem alternativa. 15 eram do ITA 2027, que estava no ar desde
+>   14/12. Transcritas da imagem e reimportadas com o ITA 2027 (23 §24.4 e §24.8).
+> - **Recortes do ITA 2027 e do IME 2026 trocados no S3** pelos medidos pela tinta, nas
+>   mesmas chaves; os antigos estão guardados fora do git (23 §24.8).
+> - **Aberto:** a tela logada em produção — o treino oferecendo as 25 objetivas e o
+>   botão de resolução abrindo o slide certo.
 ---
 
 ## 3.9 · A área do aluno · front escrito, backend pendente *(30/08)*
