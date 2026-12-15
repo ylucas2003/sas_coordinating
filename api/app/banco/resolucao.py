@@ -137,16 +137,22 @@ _ITA_REFERENCE_ID = {2025: 1, 2026: 2, 2027: 6}
 # 2ª fase, 2025+ (comentarios): o slide da Q1 de cada matéria. A ordem das
 # matérias muda de ano para ano — por isso é tabela, não regra:
 #   2025: Mat 1–10 · Quí 11–20 · Fís 21–30 (docs/35 §2)
+#   2026: Mat 1–10 · Fís 11–19 · Quí 20–29 — a Física tem 9, ver o buraco abaixo
 #   2027: Mat 1–10 · Fís 11–20 · Quí 21–30 (página lida em 14/12/2026)
-# 2026 fica de fora de propósito. O valor que estava aqui ({"_qui": 10, "": 19})
-# não confere com a página, que em 14/12/2026 tinha Mat 1–10 · Fís 11–19 ·
-# Quí 20–29 — e a Física SEM a Q04 (FIS-2_Q01, Q02, Q03, Q05…Q10), o que pede
-# desconto de buraco como o da Química do ITA 2022, não offset fixo. O banco não
-# tem o ITA 2026; quem trouxer a prova traz o buraco junto.
+# Até o PR #159 havia aqui um 2026 ({"_qui": 10, "": 19}) que não conferia com a
+# página — ninguém tinha lido, e o banco ainda não tinha a prova.
 _ITA_F2_OFFSET_2025_MAIS = {
     2025: {"_mat": 0, "_qui": 10, "": 20},
+    2026: {"_mat": 0, "": 10, "_qui": 19},
     2027: {"_mat": 0, "": 10, "_qui": 20},
 }
+
+# Questão da 2ª fase que a galeria do Ari não tem: (ano, sufixo) → número.
+# Mesmo desconto da Química do ITA 2022 na 1ª fase: a questão do buraco fica sem
+# link, e as de depois andam um slide para trás. Em 14/12/2026 a galeria de
+# `ita?reference_id=2&stage=2` ia de FIS-2_Q03 (índice 13) direto para FIS-2_Q05
+# (índice 14) — a Física de 2026 está lá sem a Q04.
+_ITA_F2_BURACO = {(2026, ""): 4}
 
 # ─── IME ────────────────────────────────────────────────────────────────
 
@@ -270,11 +276,19 @@ def _fase2(sufixo: str, vestibular: str, ano: int, numero: int) -> str:
         if offsets is None or ano not in _ITA_REFERENCE_ID:
             return ""
         slide = numero + offsets.get(sufixo, 0)
+        buraco = _ITA_F2_BURACO.get((ano, sufixo))
+        if buraco is not None:
+            if numero == buraco:
+                # A galeria não tem esta questão: sem link, não o slide vizinho.
+                return ""
+            if numero > buraco:
+                slide -= 1
         # O nome da galeria acompanha o `stage` da query — `gallery-stage-2` na
         # 2ª fase, `gallery-stage-1` na 1ª. Conferido em 04/09 contra a página
         # de 2025 (46 âncoras: Mat 1–10 · Quí 11–20 · Fís 21–30 · Port 31–45 ·
         # Redação 46) e em 14/12 contra a de 2027 (46 âncoras: Mat · Fís · Quí
-        # · Port · Redação), que é o que os offsets acima assumem.
+        # · Port · Redação) e a de 2026 (45: a Física com 9), que é o que os
+        # offsets e o buraco acima assumem.
         return (
             f"https://comentarios.aridesa.com.br/ita"
             f"?reference_id={_ITA_REFERENCE_ID[ano]}&stage=2#gallery-stage-2-{slide}"

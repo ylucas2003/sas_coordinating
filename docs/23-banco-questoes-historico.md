@@ -1759,6 +1759,8 @@ anuladas do acervo.
    (ignorando o bloco que é só número); página escaneada mantém a regra antiga. Os
    9 recortes de última questão das provas nativas foram refeitos e conferidos lado
    a lado com os antigos: mesmo conteúdo, sem o branco, e a q40 com a (E).
+   **Revisto no §24.3:** o ITA não tem camada de texto, então essa regra nunca
+   valeu para ele, e medir pelo texto e pelas imagens cortou uma figura.
 
 E uma coisa que **não** é defeito: o recorte da 2ª fase vem com a página inteira,
 espaço de resposta e número de página — igual ao de 2025.
@@ -1781,17 +1783,14 @@ alta, 10 média, 1 baixa:
 
 ### 23.5 O que ficou de fora
 
-- **ITA 2026 e a 1ª fase do IME 2025** (aplicadas em 2025) continuam fora: o banco
-  pula de `ita_2025` para `ita_2027`, e o `ime_2025` só tem a 2ª fase. Os PDFs do
-  ITA 2026 estão no site oficial; a objetiva do IME 2025 está no `.rar` de
-  `ime.eb.mil.br` (o do certificado incompleto).
+- ~~**ITA 2026 e a 1ª fase do IME 2025**~~ — entraram no §24.
 - **Resolução da 2ª fase do IME de 2023 a 2025.** O Ari passou a publicá-la
   (`&stage=2`, mesma ordem Mat · Fís · Quí); só 2026 foi ligado, porque ligar os
   outros muda 90 questões que já estão em produção.
 - **A resolução oficial da 2ª fase do ITA** (o PDF de critérios de pontuação). O
   check de `resolucao_origem` só aceita `ari` e `sugerida`.
-- O topo da q06 da Matemática do ITA 2027 sai levemente cortado (frações acima da
-  linha do "Questão 6."), legível. É a margem fixa de 5 pt sobre o OCR.
+- ~~O topo da q06 da Matemática do ITA 2027 sai levemente cortado~~ — corrigido no
+  §24.3 (regra 5); o recorte novo só vai ao ar com o §24.8.
 
 ### 23.6 Produção (14/12)
 
@@ -1824,3 +1823,175 @@ import, senão as 66 questões do ITA 2027 seriam gravadas com o link da prova d
 O que **não** foi verificado: a tela do banco logada em produção, com o botão de
 resolução abrindo o slide certo no site do Ari — os links foram conferidos contra as
 páginas, não clicados no site.
+
+## 24 · As provas aplicadas em 2025 — ITA 2026 e IME 2025 · 1ª fase (15/12)
+
+Pedido: "acrescenta também o ITA 2026 e a 1ª fase do IME 2025" — o que o §23.5
+deixou de fora. **106 questões novas**, todas com recorte, assunto e (nas
+objetivas) gabarito da banca. No Postgres LOCAL: **5.461 → 5.567** (§24.7).
+Produção: pendente (§24.8).
+
+A rodada achou mais do que provas faltando: o recortador cortava errado toda
+prova do ITA (§24.3), e 25 objetivas do ITA — 15 delas já em produção — estavam
+fora do treino do aluno sem ninguém saber (§24.4).
+
+### 24.1 O que entrou e de onde
+
+| Prova | Fonte | Questões |
+|---|---|---|
+| ITA 2026 · 1ª fase | `vestibular.ita.br/provas/2026_fase1.pdf` + `gabarito_2026.pdf` | 36 (Mat 1–12, Fís 13–24, Quí 25–36, a mesma ordem de 2025 e 2027) |
+| ITA 2026 · 2ª fase | `…/provas/{matematica,fisica,quimica}_2026_2f.pdf` | 30 |
+| IME 2025 · objetiva (CA 2025/2026, aplicada em 21/09/2025) | `inscricoes.ime.eb.br/documentos/Prova_Objetiva.pdf` + `Gabarito_Final.pdf`, **pela captura do Wayback Machine** de 13/11/2025 | 40 (Mat 1–15, Fís 16–30, Quí 31–40) |
+
+O portal do IME reaproveita o nome do arquivo a cada concurso: hoje
+`Prova_Objetiva.pdf` é a de 2026 (§23.2), e a de 2025 só existe na captura
+antiga. Para provar que é a prova certa, os 39 rótulos de alternativa da
+página do Ari para o IME 2025 (`reference_id=4`) foram comparados com o
+gabarito da captura: 39/39.
+
+Gabaritos conferidos contra os oficiais: **35/35 no ITA** (a q6 saiu "(*)",
+anulada) e **39/39 no IME** (a q40 saiu ANULADA). As duas entram sem gabarito,
+como as outras anuladas do acervo.
+
+Os cinco PDFs do ITA 2026 não têm camada de texto (§24.3): o texto veio do OCR
+e está sujo. A tela mostra a imagem; o texto só aparece se a imagem falhar.
+
+### 24.2 Resolução do Ari
+
+- **ITA 2026** é o `reference_id=2`, que já estava na tabela. A 1ª fase segue o
+  número da prova.
+- **2ª fase do ITA 2026**: a página do Ari vai Mat 1–10 · Fís 11–19 · Quí 20–29.
+  A Física tem **9 slides para 10 questões** — falta a Q04. O §23.3 tinha tirado
+  o 2026 da régua por não saber explicar isso; agora a régua tem o buraco
+  explícito (`_ITA_F2_BURACO`): a Q04 fica sem link, a Q05–Q10 descem um slide,
+  e a Química começa no 20. Coberto em `test_resolucao_banco.py`.
+- **IME 2025 · objetiva** é o `reference_id=4`, também já na tabela desde o
+  #159: entrou com link sem mudar código.
+
+### 24.3 O recortador passou a medir pela tinta
+
+O §23.3 item 4 resolveu a última questão "em página com texto" e deixou a
+página escaneada na regra antiga. O que ninguém tinha visto: **os PDFs do ITA
+não têm camada de texto** — as letras são desenhadas como curvas, e o
+`_relatorio.json` chama essas páginas de "escaneada". O efeito, medido nos
+recortes do ITA 2027 que estão em produção:
+
+- a questão que vira a página leva o número da página e o branco até a borda,
+  mais o topo da página seguinte;
+- na 2ª fase, o recorte é a página inteira — o espaço de resposta junto (a q02
+  de Matemática: uma linha de enunciado numa imagem de 2.347 px);
+- a 2ª fase de Química do ITA 2026 tem "QUÍMICA" sublinhado no alto de cada
+  página, e o cabeçalho entrava no pé da questão anterior;
+- no IME, a questão que vira a página termina com a borda de cima da caixa da
+  questão seguinte, um traço solto.
+
+A primeira correção mediu o fim pelos blocos de texto **e pelas imagens
+embutidas** — e cortou a q14 do ITA 2027 logo abaixo da figura, sem o resto do
+enunciado e sem as alternativas: a figura é imagem embutida, o texto não existe.
+Por isso a regra final olha só **pixel**, que enxerga texto, imagem e desenho
+vetorial do mesmo jeito (`_faixa_da_tinta`, a 72 dpi):
+
+1. **O fim é a última linha com tinta**, mais 6 pt.
+2. **Número de página** é a faixa final baixa (≤ 14 pt), estreita (≤ 80 pt),
+   centrada e afastada do resto (24 pt, ou 4 pt dentro dos últimos 72 pt da
+   página — na q09 de Mat do ITA 2027 o "3" fica a 8 pt da última linha). Sai, e
+   o recorte para 5 pt acima dele: a 72 dpi a haste do "1" não conta como tinta,
+   e com só a folga o topo do "10" aparecia no pé.
+3. **Moldura não é conteúdo**: coluna escura em 60% das linhas (a lateral da
+   caixa do IME) e linha escura em 80% da largura (o fundo dela) são ignoradas.
+   Sem isso o recorte descia até o fim da caixa com todo o branco de dentro.
+4. **O topo da página seguinte** só entra se tiver tinta que não seja só o
+   colado ao marcador da próxima questão (a borda da caixa do IME) e que não
+   repita, pixel a pixel, a página onde a questão começou (o cabeçalho).
+5. **A fronteira acima do marcador** "Questão N" sobe até a primeira linha em
+   branco (até 24 pt). O retângulo do OCR é o da palavra; fração na mesma linha
+   sobe acima dela — a q06 de Mat do ITA 2027 perdia o topo dos numeradores
+   (o defeito que o §23.5 registrou) e a q05 levava esse pedaço no pé.
+
+**Como foi conferido.** As 21 provas das duas rodadas (as 9 novas e as 12 que
+estão em produção) foram recortadas de novo numa cópia, sem S3, e comparadas
+com a versão atual por três censos automáticos e olho:
+
+- faixa com cara de número de página em qualquer ponto da imagem: 142 nos
+  recortes que estão em produção (ITA 2027 e IME 2026) → 0 nos novos (sobra o
+  rótulo "A" do eixo de um gráfico, que é conteúdo); traço solto no pé: 32 nos
+  do IME → 0;
+- tinta que o recorte antigo tinha e o novo não, fora da moldura: em todos os
+  casos, número de página, cabeçalho, borda e branco de caixa — conferido
+  imagem a imagem nos que não eram óbvios;
+- nenhum recorte novo é mais alto que o de produção, ou seja, nenhum ganhou
+  branco; os do IME que estão no ar foram conferidos lado a lado e **não
+  perderam conteúdo** com a regra do §23.
+
+O que **não** foi conferido: prova escaneada de verdade (foto de papel, ITA
+1971–73). A regra foi feita para estes PDFs; num scan com sujeira no pé o
+recorte desce mais — erra para o lado seguro, como a regra antiga.
+
+### 24.4 As 25 objetivas que o treino escondia
+
+O treino só põe na fila questão com alternativa transcrita (`respondivel` →
+`letrasDaQuestao`): sem nenhuma, não há letra para oferecer, e inventar A–E foi
+recusado de propósito. O OCR do ITA não leu as alternativas de **25
+objetivas**: 10 do ITA 2026 e **15 do ITA 2027, que estão em produção desde
+14/12 fora do treino** — o import contou alternativas, não questões
+respondíveis, e ninguém viu.
+
+As 25 foram transcritas da imagem pelos mesmos agentes da classificação, em
+LaTeX, e conferidas contra o gabarito da banca; três do ITA 2027 (q15, q21,
+q22) têm gráfico no lugar de alternativa e ficaram como descrição entre
+colchetes com valores lidos a olho. O JSON marca `status.alternativas_da_imagem`.
+
+Fora desta rodada, o mesmo buraco no acervo antigo (contado no banco local):
+IME 2024 com 14 objetivas sem alternativa nenhuma, ITA 2020 com 6, e casos
+isolados em IME 2006 e 2014 e ITA 1987 e 2019, além de 10 com transcrição
+parcial.
+
+### 24.5 Classificação
+
+Três agentes Claude (Sonnet), um por matéria, lendo a imagem e aplicados pelo
+`classificar.py aplicar`. 99 com confiança alta, 7 média, nenhuma baixa:
+
+- **média** — Física: IME 2025 q23 (o enunciado não dá o comprimento natural
+  das molas; parece vir da própria prova). Matemática: ITA 2026 2ª fase q02 e
+  q06, IME 2025 q07 (desigualdade das médias, sem tópico no edital). Química:
+  ITA 2026 q27 (calorimetria pura), q32 (séries homólogas) e 2ª fase q07
+  (energia do fóton) — fora do edital de Química, foram para o tópico mais
+  próximo.
+
+`revisado` continua `false`.
+
+### 24.6 O que ficou de fora
+
+- **O texto do OCR do ITA** segue sujo nas questões em que a imagem funciona
+  (ex.: "755" no lugar de "75 s" numa alternativa). A tela não o usa, mas as
+  ferramentas do chat entregam `alternativas` e `enunciado_md` ao modelo.
+- **O acervo antigo sem alternativa** (§24.4).
+
+### 24.7 Import local (15/12)
+
+`processar_pendentes.py importar` contra o Postgres local, com a fotografia
+`ESPERADO` refeita antes (todos os ✓). Backup das três tabelas antes de gravar.
+Conferido por contagem direta:
+
+- questões **5.461 → 5.567** (+106); as 5.461 de antes continuam lá;
+- alternativas 18.453 → 18.898 (+445 = 380 das 76 objetivas novas + 65 que
+  completam as 15 do ITA 2027);
+- ligações a tópico 7.843 → 8.020 (+177); nenhuma das 106 sem tópico;
+- as 106 com imagem; só a q04 da Física da 2ª fase do ITA 2026 sem link de
+  resolução (o buraco do §24.2); as duas objetivas sem gabarito são as anuladas;
+- nenhuma objetiva das provas de 2025 e 2026 com menos de cinco alternativas.
+
+As 106 imagens no S3 são exatamente as conferidas no §24.3 (hash a hash).
+
+### 24.8 Produção — pendente
+
+A ordem importa, como no §23.6: o `resolucao.py` com o buraco da Q04 tem de estar
+no ar **antes** do import, senão a Física da 2ª fase do ITA 2026 é gravada sem o
+desconto e as Q05–Q10 abrem o slide da questão seguinte.
+
+1. Deploy do PR (sem migration).
+2. Import com raiz mínima: as 9 pastas novas **e** as 3 da 1ª fase do ITA 2027
+   (as alternativas do §24.4).
+3. Recortes do ITA 2027 e do IME 2026, que estão no ar com a regra antiga: subir
+   os novos por cima das mesmas chaves (§24.3). Não precisa de import — a URL não
+   muda —, mas troca a imagem que o aluno vê, então é decisão separada.
